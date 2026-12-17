@@ -3029,6 +3029,8 @@ function linkMatrices(qv) {
       local.makeTranslation(px, py, pz)
         .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3().fromArray(L.axis).normalize(), deg(v)))
         .multiply(new THREE.Matrix4().makeTranslation(-px, -py, -pz));
+    } else if (L.stroke) {                              // kẹp thanh răng: trượt thẳng theo độ mở
+      local.makeTranslation(L.side * v * L.stroke, 0, 0);
     } else {
       local.makeTranslation(L.side * L.crank * Math.sin(deg(v)), L.crank * (Math.cos(deg(v)) - 1), 0);
     }
@@ -3095,7 +3097,7 @@ if (renderer) {
     scene.add(root);
     // Tay thật dùng kẹp ngón trượt (bánh răng – thanh răng), không phải kẹp tay quay của CAD:
     // ẩn khâu 06 và cả cụm tay quay / thanh giằng / ngón cũ; có STL đợt 2 thì ẩn luôn khâu 04, 05 cũ
-    const OLD_GRIPPER = v2 ? /^(p04_|p05_|p06_|p07_|p08_|p09_|p10_|p11_|p12_|horn_J6|s_J6_|s_crank|s_link|s_finger)/
+    const OLD_GRIPPER = v2 ? /^(p04_|p05_|p05b_|p06_|p07_|p08_|p09_|p10_|p11_|p12_|horn_J6|s_J6_|s_crank|s_link|s_finger)/
       : /^(p06_|p07_|p08_|p09_|p10_|p11_|p12_|horn_J6|s_J6_|s_crank|s_link|s_finger)/;
     const visible = new Set(Object.keys(m.nodes).filter((id) => m.nodes[id].kind !== 'wire' && !OLD_GRIPPER.test(id)));
     for (const [id, info] of Object.entries(m.nodes)) {

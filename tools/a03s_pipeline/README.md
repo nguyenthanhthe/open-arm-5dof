@@ -66,8 +66,8 @@ with cam:
 Gợi ý hiệu chỉnh: đặt 4 điểm chuẩn in 3D ở 4 góc vùng gắp (bán kính 200 mm quanh
 tâm bàn), `cv2.getPerspectiveTransform` → ảnh top-down chuẩn tỷ lệ mm/px; từ đó
 segment màu/khối lượng hình học tìm tròn–vuông–ngôi sao, tính toạ độ (x, y) gửi
-cho động học nghịch (`matlab/v2rad_kinematics.m`) rồi phát lệnh `J`/`G` qua Serial
-115200 xuống Uno + PCA9685 như goal.md quy định.
+cho động học nghịch (`matlab/open_arm_5dof_kinematics.m`) rồi phát lệnh `J`/`G` qua Serial
+115200 xuống Uno + PCA9685.
 
 ## Kiểm tra độ bền luồng (soak test)
 
