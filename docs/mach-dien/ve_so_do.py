@@ -14,8 +14,8 @@ for f in glob.glob(os.path.join(HERE, "..", "..", "..", "uet-robotic-arm-main", 
 plt.rcParams["font.family"] = ["Be Vietnam Pro", "DejaVu Sans"]
 
 RED, BLK, ORG, BLU, GRN, GRY = "#C62828", "#222222", "#E07B00", "#1565C0", "#2E7D32", "#666666"
-SERVOS = [("J1 đế", 12, "MG996R"), ("J2 vai", 11, "MG996R"), ("J3 khuỷu", 10, "MG996R"),
-          ("J4 cổ tay", 9, "MG90S"), ("J5 xoay tay", 13, "MG90S"), ("J6 kẹp", 8, "MG90S")]
+SERVOS = [("J1 đế", 0, "MG996R"), ("J2 vai", 1, "MG996R"), ("J3 khuỷu", 2, "MG996R"),
+          ("J4 cổ tay", 3, "MG996R"), ("J5 xoay tay", 4, "MG90S"), ("J6 kẹp", 5, "MG90S")]
 LW = 1.6
 
 fig, ax = plt.subplots(figsize=(15, 7.2))
