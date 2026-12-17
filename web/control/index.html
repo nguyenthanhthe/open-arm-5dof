@@ -1,0 +1,1858 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>open_arm_5dof · Điều khiển từng khớp</title>
+<meta name="description" content="Kéo từng khớp của cánh tay robot open_arm_5dof trên mô hình 3D, điều khiển tay thật thời gian thực qua cáp USB (Web Serial).">
+<meta name="theme-color" content="#2f6db5">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #eef2f6; --panel: #ffffff; --ink: #17202b; --muted: #5b6876; --line: #dbe2ea;
+    --accent: #e8702a; --blue: #2f6db5; --ok: #1f8a4c; --warn: #b7791f; --bad: #c62828;
+    --chip: #fdeee6; --track: #dbe2ea; --focus: #1f6feb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11161d; --panel: #18202a; --ink: #e8edf2; --muted: #9aa7b4; --line: #2a3542;
+            --chip: #3a2418; --track: #2a3542; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { overflow: hidden; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: 100vh; height: 100dvh; }
+  #stage { position: relative; overflow: hidden; min-height: 0; }
+  #stage canvas { display: block; touch-action: none; }
+  #panel { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column;
+    min-height: 0; overflow: auto; }
+  header { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; }
+  .logo { width: 40px; height: 40px; flex: none; }
+  header h1 { font-size: 16px; margin: 0; line-height: 1.25; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  section { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .sub { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--muted); text-transform: uppercase; }
+  button { font: inherit; font-weight: 600; border-radius: 9px; padding: 9px 12px; cursor: pointer; min-height: 42px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.stop { background: var(--bad); border-color: var(--bad); color: #fff; font-weight: 800; letter-spacing: .5px; }
+  button:disabled { opacity: .45; cursor: default; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  #status { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 600; }
+  #dot { width: 11px; height: 11px; border-radius: 50%; background: var(--muted); flex: none; }
+  #dot.on { background: var(--ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); }
+  #dot.wait { background: var(--warn); }
+  #dot.bad { background: var(--bad); }
+  #statusText { flex: 1; }
+  #nosupport { background: var(--chip); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin-top: 10px; }
+  .joint { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-bottom: 12px; align-items: center; }
+  .joint label { font-weight: 600; font-size: 14px; }
+  .joint .val { display: flex; align-items: center; gap: 4px; justify-self: end; }
+  .joint input[type=number] { width: 70px; font: inherit; font-variant-numeric: tabular-nums; text-align: right;
+    padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .joint .unit { color: var(--muted); font-size: 13px; width: 22px; }
+  .joint .slide { grid-column: 1 / -1; display: grid; grid-template-columns: 34px 1fr 34px; gap: 6px; align-items: center; }
+  .joint .slide button { min-height: 34px; padding: 0; font-size: 18px; line-height: 1; }
+  .joint input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .joint .real { grid-column: 1 / -1; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums;
+    display: flex; justify-content: space-between; }
+  #log { font: 12px/1.4 ui-monospace, Consolas, monospace; color: var(--muted); max-height: 110px; overflow: auto;
+    white-space: pre-wrap; margin: 0; }
+  footer { padding: 10px 18px; color: var(--muted); font-size: 12px; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5;
+    transition: opacity .4s; text-align: center; padding: 20px; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .pct { font-size: 30px; font-weight: 800; color: var(--accent); }
+  #loading .msg { color: var(--muted); }
+  #badge { position: absolute; left: 12px; top: 12px; z-index: 3; font-weight: 700; font-size: 13px; padding: 5px 10px;
+    border-radius: 999px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); }
+  #badge.live { color: #fff; background: var(--ok); border-color: var(--ok); }
+  #help { position: absolute; left: 12px; bottom: 12px; color: var(--muted); font-size: 12px;
+    background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 6px; }
+  .opts { display: grid; gap: 6px; margin: 10px 0 4px; font-size: 14px; }
+  .opts label { display: flex; align-items: center; gap: 8px; }
+  .opts input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--blue); flex: none; }
+  select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  button.rec { background: var(--bad); border-color: var(--bad); color: #fff; }
+  button.fine { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .slots .slot { display: flex; gap: 4px; }
+  .slots .slot button:first-child { flex: 1; }
+  .slots .slot button:last-child { width: 34px; padding: 0; }
+  details.demo-sec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--muted); text-transform: uppercase; user-select: none; }
+  details.demo-sec > summary::after { content: '▾'; font-size: 14px; transition: transform .15s; }
+  details.demo-sec:not([open]) > summary::after { transform: rotate(-90deg); }
+  .finger-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; font-size: 13px;
+    padding: 6px 8px; border-radius: 8px; background: var(--chip); }
+  .finger-bar select { font-size: 12px; }
+  .demo-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px 0 8px; }
+  .demo-tabs button { min-height: 34px; padding: 4px 4px; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .demo-tabs button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .demo-tabs .st { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+  .demo-tabs .st.ok { background: var(--ok); }
+  .demo-tabs .st.part { background: var(--warn); }
+  .demo-tabs button.active .st.ok { background: #8ef5b5; }
+  .demo-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .demo-pose { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .demo-params { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0; font-size: 12px; }
+  .demo-params label { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .demo-params input[type=number] { width: 62px; font: inherit; font-variant-numeric: tabular-nums; text-align: right;
+    padding: 3px 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .demo-msg { font-size: 12px; padding: 6px 8px; border-radius: 7px; margin-top: 8px; }
+  .demo-msg.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .demo-msg.bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .demo-msg.info { background: var(--chip); color: var(--ink); }
+  button.warn { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .calib-box { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+  #camBox { position: absolute; right: 12px; bottom: 12px; width: 360px; z-index: 3; border-radius: 10px; overflow: hidden;
+    background: #000; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  #camBox[hidden] { display: none; }
+  #camBox video, #camBox canvas { display: block; width: 100%; transform: scaleX(-1); }
+  #camBox canvas { position: absolute; left: 0; top: 0; height: 100%; }
+  #camTxt { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; color: #fff;
+    background: rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
+  #camTxt.bad { background: rgba(198,40,40,.85); }
+  @media (max-width: 899px) {
+    #camBox { width: 150px; }
+    body { overflow: auto; }
+    #app { grid-template-columns: 1fr; grid-template-rows: 46vh auto; height: auto; }
+    #stage { height: 46vh; position: sticky; top: 0; z-index: 2; }
+    #panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+    header, #help { display: none; }
+  }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <main id="stage" aria-label="Mô hình 3D cánh tay">
+    <div id="camBox" hidden><video id="camVid" playsinline muted></video><canvas id="camCv"></canvas><div id="camTxt">Đang bật camera…</div></div>
+    <div id="badge">MÔ PHỎNG</div>
+    <div id="help">Kéo chuột trái: xoay · chuột phải: di chuyển · cuộn: thu phóng · Space / Esc: DỪNG</div>
+    <div id="loading" role="status"><div><div class="pct" id="pct">0%</div><div class="msg" id="loadmsg">Đang tải mô hình 3D…</div></div></div>
+  </main>
+  <aside id="panel">
+    <header>
+      <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#2f6db5"/><path d="M11 33h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M21 33V24l7-8" stroke="#e8702a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="16" r="2.6" fill="#fff"/><path d="M28 16l4-4M28 16l5 1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div><h1>open_arm_5dof · Điều khiển từng khớp</h1><p>Kéo thanh trượt: mô hình và tay thật chạy theo</p></div>
+    </header>
+
+    <section>
+      <div class="sub">Kết nối tay thật</div>
+      <div id="status"><span id="dot"></span><span id="statusText">Chưa kết nối: đang mô phỏng</span></div>
+      <div class="row2">
+        <button id="connect" class="primary">Kết nối USB</button>
+        <button id="stop" class="stop" title="Space / Esc">DỪNG</button>
+      </div>
+      <div class="opts"><label><input type="checkbox" id="mirror" checked> Tay thật chạy theo mô hình (bỏ chọn: chỉ chạy mô phỏng)</label></div>
+      <div id="nosupport" hidden>Trình duyệt này không có Web Serial. Mở bằng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính để điều khiển tay thật. Ở đây vẫn kéo thử mô hình được.</div>
+    </section>
+
+    <section>
+      <div class="sub">Khớp</div>
+      <div class="finger-bar">
+        <span>Chế độ hiển thị ngón</span>
+        <select id="fingerMode" aria-label="Chế độ hiển thị ngón kẹp">
+          <option value="v2">Ngón v2 (0–45 mm)</option>
+          <option value="egg">Áo kẹp trứng (+24 mm)</option>
+        </select>
+      </div>
+      <div id="joints"></div>
+    </section>
+
+    <section>
+      <div class="sub">Tư thế nhanh</div>
+      <div class="row3">
+        <button data-pose="home">Đứng thẳng</button>
+        <button data-pose="pick">Cúi gắp</button>
+        <button data-pose="carry">Nhấc lên</button>
+      </div>
+    </section>
+
+    <section>
+      <details class="demo-sec" id="demoSec" open>
+        <summary>Demo 4 Vật &amp; Bù Lệch Khay</summary>
+        <div class="demo-tabs" id="demoTabs"></div>
+        <div class="demo-card" id="demoCard">
+          <div class="row2">
+            <button id="dmSavePick">Lưu Gắp</button>
+            <button id="dmSavePlace">Lưu Thả</button>
+          </div>
+          <div class="demo-pose" id="dmPickTxt">Gắp: chưa lưu</div>
+          <div class="demo-pose" id="dmPlaceTxt">Thả: chưa lưu</div>
+          <div class="demo-params">
+            <label>Mở (mm)<input type="number" id="dmOpenW" min="0" max="45" step="1"></label>
+            <label>Kẹp (mm)<input type="number" id="dmCloseW" min="0" max="45" step="1"></label>
+            <label>Chờ cao (mm)<input type="number" id="dmHoverH" min="25" max="120" step="5"></label>
+            <label>Nhả cao (mm)<input type="number" id="dmDropH" min="0" max="15" step="0.5"></label>
+          </div>
+          <div class="demo-pose" id="dmGripHint"></div>
+          <button id="dmRunOne" class="primary" style="width:100%">▶ Chạy 1 vật</button>
+        </div>
+        <div class="row3">
+          <button id="dmRunAll" class="primary">▶ Demo 4 Vật</button>
+          <button id="dmPause" class="warn" disabled>⏸ Tạm dừng</button>
+          <button id="dmEstop" class="stop" title="Ngắt lực servo ngay (!)">E-STOP (!)</button>
+        </div>
+        <div class="row2" style="margin-top:8px">
+          <button id="dmExport">Xuất JSON</button>
+          <button id="dmImport">Nhập JSON</button>
+        </div>
+        <input type="file" id="dmFile" accept=".json,application/json" hidden>
+        <div id="dmStatus" class="demo-msg info" hidden></div>
+
+        <div class="calib-box">
+          <div class="sub">Bù lệch khay 30s (Demo Day)</div>
+          <div class="row2">
+            <button id="calSaveSrc">Lưu Ref Nguồn</button>
+            <button id="calSaveDst">Lưu Ref Đích</button>
+          </div>
+          <div class="demo-pose" id="calRefTxt">Ref Nguồn: chưa lưu · Ref Đích: chưa lưu</div>
+          <div class="row2" style="margin-top:6px">
+            <button id="calApplySrc" class="primary">Áp dụng bù Nguồn</button>
+            <button id="calApplyDst">Áp dụng bù Đích</button>
+          </div>
+          <div class="hint">Đưa kẹp về điểm mốc trên khay đã dịch chuyển rồi bấm <b>Áp dụng bù</b> để tính lại 4 điểm gắp/thả bằng IK (tự kiểm tra tầm với trước khi lưu).</div>
+        </div>
+      </details>
+    </section>
+
+    <section id="teach">
+      <div class="sub">Dạy bằng tay qua camera</div>
+      <div class="row2">
+        <button id="camBtn" class="primary">Bật camera</button>
+        <button id="camRef" disabled>Lấy mốc (C)</button>
+      </div>
+      <div class="opts">
+        <label><input type="checkbox" id="camFollow" checked> Cánh tay theo bàn tay tôi</label>
+        <label>Bạn ở đâu so với cánh tay
+          <select id="camHuong"><option value="-1" selected>Ngồi đối diện (cánh tay chĩa về phía tôi, như soi gương)</option><option value="1">Đứng sau / cạnh cánh tay (cùng hướng với nó)</option></select></label>
+        <label>Xoay kẹp (J5)
+          <select id="camXoay"><option value="khoa" selected>Khóa ngang · xoay bằng phím Q / E</option><option value="tay">Theo xoay cổ tay</option></select></label>
+        <label><input type="checkbox" id="camFlip"> Đảo chiều xoay cổ tay</label>
+        <label>Tốc độ theo tay
+          <select id="camSpeed"><option value="90">90 °/s (êm)</option><option value="135">135 °/s</option><option value="180" selected>180 °/s (sát tay nhất)</option></select></label>
+        <label>Hướng kẹp ưu tiên
+          <select id="camPitch"><option value="180" selected>Chúc xuống (gắp trên bàn)</option><option value="tay">Theo hướng ngón tay</option><option value="135">Chéo 45°</option><option value="90">Nằm ngang</option></select></label>
+      </div>
+      <div class="hint">Giơ một bàn tay trước camera rồi bấm <b>Lấy mốc</b>. Đưa tay trái / phải: kẹp sang trái / phải (chọn đúng "Bạn ở đâu so với cánh tay"). Lên / xuống: nâng hạ. Đưa tay lại gần camera: với ra xa.
+        <b>Tư thế bàn tay dễ nhất</b>: lòng bàn tay luôn hướng vào camera, ngón tay chĩa lên (camera thấy rõ nắm / xòe). Không cần xoay hay nghiêng tay theo kẹp:
+        kẹp tự chúc xuống để gắp, xoay kẹp bằng phím <b>Q / E</b> (mỗi lần 15°), <b>W</b> = về ngang. Đã kẹp vật thì phải <b>xòe hẳn tay</b> mới nhả.
+        Độ mở kẹp theo độ xòe bàn tay: nắm lại = kẹp đóng chặt, mở vừa = kẹp mở vừa, xòe hết = mở hết. Lật úp / ngửa bàn tay (xoay quanh cẳng tay): xoay cổ tay. Tay ra khỏi khung hình: cánh tay đứng yên. Hình camera chỉ xử lý trên máy này, không gửi đi đâu.</div>
+
+      <div class="sub" style="margin-top:14px">Gắp và thả vào khuôn</div>
+      <div class="row3">
+        <button id="fineBtn" title="Phím T">Tinh chỉnh (T)</button>
+        <button id="pickBtn" title="Phím G">Gắp tại chỗ (G)</button>
+        <button id="slotAdd" title="Phím S">+ Lưu ô khuôn (S)</button>
+      </div>
+      <div id="slots" class="slots"></div>
+      <div class="opts">
+        <label>Hạ xuống gắp tới
+          <select id="pickH"><option value="20" selected>20 mm (vật thấp)</option><option value="30">30 mm</option><option value="40">40 mm</option><option value="55">55 mm (vật cao)</option></select></label>
+        <label>Mở kẹp khi thả
+          <select id="dropW"><option value="15">15 mm</option><option value="25">25 mm</option><option value="35" selected>35 mm</option><option value="45">45 mm</option></select></label>
+      </div>
+      <div class="hint"><b>Tinh chỉnh (T)</b>: bàn tay đi 10 cm thì cánh tay chỉ đi 3 cm, rung cũng nhỏ đi 3 lần: dùng khi căn vào vật hoặc vào ô khuôn. Bấm T lần nữa để về bình thường, cánh tay không giật.
+        <b>Rút tay ra khỏi khung rồi đưa vào lại</b>: cánh tay đứng yên, theo tiếp từ chỗ đang đứng (như nhấc chuột lên đặt lại).
+        <b>Gắp tại chỗ (G)</b>: để kẹp ngay trên vật, cánh tay tự hạ thẳng đứng xuống, kẹp chặt, nhấc thẳng lên.
+        <b>Lưu ô khuôn (S)</b>: đưa vật vào đúng ô khuôn một lần (dùng tinh chỉnh) rồi bấm S. Sau đó đang cầm vật ở đâu cũng bấm phím số <b>1, 2, 3…</b>: cánh tay nhấc lên, đi êm tới trên ô, hạ thẳng xuống đúng chỗ đã lưu, mở kẹp, nhấc lên.</div>
+
+      <div class="sub" style="margin-top:14px">Ghi và chạy lại</div>
+      <div class="row3">
+        <button id="recBtn">● Ghi (R)</button>
+        <button id="keyBtn">+ Điểm (P)</button>
+        <button id="playBtn">▶ Chạy lại</button>
+      </div>
+      <div class="row3" style="margin-top:8px">
+        <button id="clrBtn">Xoá</button>
+        <button id="saveBtn">Lưu file</button>
+        <button id="loadBtn">Mở file</button>
+      </div>
+      <div class="opts">
+        <label>Tốc độ chạy lại
+          <select id="playSpeed"><option value="0.3">30 %</option><option value="0.5" selected>50 %</option><option value="0.8">80 %</option></select></label>
+        <label><input type="checkbox" id="playLoop"> Lặp lại liên tục</label>
+      </div>
+      <div id="recInfo" class="hint">Chưa có bài dạy.</div>
+      <input type="file" id="loadFile" accept=".json,application/json" hidden>
+    </section>
+
+    <section>
+      <div class="sub">Nhật ký</div>
+      <pre id="log"></pre>
+    </section>
+    <footer>Cần nạp <b>firmware/open_arm_5dof</b> bản có lệnh M vào Arduino Uno. Thanh trượt: tay chạy tối đa 67,5 °/s. Tư thế nhanh: mọi khớp đi cùng lúc, tăng tốc và giảm tốc êm (quỹ đạo bậc 5). Mô hình chạy y hệt tay thật, kẹp ngón trượt 0–45 mm.
+      Dạy bằng camera: bàn tay → mô hình → tay thật; bài dạy chạy lại bằng lệnh M.</footer>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+
+// ================================================================ thông số (giống firmware/open_arm_5dof)
+const JOINTS = [
+  { key: 'J1', name: 'J1 · Xoay đế',        min: -90, max: 90 },
+  { key: 'J2', name: 'J2 · Vai',            min: -30, max: 90 },
+  { key: 'J3', name: 'J3 · Khuỷu',          min: -80, max: 90 },
+  { key: 'J4', name: 'J4 · Gập cổ tay',     min: -85, max: 90 },
+  { key: 'J5', name: 'J5 · Xoay bàn tay',   min: -28, max: 90 },
+  { key: 'W',  name: 'Kẹp · độ mở',          min: 0,   max: 45, unit: 'mm' },
+];
+const SPEED = 67.5;                 // °/s, firmware: 15 µs mỗi 20 ms
+const GRIP_SERVO_SPEED = 125.0;     // °/s, firmware TOC_DO_MEM_KEP = 125.0 °/s (chạy độc lập với lệnh F)
+const GRIP_SPEED = 45 / 138.96 * GRIP_SERVO_SPEED;   // ≈ 40.5 mm/s (0.324 mm/°)
+const EGG_SLEEVE_OFFSET = 24;       // mm hiển thị thêm khi gắn áo kẹp trứng (lệnh G vẫn giữ 0..45 mm)
+const POSE_SPEED = 0.5;             // tư thế nhanh đi bằng lệnh M (bậc 5) ở 50 % tốc độ tối đa
+const POSES = {
+  home:  [0, 0, 0, 0, 0, 30],
+  pick:  [0, 60, 40, 80, 0, 40],
+  carry: [0, 30, 30, 90, 0, null],   // null: giữ nguyên độ mở kẹp
+};
+const SEND_MS = 20;                 // gửi tối đa 50 lệnh mỗi giây, đúng nhịp 20 ms của firmware
+let speedNow = SPEED;               // tốc độ tối đa đang dùng: 67,5 °/s, hoặc nhanh hơn khi tay chạy theo bàn tay (lệnh F)
+const gripSpeed = () => GRIP_SPEED;
+let fingerMode = 'v2';
+try { if (localStorage.getItem('oa_finger_mode') === 'egg') fingerMode = 'egg'; } catch {}
+const fingerOffset = () => (fingerMode === 'egg' ? EGG_SLEEVE_OFFSET : 0);
+const fmtGrip = (w) => fingerOffset() ? `${w.toFixed(1)} mm (há áo ${(w + fingerOffset()).toFixed(1)} mm)` : `${w.toFixed(1)} mm`;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const quintic = (t) => t * t * t * (10 + t * (-15 + 6 * t));   // giống lệnh M của firmware
+
+// target: giá trị thanh trượt (lệnh); shown: mô hình, chạy về target với tốc độ của firmware
+const target = [0, 0, 0, 0, 0, 30];
+const shown = [0, 0, 0, 0, 0, 30];
+let move = null;                    // chuyển động mượt đang chạy: { from, to, t0, T }
+
+// ================================================================ giao diện khớp
+const ui = [];
+JOINTS.forEach((j, i) => {
+  const box = document.createElement('div');
+  box.className = 'joint';
+  const unit = j.unit || '°';
+  box.innerHTML = `
+    <label for="r${i}">${j.name}</label>
+    <span class="val"><input type="number" id="n${i}" min="${j.min}" max="${j.max}" step="0.5" aria-label="${j.name}"><span class="unit">${unit}</span></span>
+    <div class="slide">
+      <button type="button" aria-label="Giảm">−</button>
+      <input type="range" id="r${i}" min="${j.min}" max="${j.max}" step="0.5">
+      <button type="button" aria-label="Tăng">+</button>
+    </div>
+    <div class="real"><span>${j.min} ${unit}</span><span id="a${i}">thực tế: —</span><span>${j.max} ${unit}</span></div>`;
+  $('joints').appendChild(box);
+  const range = box.querySelector('input[type=range]');
+  const num = box.querySelector('input[type=number]');
+  const [minus, plus] = box.querySelectorAll('.slide button');
+  range.addEventListener('input', () => setTarget(i, +range.value));
+  num.addEventListener('change', () => setTarget(i, +num.value));
+  const nudge = (d) => setTarget(i, target[i] + d);
+  minus.addEventListener('click', () => nudge(i === 5 ? -1 : -2));
+  plus.addEventListener('click', () => nudge(i === 5 ? 1 : 2));
+  ui.push({ range, num, real: box.querySelector(`#a${i}`) });
+});
+
+let dirtyJ = false, dirtyG = false;
+function setTarget(i, v, fromArm = false) {
+  if (!Number.isFinite(v)) v = target[i];
+  v = Math.round(clamp(v, JOINTS[i].min, JOINTS[i].max) * 10) / 10;
+  target[i] = v;
+  ui[i].range.value = v;
+  ui[i].num.value = v;
+  if (fromArm) return;
+  if (i < 5) { dirtyJ = true; move = null; } else dirtyG = true;
+}
+function setAll(vals, fromArm = false) {
+  vals.forEach((v, i) => { if (v != null) setTarget(i, v, fromArm); });
+}
+setAll(target, true);
+
+// Tư thế nhanh: mọi khớp đi cùng lúc theo quỹ đạo bậc 5 (lệnh M), mô hình chạy y hệt
+function goPose(pose) {
+  const to = pose.slice(0, 5).map((v, i) => clamp(v, JOINTS[i].min, JOINTS[i].max));
+  const from = shown.slice(0, 5);
+  const span = Math.max(...to.map((v, i) => Math.abs(v - from[i])));
+  const T = Math.max(0.4, 1.875 * span / (SPEED * POSE_SPEED), 1.875 * span / (0.95 * SPEED));
+  to.forEach((v, i) => setTarget(i, v, true));
+  dirtyJ = false;
+  move = { from, to, t0: performance.now(), T: T * 1000 };
+  if (toReal()) send(`M ${T.toFixed(2)} ` + to.map((x) => x.toFixed(1)).join(' '));
+  if (pose[5] != null) setTarget(5, pose[5]);
+}
+document.querySelectorAll('[data-pose]').forEach((b) =>
+  b.addEventListener('click', () => goPose(POSES[b.dataset.pose])));
+
+// ================================================================ nhật ký, trạng thái
+const logLines = [];
+function log(s) {
+  logLines.push(`${new Date().toLocaleTimeString('vi-VN')}  ${s}`);
+  if (logLines.length > 60) logLines.shift();
+  $('log').textContent = logLines.join('\n');
+  $('log').scrollTop = 1e9;
+}
+function status(text, kind) {
+  $('statusText').textContent = text;
+  $('dot').className = kind || '';
+  $('badge').textContent = kind === 'on' ? 'ĐANG ĐIỀU KHIỂN TAY THẬT' : 'MÔ PHỎNG';
+  $('badge').classList.toggle('live', kind === 'on');
+}
+
+// ================================================================ Web Serial
+const hasSerial = 'serial' in navigator;
+if (!hasSerial) { $('nosupport').hidden = false; $('connect').disabled = true; }
+
+let port = null, writer = null, reader = null, live = false, busy = false;
+const enc = new TextEncoder();
+let waiters = [];                   // [{ test, resolve, timer }]
+let armBusy = false, lastArmState = 'H', lastArmStateAt = 0;
+let lastOkMMs = 0, lastOkMAt = 0;
+let idleWaiters = [];
+
+function send(line) {
+  if (!writer) return;
+  if (line === 'E' || line === 'H' || line === '!') fwSpeed = SPEED;   // firmware tự về 67,5 °/s
+  if (line.startsWith('F ')) fSentAt = performance.now();
+  writer.write(enc.encode(line + '\n')).catch((e) => lostPort(e));
+}
+function ask(line, prefix, ms = 1500) {
+  const test = prefix instanceof RegExp ? (s) => prefix.test(s) : (s) => s.startsWith(prefix);
+  return new Promise((resolve) => {
+    const w = { test, resolve, timer: setTimeout(() => { waiters = waiters.filter((x) => x !== w); resolve(null); }, ms) };
+    waiters.push(w);
+    send(line);
+  });
+}
+function parseS(line) {               // "S <H|M|L> q1 q2 q3 q4 q5 w", góc × 10, mm × 10
+  const m = /^S ([HML])((?: -?\d+){6})\s*$/.exec(line);
+  if (!m) return null;
+  const c = m[1];
+  const v = m[2].trim().split(/\s+/).map((x) => +x / 10);
+  return { state: c, hold: c !== 'L', limp: c === 'L', busy: c === 'M', idle: c === 'H', v };
+}
+function notifyIdleWaiters() {
+  if (!idleWaiters.length) return;
+  const list = idleWaiters; idleWaiters = [];
+  for (const fn of list) fn();
+}
+function onLine(line) {
+  const okm = /^OK M\s+([0-9.]+)/.exec(line);
+  if (okm) { lastOkMMs = Math.round(parseFloat(okm[1]) * 1000); lastOkMAt = performance.now(); }
+  const s = parseS(line);
+  if (s) {
+    armBusy = s.busy; lastArmState = s.state; lastArmStateAt = performance.now();
+    showReal(s.v);
+    if (s.idle || s.limp) notifyIdleWaiters();
+  }
+  for (const w of waiters) {
+    if (w.test(line)) { clearTimeout(w.timer); waiters = waiters.filter((x) => x !== w); w.resolve(line); return; }
+  }
+  if (s) return;
+  if (line === 'ERR UNKNOWN' && !fOld && performance.now() - fSentAt < 500) {
+    fOld = true; fwSpeed = SPEED;
+    log('Firmware trên Uno chưa có lệnh F (tốc độ theo tay): nạp lại firmware/open_arm_5dof bản mới. Tạm chạy 67,5 °/s.');
+    return;
+  }
+  if (/^OK F/.test(line)) return;
+  if (/^(ERR|WARN|OK)/.test(line)) log(`Uno: ${line}`);
+}
+let lastReal = null, lastRealAt = 0; // góc thật mới nhất (dòng S, Uno báo mỗi 50 ms khi đang chạy)
+function showReal(v) {
+  lastReal = v.slice(); lastRealAt = performance.now();
+  v.forEach((x, i) => {
+    ui[i].real.textContent = i === 5
+      ? `thực tế: ${fmtGrip(x)}`
+      : `thực tế: ${x.toFixed(1)} ${JOINTS[i].unit || '°'}`;
+  });
+}
+async function waitSleep(ms, isAborted = () => false) {
+  const end = performance.now() + ms;
+  while (performance.now() < end) {
+    if (isAborted()) return false;
+    await new Promise((r) => setTimeout(r, Math.min(30, Math.max(5, end - performance.now()))));
+  }
+  return !isAborted();
+}
+async function waitArmIdle(expectedMs, settleMs = 150, isAborted = () => false) {
+  if (!toReal()) return waitSleep(expectedMs + settleMs, isAborted);
+  const t0 = performance.now();
+  const minGuard = Math.min(expectedMs * 0.5, 120);
+  const maxTimeout = Math.max(expectedMs, 500) + 2500;
+  let sawBusy = armBusy;
+  while (!isAborted()) {
+    const elapsed = performance.now() - t0;
+    if (armBusy) sawBusy = true;
+    if (sawBusy && !armBusy && lastArmState === 'H' && elapsed >= minGuard) break;
+    if (lastArmState === 'L') return false;
+    if (!sawBusy && elapsed >= Math.max(expectedMs, 160)) {
+      if (lastArmState === 'H') break;
+    }
+    if (elapsed >= maxTimeout) {
+      log(`Cảnh báo: chờ firmware hoàn tất quá ${Math.round(maxTimeout)} ms, tiếp tục bước sau.`);
+      break;
+    }
+    await new Promise((r) => {
+      let done = false;
+      const fin = () => { if (!done) { done = true; clearTimeout(tm); r(); } };
+      const tm = setTimeout(() => { idleWaiters = idleWaiters.filter((x) => x !== fin); fin(); }, 30);
+      idleWaiters.push(fin);
+    });
+  }
+  if (isAborted()) return false;
+  return waitSleep(settleMs, isAborted);
+}
+async function sendMAndWait(to, T, isAborted = () => false) {
+  const from = shown.slice(0, 5);
+  to.forEach((x, i) => setTarget(i, x, true));
+  dirtyJ = false;
+  let waitMs = T * 1000;
+  move = { from, to, t0: performance.now(), T: waitMs };
+  if (toReal()) {
+    const cmd = `M ${T.toFixed(2)} ` + to.map((x) => x.toFixed(1)).join(' ');
+    const resp = await ask(cmd, /^(OK M|ERR)/, 1500);
+    if (isAborted()) return false;
+    if (resp && resp.startsWith('OK M')) {
+      const m = /^OK M\s+([0-9.]+)/.exec(resp);
+      if (m) {
+        const okMs = Math.round(parseFloat(m[1]) * 1000);
+        if (Number.isFinite(okMs) && okMs > 0) {
+          waitMs = Math.max(waitMs, okMs);
+          if (move) move.T = waitMs;
+        }
+      }
+    } else if (resp && resp.startsWith('ERR')) {
+      log(`Uno từ chối lệnh M: ${resp}`);
+      return false;
+    }
+  }
+  return waitArmIdle(waitMs, 150, isAborted);
+}
+async function sendGAndWait(w, settleMs = 300, isAborted = () => false) {
+  const targetW = Math.round(clamp(w, JOINTS[5].min, JOINTS[5].max) * 10) / 10;
+  const dw = Math.abs(targetW - (toReal() && lastReal ? lastReal[5] : target[5]));
+  const predictedMs = dw < 0.2 ? 0 : Math.max(250, 1.875 * dw / GRIP_SPEED * 1000);
+  setTarget(5, targetW, true);
+  dirtyG = false;
+  if (toReal()) send(`G ${targetW.toFixed(1)}`);
+  return waitArmIdle(predictedMs, settleMs, isAborted);
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  let buf = '';
+  try {
+    while (port && port.readable) {
+      reader = port.readable.getReader();
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let k;
+          while ((k = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, k).replace(/\r$/, '').trim();
+            buf = buf.slice(k + 1);
+            if (line) onLine(line);
+          }
+        }
+      } finally { reader.releaseLock(); reader = null; }
+      if (!live && !busy) break;
+    }
+  } catch (e) { lostPort(e); }
+}
+
+async function connect() {
+  if (port) return disconnect();
+  try {
+    busy = true;
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    writer = port.writable.getWriter();
+    readLoop();
+    $('connect').textContent = 'Ngắt kết nối';
+    status('Đang chờ Uno khởi động…', 'wait');
+    await new Promise((r) => setTimeout(r, 2000));       // mở cổng làm Uno reset
+    const v = await ask('V', 'V ');
+    if (!v || !/^V 3\b/.test(v)) {
+      log(`Uno trả lời: ${v || '(không trả lời)'}`);
+      status('Sai firmware: cần nạp firmware/open_arm_5dof (giao thức 3)', 'bad');
+      await disconnect(true);
+      return;
+    }
+    const s = parseS(await ask('?', 'S ') || '');
+    if (!s) { status('Không đọc được góc của tay', 'bad'); await disconnect(true); return; }
+    // Bắt đầu đúng từ tư thế hiện tại của tay: không giật
+    move = null;
+    setAll(s.v, true);
+    s.v.forEach((x, i) => { shown[i] = x; });
+    showReal(s.v);
+    if (!s.hold) { send('E'); log('Tay đang thả lỏng: cấp lực lại tại chỗ'); }
+    dirtyJ = dirtyG = false;
+    fwSpeed = SPEED; fOld = false; send('F 67.5');
+    live = true;
+    status(`Đã kết nối · ${v}`, 'on');
+    log(`Kết nối xong (${v}). Tay ở: ${s.v.map((x) => x.toFixed(1)).join(' ')}`);
+  } catch (e) {
+    if (e && e.name === 'NotFoundError') {
+      status('Chưa chọn cổng: đang mô phỏng');
+      log('Không có cổng nào được chọn. Nếu bấm "Kết nối USB" mà KHÔNG hiện hộp chọn cổng, ' +
+          'trình duyệt này không hỗ trợ: mở trang bằng Google Chrome hoặc Microsoft Edge (không dùng trình duyệt bên trong ứng dụng khác).');
+    }
+    else { status(`Lỗi kết nối: ${e.message || e}`, 'bad'); log(String(e)); }
+    await disconnect(true);
+  } finally { busy = false; }
+}
+
+async function disconnect(keepStatus = false) {
+  if (live) { send('E'); await new Promise((r) => setTimeout(r, 60)); }   // dừng tại chỗ trước khi ngắt
+  live = false;
+  armBusy = false; lastArmState = 'H'; notifyIdleWaiters();
+  const p = port; port = null;
+  try { if (reader) await reader.cancel(); } catch {}
+  try { if (writer) { writer.releaseLock(); } } catch {}
+  writer = null;
+  try { if (p) await p.close(); } catch {}
+  $('connect').textContent = 'Kết nối USB';
+  ui.forEach((u) => { u.real.textContent = 'thực tế: —'; });
+  if (!keepStatus) status('Đã ngắt kết nối: đang mô phỏng');
+}
+function lostPort(e) {
+  if (!port) return;
+  log(`Mất kết nối: ${e && e.message ? e.message : e}`);
+  live = false;
+  disconnect(true).then(() => status('Mất kết nối USB', 'bad'));
+}
+if (hasSerial) navigator.serial.addEventListener('disconnect', (e) => { if (port && e.target === port) lostPort('rút cáp'); });
+
+async function stopNow() {
+  teach.abort();
+  if (!live) {                      // mô phỏng: dừng mô hình tại chỗ
+    setAll(shown.map((x, i) => (i === 5 ? target[5] : x)));
+    log('DỪNG (mô phỏng)');
+    return;
+  }
+  send('E');
+  move = null;
+  dirtyJ = dirtyG = false;
+  const s = parseS(await ask('?', 'S ') || '');
+  if (s) {
+    setAll(s.v, true);
+    s.v.forEach((x, i) => { shown[i] = x; });
+    showReal(s.v);
+  }
+  log('DỪNG: tay giữ tại chỗ');
+}
+
+$('connect').addEventListener('click', connect);
+$('stop').addEventListener('click', stopNow);
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input[type=number]')) return;
+  if (e.key === ' ' || e.key === 'Escape') { e.preventDefault(); stopNow(); return; }
+  if (e.target.closest && e.target.closest('input[type=number], select, textarea')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (k === 'r') { e.preventDefault(); teach.toggleRec(); }
+  else if (k === 'p') { e.preventDefault(); teach.addKey(); }
+  else if (k === 'c') { e.preventDefault(); teach.setRef(); }
+  else if (k === 't') { e.preventDefault(); teach.doiTinh(); }
+  else if (k === 'q' || k === 'e') { e.preventDefault(); setTarget(4, target[4] + (k === 'q' ? -15 : 15)); log(`Xoay kẹp J5: ${target[4]}°`); }
+  else if (k === 'w') { e.preventDefault(); setTarget(4, 0); log('Xoay kẹp J5 về ngang (0°)'); }
+  else if (k === 'g') { e.preventDefault(); teach.gapTaiCho(); }
+  else if (k === 's') { e.preventDefault(); teach.themO(); }
+  else if (/^[1-9]$/.test(k)) { e.preventDefault(); teach.thaVaoO(+k - 1); }
+});
+
+// Gửi lệnh: J khi thanh trượt đổi, G chỉ khi độ mở đổi (gửi lại liên tục sẽ làm hỏng chống kẹt của firmware)
+// "Tay thật chạy theo mô hình": bỏ chọn thì chỉ mô hình chạy (thử bài dạy an toàn);
+// chọn lại thì tay thật đi mượt (lệnh M) tới tư thế của mô hình rồi mới nhận lệnh J tiếp
+const toReal = () => live && $('mirror').checked;
+let holdJUntil = 0;
+$('mirror').addEventListener('change', () => {
+  if (!live) return;
+  if (!$('mirror').checked) { send('E'); log('Chỉ chạy mô phỏng: tay thật giữ yên tại chỗ'); return; }
+  const from = lastReal ? lastReal.slice(0, 5) : shown.slice(0, 5);
+  const to = target.slice(0, 5);
+  const span = Math.max(...to.map((v, i) => Math.abs(v - from[i])));
+  const T = Math.max(0.4, 1.875 * span / (SPEED * POSE_SPEED));
+  send(`M ${T.toFixed(2)} ` + to.map((x) => x.toFixed(1)).join(' '));
+  holdJUntil = performance.now() + T * 1000;
+  dirtyJ = false; dirtyG = true;
+  log(`Tay thật đi mượt về tư thế của mô hình trong ${T.toFixed(1)} s`);
+});
+let fwSpeed = SPEED, fOld = false, fSentAt = -1e9;   // tốc độ firmware đang dùng; fOld: firmware cũ chưa có lệnh F
+let wasFollowing = false, catchingUp = false;
+setInterval(() => {
+  // Vừa bắt đầu theo tay: tay đang ở xa bàn tay nên đi êm 67,5 °/s cho tới khi bắt kịp (lệch < 5°), rồi mới chạy nhanh
+  const fol = teach.following();
+  if (fol && !wasFollowing) catchingUp = true;
+  wasFollowing = fol;
+  const from = toReal() && lastReal ? lastReal : shown;
+  if (catchingUp && Math.max(...target.slice(0, 5).map((v, i) => Math.abs(v - from[i]))) < 5) catchingUp = false;
+  speedNow = fol && !catchingUp ? (teach.dangGiu() ? Math.min(+$('camSpeed').value, 120) : +$('camSpeed').value) : SPEED;
+  if (!toReal()) return;
+  if (!fOld && speedNow !== fwSpeed) { send(`F ${speedNow}`); fwSpeed = speedNow; }
+  if (dirtyJ && performance.now() < holdJUntil) return;
+  if (dirtyJ) { send('J ' + target.slice(0, 5).map((x) => x.toFixed(1)).join(' ')); dirtyJ = false; }
+  if (dirtyG) { send(`G ${target[5].toFixed(1)}`); dirtyG = false; }
+}, SEND_MS);
+addEventListener('beforeunload', () => { if (live) send('E'); });
+
+// ================================================================ động học (giống tools/open_arm_gap_vat.py và mô hình CAD)
+// Mặt phẳng tay gập: u = với ra phía trước tính từ trục đế, v = cao tính từ mặt bàn (đáy đế), mm.
+// Góc hướng kẹp phi = q2 + q3 + q4: 0 = chĩa lên trời, 90 = nằm ngang, 180 = chúc thẳng xuống.
+const L1 = 120, L2 = 87;            // trục vai → trục khuỷu → trục cổ tay
+const H_VAI = 128;                  // trục vai cao hơn đáy đế
+const TOOL = 92;                    // trục cổ tay → giữa hai má kẹp (điểm gắp), kẹp ngón trượt đợt 2 (STL của Thế)
+const MUI = 15;                     // giữa má kẹp → đầu ngón (đầu ngón cách trục J4 ≈ 107 mm)
+const rad = (d) => d * Math.PI / 180, dg = (r) => r * 180 / Math.PI;
+const inLim = (i, v) => v >= JOINTS[i].min - 1e-6 && v <= JOINTS[i].max + 1e-6;
+
+function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
+  const a2 = rad(q[1]), a23 = rad(q[1] + q[2]), a = rad(q[1] + q[2] + q[3]);
+  return {
+    th: q[0],
+    u: L1 * Math.sin(a2) + L2 * Math.sin(a23) + TOOL * Math.sin(a),
+    v: H_VAI + L1 * Math.cos(a2) + L2 * Math.cos(a23) + TOOL * Math.cos(a),
+    phi: q[1] + q[2] + q[3],
+  };
+}
+function ikPhang(u, v, phi, gan) { // điểm gắp (u, v) với hướng kẹp phi → [q2, q3, q4] hoặc null
+  const uw = u - TOOL * Math.sin(rad(phi)), vw = v - TOOL * Math.cos(rad(phi)) - H_VAI;
+  const c3 = (uw * uw + vw * vw - L1 * L1 - L2 * L2) / (2 * L1 * L2);
+  if (Math.abs(c3) > 1) return null;
+  let best = null;
+  for (const dau of [1, -1]) {
+    const q3 = dau * dg(Math.acos(c3));
+    const q2 = dg(Math.atan2(uw, vw) - Math.atan2(L2 * Math.sin(rad(q3)), L1 + L2 * Math.cos(rad(q3))));
+    const q4 = phi - q2 - q3;
+    if (!inLim(1, q2) || !inLim(2, q3) || !inLim(3, q4)) continue;
+    if (H_VAI + L1 * Math.cos(rad(q2)) < 30 || vw + H_VAI < 30) continue;   // khuỷu, cổ tay không sát bàn
+    const cost = gan ? Math.abs(q2 - gan[1]) + Math.abs(q3 - gan[2]) + Math.abs(q4 - gan[3]) : 0;
+    if (!best || cost < best.cost) best = { q: [q2, q3, q4], cost };
+  }
+  return best && best.q;
+}
+// Giải đủ 4 khớp. Hướng kẹp: tìm khoảng phi với tới được (bước 2,5°), chọn phi gần phi0 nhất nhưng cách
+// mép khoảng ≥ 10° để các khớp không nằm sát giới hạn. Khoảng này đổi liên tục theo vị trí nên cánh tay không giật.
+function ik(th, u, v, phi0, gan) {
+  if (!inLim(0, th)) return null;
+  const ok = (phi) => v + MUI * Math.cos(rad(phi)) >= 3 && ikPhang(u, v, phi, gan);   // đầu ngón không cắm xuống bàn
+  let best = null;
+  for (let phi = 0; phi <= 200; phi += 2.5) {
+    if (!ok(phi)) continue;
+    let b = phi;
+    while (b + 2.5 <= 200 && ok(b + 2.5)) b += 2.5;
+    const m = Math.min(10, (b - phi) / 2);
+    const p = clamp(phi0, phi + m, b - m);
+    if (best == null || Math.abs(p - phi0) < Math.abs(best - phi0)) best = p;
+    phi = b;
+  }
+  if (best == null) return null;
+  const r = ikPhang(u, v, best, gan);
+  if (!r) return null;
+  return { q: [th, ...r], phi: Math.round(best) };
+}
+
+// Bộ lọc One Euro: đứng yên thì lọc mạnh (hết rung), di chuyển nhanh thì lọc nhẹ (ít trễ)
+class OneEuro {
+  constructor(minCut = 1.0, beta = 0.015, dCut = 1.0) { Object.assign(this, { minCut, beta, dCut, x: null, dx: 0, t: 0 }); }
+  reset() { this.x = null; }
+  filter(x, t) {
+    if (this.x == null) { this.x = x; this.dx = 0; this.t = t; return x; }
+    const dt = Math.max(1e-3, (t - this.t) / 1000); this.t = t;
+    const a = (fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
+    const dx = (x - this.x) / dt;
+    this.dx += a(this.dCut) * (dx - this.dx);
+    this.x += a(this.minCut + this.beta * Math.abs(this.dx)) * (x - this.x);
+    return this.x;
+  }
+}
+
+// ================================================================ dạy bằng tay qua camera: bàn tay → mô hình → tay thật
+// Độ xòe bàn tay (đầu ngón → cổ tay / chiều dài lòng bàn tay): nắm chặt ≈ 1,05, xòe hết ≈ 1,85.
+// Kẹp không khép hết hoặc không mở hết theo tay bạn thì chỉnh 2 số này (số đo hiện trên khung camera).
+const XOE_NAM = 1.10, XOE_XOE = 1.80;
+// Độ nhạy lên / xuống: mm cánh tay đi được khi bàn tay đi hết 1 chiều cao khung hình
+const GAIN_XUONG = 620, GAIN_LEN = 400;
+const MP_VER = '0.10.14';
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const NOI_TAY = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const TU_THE_GIUA = [0, 40, 30, 80];          // tư thế ứng với bàn tay ở mốc (với tới được, kẹp chéo xuống)
+const TAM = fk(TU_THE_GIUA);                  // ≈ u 214, v 154 mm
+let handGoal = null;                          // điểm bàn tay đang chỉ tới (vẽ quả cầu trên mô hình 3D)
+
+const teach = (() => {
+  const vid = $('camVid'), cv = $('camCv'), ctx = cv.getContext('2d'), txt = $('camTxt');
+  // tay đứng yên: lọc rung; tay di chuyển: gần như không trễ (beta lớn)
+  // đế, cao: lọc nhẹ để bám nhạy; với xa (đo bằng cỡ bàn tay, nhiễu hơn): lọc mạnh hơn một chút
+  const f = { th: new OneEuro(0.9, 0.15), u: new OneEuro(0.5, 0.05), v: new OneEuro(0.9, 0.12), roll: new OneEuro(1.2, 0.1), w: new OneEuro(2.5, 0.15), phi: new OneEuro(1.0, 0.08) };
+  const fq = [0, 1, 2, 3].map(() => new OneEuro(3.5, 0.12));
+  // Vùng chết kiểu khe hở (backlash): rung nhỏ hơn mức này không tới servo; vượt mức thì đi liền, không nhảy bậc
+  const VUNG_CHET = [0.6, 0.6, 0.6, 0.8, 1.5];   // độ, J1..J5
+  const giu = [null, null, null, null, null];
+  const khe = (i, x) => {
+    const d = VUNG_CHET[i] * (tinh ? 0.5 : 1), g = giu[i];
+    giu[i] = g == null ? x : x > g + d ? x - d : x < g - d ? x + d : g;
+    return giu[i];
+  };
+  // Ánh xạ TƯƠNG ĐỐI bàn tay → cánh tay: mục tiêu = điểm neo + hệ số × (bàn tay bây giờ − bàn tay lúc neo).
+  // Neo lại (không giật) khi: lấy mốc, bật / tắt tinh chỉnh, bàn tay quay lại khung hình, chạy tự động xong.
+  const HE_SO_TINH = 0.3;
+  let tinh = false, neo = null, canNeo = false, tho = null, lastDr = 0;
+  let on = false, stream = null, marker = null, lastVid = -1, ref = null, seenAt = 0, raf = 0;
+  let rec = false, mau = [], playing = false, aborted = false, lastSample = 0;
+  try { mau = JSON.parse(localStorage.getItem('oa_bai_day') || '[]'); } catch { mau = []; }
+
+  // ---------------------------------------------------------------- camera + MediaPipe Hands (chạy trong trình duyệt)
+  async function start() {
+    if (on) return stop();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { log('Trình duyệt này không mở được camera.'); return; }
+    $('camBtn').disabled = true; $('camBox').hidden = false; txt.textContent = 'Đang tải bộ nhận dạng bàn tay…'; txt.className = '';
+    try {
+      if (!marker) {
+        const vision = await import(`${MP_URL}/vision_bundle.mjs`);
+        const files = await vision.FilesetResolver.forVisionTasks(`${MP_URL}/wasm`);
+        const opt = (delegate) => ({ baseOptions: { modelAssetPath: MP_MODEL, delegate }, runningMode: 'VIDEO', numHands: 1,
+          minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5 });
+        try { marker = await vision.HandLandmarker.createFromOptions(files, opt('GPU')); }
+        catch { marker = await vision.HandLandmarker.createFromOptions(files, opt('CPU')); }
+      }
+      txt.textContent = 'Đang mở camera…';
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 }, facingMode: 'user' }, audio: false });
+      vid.srcObject = stream;
+      await vid.play();
+      cv.width = vid.videoWidth; cv.height = vid.videoHeight;
+      on = true; ref = null; Object.values(f).forEach((x) => x.reset());
+      $('camBtn').textContent = 'Tắt camera'; $('camRef').disabled = false;
+      log('Camera đã bật. Giơ bàn tay vào khung hình rồi bấm "Lấy mốc" (phím C).');
+      loop();
+    } catch (e) {
+      log(`Không bật được camera: ${e.name === 'NotAllowedError' ? 'chưa cho phép dùng camera (bấm biểu tượng camera trên thanh địa chỉ để cho phép; trang phải mở bằng Chrome hoặc Edge)' : e.name === 'NotFoundError' ? 'máy không có camera' : (e.message || e)}`);
+      stop();
+    } finally { $('camBtn').disabled = false; }
+  }
+  function stop() {
+    on = false; cancelAnimationFrame(raf);
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null; vid.srcObject = null;
+    $('camBox').hidden = true; $('camBtn').textContent = 'Bật camera'; $('camRef').disabled = true;
+  }
+  function loop() {
+    if (!on) return;
+    raf = requestAnimationFrame(loop);
+    if (vid.readyState < 2 || vid.currentTime === lastVid) return;
+    lastVid = vid.currentTime;
+    const now = performance.now();
+    const res = marker.detectForVideo(vid, now);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const L = res.landmarks && res.landmarks[0];
+    if (L) { draw(L); hand(L, now, res.worldLandmarks && res.worldLandmarks[0]); }
+    else if (now - seenAt > 300) say('Không thấy bàn tay: cánh tay đứng yên', true);
+  }
+  function draw(L) {
+    const W = cv.width, H = cv.height;
+    ctx.lineWidth = 3; ctx.strokeStyle = '#e8702a';
+    ctx.beginPath();
+    for (const [a, b] of NOI_TAY) { ctx.moveTo(L[a].x * W, L[a].y * H); ctx.lineTo(L[b].x * W, L[b].y * H); }
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    for (const p of L) { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 3.5, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = '#2f6db5'; ctx.lineWidth = 4;             // ngón cái – ngón trỏ: độ mở kẹp
+    ctx.beginPath(); ctx.moveTo(L[4].x * W, L[4].y * H); ctx.lineTo(L[8].x * W, L[8].y * H); ctx.stroke();
+  }
+  function say(s, bad = false) { txt.textContent = s; txt.className = bad ? 'bad' : ''; }
+
+  // Số đo bàn tay trong ảnh (đã lật như gương, đơn vị pixel)
+  function measure(L) {
+    const W = vid.videoWidth || 640, H = vid.videoHeight || 480;
+    const P = (i) => ({ x: (1 - L[i].x) * W, y: L[i].y * H });
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const c = [0, 1, 5, 9, 13, 17].map(P).reduce((s, p) => ({ x: s.x + p.x / 6, y: s.y + p.y / 6 }), { x: 0, y: 0 });
+    const size = (d(P(0), P(9)) + d(P(0), P(5)) + d(P(0), P(17)) + d(P(5), P(17)) * 1.2) / 4;    // cỡ lòng bàn tay: càng gần camera càng to
+    const a = P(5), b = P(17);
+    // độ xòe: 4 đầu ngón cách tâm lòng bàn tay bao xa (nắm tay ≈ 0,8; xòe ≈ 1,8)
+    const open = [8, 12, 16, 20].reduce((s, i) => s + d(P(i), c), 0) / 4 / size;
+    return { W, H, c, size, pinch: d(P(4), P(8)) / size, open, roll: dg(Math.atan2(b.y - a.y, b.x - a.x)) };
+  }
+  let lastM = null, kepDong = false, moTu = 0;
+  // Số đo 3D (worldLandmarks, mét, gốc ở tâm bàn tay): không phụ thuộc bàn tay gần / xa hay nghiêng với camera
+  const v3 = (a, b) => [b.x - a.x, b.y - a.y, b.z - a.z];
+  const len3 = (v) => Math.hypot(v[0], v[1], v[2]);
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const unit3 = (v) => { const l = len3(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+  function measure3(WL) {
+    if (!WL || WL.length < 21) return null;
+    const truc = unit3(v3(WL[0], WL[9]));                              // cổ tay → gốc ngón giữa
+    const phap = unit3(cross3(v3(WL[0], WL[5]), v3(WL[0], WL[17])));   // pháp tuyến lòng bàn tay
+    const dai = len3(v3(WL[0], WL[9])) || 1;
+    // độ xòe: 4 đầu ngón cách cổ tay bao nhiêu lần chiều dài lòng bàn tay (nắm ≈ 1,0; xòe hết ≈ 1,9)
+    const xoe = [8, 12, 16, 20].reduce((t, i) => t + len3(v3(WL[0], WL[i])), 0) / 4 / dai;
+    // hướng ngón tay trong mặt phẳng đứng: 0 = chĩa lên, 90 = chĩa về phía camera, 180 = chĩa xuống đất
+    let cui = dg(Math.atan2(-truc[2], -truc[1]));
+    if (cui < -90) cui += 360;
+    return { truc, phap, xoe, cui };
+  }
+  let lastM3 = null;
+  function setRef() {
+    if (!lastM) { log('Chưa thấy bàn tay để lấy mốc.'); return; }
+    ref = { x: lastM.c.x, y: lastM.c.y, size: lastM.size, roll: lastM.roll, phap: lastM3 && lastM3.phap };
+    lastDr = 0; datNeo(lastM, { th: 0, u: TAM.u, v: TAM.v, r: 0 });
+    log('Đã lấy mốc: bàn tay ở chỗ này ứng với tư thế giữa của cánh tay.');
+  }
+
+  function datNeo(m, g) {
+    neo = { th: g.th, u: g.u, v: g.v, r: g.r, dr: lastDr, hx: m.c.x, hy: m.c.y, hs: m.size, k: tinh ? HE_SO_TINH : 1 };
+    Object.values(f).forEach((x) => x.reset()); fq.forEach((x) => x.reset()); giu.fill(null);
+  }
+  function doiTinh(bat) {
+    tinh = bat == null ? !tinh : !!bat;
+    if (lastM && tho) datNeo(lastM, tho); else canNeo = true;
+    $('fineBtn').classList.toggle('fine', tinh);
+    $('fineBtn').textContent = tinh ? 'Tinh chỉnh: BẬT (T)' : 'Tinh chỉnh (T)';
+    log(tinh ? 'Tinh chỉnh BẬT: cánh tay đi 0,3 lần bàn tay, căn vật thật chính xác.' : 'Tinh chỉnh TẮT: cánh tay đi theo bàn tay như bình thường.');
+  }
+
+  // Bàn tay → điểm gắp (th, u, v), xoay cổ tay, độ mở kẹp → giải động học ngược → mục tiêu các khớp
+  function hand(L, now, WL) {
+    const m = measure(L); lastM = m;
+    const m3 = measure3(WL); lastM3 = m3;
+    if (!ref) { seenAt = now; say('Thấy bàn tay. Giữ tay ở giữa khung rồi bấm "Lấy mốc" (C)'); return; }
+    if (now - seenAt > 400) canNeo = true;        // bàn tay vừa quay lại khung hình: theo tiếp từ chỗ cánh tay đang đứng
+    seenAt = now;
+    const lr = +$('camHuong').value, lrXoay = $('camFlip').checked ? -1 : 1;
+    // Xoay cổ tay (lật úp / ngửa bàn tay quanh trục cẳng tay): góc giữa pháp tuyến lòng bàn tay lúc lấy mốc
+    // và bây giờ, đo quanh trục bàn tay (3D). Không có số đo 3D thì dùng góc nghiêng bàn tay trong ảnh.
+    let dr;
+    if (m3 && ref.phap) {
+      const a = m3.truc;
+      const chieu = (n) => unit3(n.map((x, k) => x - dot3(n, a) * a[k]));   // bỏ thành phần dọc trục
+      const n0 = chieu(ref.phap), n1 = chieu(m3.phap);
+      dr = dg(Math.atan2(dot3(a, cross3(n0, n1)), dot3(n0, n1)));
+    } else { dr = m.roll - ref.roll; dr = ((dr + 540) % 360) - 180; }
+    lastDr = dr;
+    if (canNeo || !neo) { const p = fk(target); datNeo(m, { th: p.th, u: p.u, v: p.v, r: target[4] }); canNeo = false; }
+    const k = neo.k;
+    // Cao: hạ tay xuống nhạy hơn nâng lên (xuống 1/4 khung hình ≈ 150 mm) để kẹp chạm tới vật trước khi bàn tay ra khỏi khung
+    const dy = (neo.hy - m.c.y) / m.H;
+    tho = {
+      th: clamp(neo.th - lr * k * (m.c.x - neo.hx) / m.W * 200, -85, 85),
+      v: clamp(neo.v + k * dy * (dy < 0 ? GAIN_XUONG : GAIN_LEN), 20, 320),
+      u: clamp(neo.u + k * (m.size / neo.hs - 1) * 220, 40, 320),
+      r: clamp(neo.r + lrXoay * (tinh ? 0.5 : 1) * (dr - neo.dr), JOINTS[4].min, JOINTS[4].max),
+    };
+    const th = f.th.filter(tho.th, now), v = f.v.filter(tho.v, now), u = f.u.filter(tho.u, now);
+    const roll = f.roll.filter(tho.r, now);
+    // Kẹp mở TỈ LỆ theo độ xòe bàn tay: nắm = khép, mở vừa = mở vừa, xòe hết = mở hết 45 mm
+    const xoe = m3 ? m3.xoe : m.open * 1.15;
+    let w = f.w.filter(clamp((xoe - XOE_NAM) / (XOE_XOE - XOE_NAM) * 45, 0, 45), now);
+    // Khép bàn tay (chưa cần nắm thật chặt) = G 0: kẹp khép hết và ÉP mạnh vào vật (firmware quay quá điểm chạm).
+    // Có trễ: đã kẹp thì phải mở tay ra rõ (quá 12 mm) mới nhả, tay run không làm rơi vật.
+    // Đã kẹp: chỉ nhả khi XÒE HẲN tay (> 22 mm) liên tục 0,2 s. Tay nghiêng, che ngón, run khi nhấc lên
+    // làm số đo xòe nhảy tạm thời thì vẫn giữ chặt, vật không rơi.
+    if (!kepDong) { if (w < 8) { kepDong = true; moTu = 0; } }
+    else if (w > 22) { if (!moTu) moTu = now; else if (now - moTu > 200) kepDong = false; }
+    else moTu = 0;
+    if (kepDong) w = 0;
+
+    // Ngoài tầm với: trượt dọc đường từ tư thế giữa tới điểm muốn đến, lấy điểm xa nhất còn với tới
+    let phi0;
+    if ($('camPitch').value === 'tay' && m3) {
+      let c = clamp(m3.cui, 0, 200);
+      if (Math.abs(c - 180) < 18) c = 180;          // gần chúc xuống: hút về thẳng đứng (gắp trên bàn chuẩn nhất)
+      else if (Math.abs(c - 90) < 10) c = 90;       // gần nằm ngang: hút về ngang
+      phi0 = f.phi.filter(c, now);
+    } else phi0 = $('camPitch').value === 'tay' ? 180 : +$('camPitch').value;
+    let sol = ik(th, u, v, phi0, target), bien = false;
+    if (!sol) {
+      bien = true;
+      let lo = 0, hi = 1;
+      sol = ik(th, TAM.u, TAM.v, phi0, target);
+      for (let i = 0; i < 10 && sol; i++) {
+        const t = (lo + hi) / 2, s = ik(th, TAM.u + (u - TAM.u) * t, TAM.v + (v - TAM.v) * t, phi0, target);
+        if (s) { lo = t; sol = s; } else hi = t;
+      }
+    }
+    handGoal = { th, u, v, ok: !!sol && !bien, at: now };
+    const info = `${tinh ? 'TINH ×0,3 · ' : ''}${kepDong ? 'ĐANG GIỮ VẬT · ' : ''}đế ${th.toFixed(0)}° · với ${u.toFixed(0)} mm · cao ${v.toFixed(0)} mm · xoay ${roll.toFixed(0)}° · kẹp ${w.toFixed(0)} mm (xòe ${xoe.toFixed(2)})`;
+    if (playing) { say(`${tuDong || 'Đang chạy lại bài dạy'} · ${info}`); return; }
+    if (!$('camFollow').checked) { say(`Đang tạm dừng theo tay · ${info}`); return; }
+    if (!sol) { say(`Ngoài tầm với · ${info}`, true); return; }
+    say(`${bien ? 'Chạm giới hạn · ' : ''}${info} · hướng kẹp ${sol.phi}°`, bien);
+    sol.q.forEach((x, i) => setTarget(i, khe(i, fq[i].filter(x, now))));
+    if ($('camXoay').value === 'tay') setTarget(4, khe(4, roll));   // khóa: J5 giữ nguyên, chỉnh bằng phím Q / E
+    if (Math.abs(w - target[5]) >= 1 || (w === 0 && target[5] !== 0) || (w >= 44.5 && target[5] !== 45)) setTarget(5, Math.round(w));
+  }
+
+  // ---------------------------------------------------------------- ghi bài dạy và chạy lại
+  const save = () => { try { localStorage.setItem('oa_bai_day', JSON.stringify(mau)); } catch {} };
+  const r1 = (q) => q.map((x) => Math.round(x * 10) / 10);
+  function toggleRec() {
+    if (playing) return;
+    rec = !rec;
+    if (rec) { mau = [{ q: r1(target), keep: true }]; lastSample = performance.now(); log('Bắt đầu ghi: làm mẫu bằng tay. Bấm R lần nữa để dừng.'); }
+    else { if (mau.length) mau[mau.length - 1].keep = true; save(); log(`Dừng ghi: ${mau.length} mẫu → ${keyframes().length} điểm chính.`); }
+    ui2();
+  }
+  function addKey() {
+    if (playing) return;
+    mau.push({ q: r1(target), keep: true });
+    save(); ui2();
+    log(`Thêm điểm ${keyframes().length}: ${r1(target).join(' ')}`);
+  }
+  setInterval(() => {                     // ghi 10 mẫu mỗi giây khi tư thế thay đổi
+    if (!rec) return;
+    const q = r1(target), p = mau[mau.length - 1];
+    if (!p || q.some((x, i) => Math.abs(x - p.q[i]) >= 0.5)) { mau.push({ q, keep: false }); ui2(); }
+  }, 100);
+
+  // Rút gọn đường đã ghi thành ít điểm chính (Ramer–Douglas–Peucker trong không gian khớp, 1 mm kẹp = 2°)
+  const W6 = [1, 1, 1, 1, 1, 2];
+  function segDist(p, a, b) {
+    let ab = 0, ap = 0;
+    for (let i = 0; i < 6; i++) { const d = (b[i] - a[i]) * W6[i]; ab += d * d; ap += d * (p[i] - a[i]) * W6[i]; }
+    const t = ab ? clamp(ap / ab, 0, 1) : 0;
+    let s = 0;
+    for (let i = 0; i < 6; i++) { const d = (p[i] - (a[i] + (b[i] - a[i]) * t)) * W6[i]; s += d * d; }
+    return Math.sqrt(s);
+  }
+  function rdp(pts, eps) {
+    if (pts.length < 3) return pts;
+    let k = -1, dmax = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i].q, pts[0].q, pts[pts.length - 1].q); if (d > dmax) { dmax = d; k = i; } }
+    if (dmax <= eps) return [pts[0], pts[pts.length - 1]];
+    return [...rdp(pts.slice(0, k + 1), eps).slice(0, -1), ...rdp(pts.slice(k), eps)];
+  }
+  function keyframes() {
+    if (!mau.length) return [];
+    const out = [];
+    let s = 0;
+    for (let i = 1; i <= mau.length; i++) {
+      if (i === mau.length || mau[i].keep) {
+        const seg = rdp(mau.slice(s, Math.min(i + 1, mau.length)), 4);
+        out.push(...(out.length ? seg.slice(1) : seg));
+        s = i;
+      }
+    }
+    return out.map((p) => p.q);
+  }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function play() {
+    if (playing) { abort(); return; }
+    const ks = keyframes();
+    if (ks.length < 1) { log('Chưa có bài dạy: bấm Ghi (R) rồi làm mẫu, hoặc thêm điểm (P).'); return; }
+    if (rec) toggleRec();
+    playing = true; aborted = false; ui2();
+    if (on) $('camFollow').checked = false;      // chạy lại xong không tự nhảy về theo tay: tích lại ô khi muốn dạy tiếp
+    const sp = +$('playSpeed').value;
+    log(`Chạy lại ${ks.length} điểm, tốc độ ${Math.round(sp * 100)} %${toReal() ? '' : ' (chỉ mô phỏng)'}`);
+    try {
+      do {
+        for (let n = 0; n < ks.length && !aborted; n++) {
+          const k = ks[n];
+          const from = shown.slice(0, 5), to = k.slice(0, 5);
+          const span = Math.max(...to.map((v, i) => Math.abs(v - from[i])));
+          if (span > 0.3) {
+            const T = Math.max(0.3, 1.875 * span / (SPEED * sp), 1.875 * span / (0.95 * SPEED));
+            if (!(await sendMAndWait(to, T, () => aborted))) break;
+          }
+          if (aborted) break;
+          const dw = Math.abs(k[5] - target[5]);
+          if (dw >= 1) {
+            if (!(await sendGAndWait(k[5], 300, () => aborted))) break;
+          }
+        }
+      } while ($('playLoop').checked && !aborted);
+    } finally {
+      playing = false; ui2();
+      log(aborted ? 'Đã dừng chạy lại.' : 'Chạy lại xong.');
+    }
+  }
+  function abort() {
+    aborted = true;
+    if (rec) toggleRec();
+    if (isOn()) $('camFollow').checked = false;  // DỪNG: thôi theo tay, muốn theo lại thì tích lại ô
+  }
+
+  // ---------------------------------------------------------------- gắp / thả tự động: thẳng đứng, chậm, lặp lại đúng chỗ
+  // Hạ / nâng theo ĐƯỜNG THẲNG ĐỨNG (giữ đế, tầm với, hướng kẹp; chỉ đổi độ cao), tốc độ bậc 5, gửi J mỗi 20 ms.
+  // Đi giữa các chỗ: lệnh M, mọi khớp cùng tới một lúc. Luôn hạ vào ô từ phía trên nên khe hở bánh răng
+  // và độ võng do trọng lực lần nào cũng như nhau: vật vào đúng chỗ đã lưu.
+  const H_TREN = 45;        // mm: điểm chờ phía trên vật / ô khuôn
+  const V_NHANH = 70;       // mm/s: tốc độ đỉnh khi hạ / nâng thẳng đứng đoạn xa
+  const V_CHAM = 22;        // mm/s: 25 mm cuối khi hạ xuống (và 25 mm đầu khi nhấc lên): chậm, chính xác
+  const H_CHAM = 25;        // mm
+  let o = [], tuDong = '';
+  try { o = JSON.parse(localStorage.getItem('oa_o_khuon') || '[]'); } catch { o = []; }
+  const luuDsO = () => { try { localStorage.setItem('oa_o_khuon', JSON.stringify(o)); } catch {} };
+  const dauNgonOk = (v, phi) => v + MUI * Math.cos(rad(phi)) >= 3;
+  // Đường thẳng đứng: giữ đế và tầm với, chỉ đổi độ cao vA → vB; hướng kẹp đổi dần phiA → phiB theo độ cao.
+  // 25 mm sát vật / ô khuôn luôn giữ nguyên hướng kẹp: vào thẳng đứng thật, không quệt thành khuôn.
+  function doc(u, vA, vB, phiA, phiB, q0) {
+    let gan = q0;
+    for (let n = 0; n <= 40; n++) {
+      const v = vA + (vB - vA) * n / 40, phi = phiA + (phiB - phiA) * n / 40;
+      const r = dauNgonOk(v, phi) && ikPhang(u, v, phi, gan);
+      if (!r) return false;
+      gan = [q0[0], ...r];
+    }
+    return true;
+  }
+  const quanh = (phi0) => { const a = [phi0]; for (let d = 2.5; d <= 45; d += 2.5) a.push(phi0 + d, phi0 - d); return a.filter((x) => x >= 90 && x <= 200); };
+  // hạ từ q0 xuống vB: hướng kẹp phiB (gần hướng đang có nhất) dùng cho 25 mm cuối
+  function keHoachHa(q0, vB, phiCuoi) {
+    const p = fk(q0), vMid = Math.min(p.v, vB + H_CHAM);
+    for (const phiB of phiCuoi != null ? [phiCuoi] : quanh(p.phi))
+      if (doc(p.u, vMid, vB, phiB, phiB, q0) && doc(p.u, p.v, vMid, p.phi, phiB, q0)) return { vMid, phiB };
+    return null;
+  }
+  // nhấc từ q0 lên vLen: 25 mm đầu giữ hướng kẹp, sau đó đổi dần về gần phiMuon; không lên hết được thì lên thấp hơn
+  function keHoachLen(q0, vLen, phiMuon) {
+    const p = fk(q0), vMid = Math.min(vLen, p.v + H_CHAM);
+    if (!doc(p.u, p.v, vMid, p.phi, p.phi, q0)) return null;
+    for (let vl = vLen; vl >= vMid; vl -= 10)
+      for (const phiB of quanh(phiMuon))
+        if (doc(p.u, vMid, vl, p.phi, phiB, q0)) return { vMid, vLen: vl, phiB };
+    return { vMid, vLen: vMid, phiB: p.phi };
+  }
+  async function haXuong(k, vB) {
+    return (await diDoc1(k.vMid, V_NHANH, k.phiB)) && diDoc1(vB, V_CHAM);
+  }
+  async function nhacLen(k) {
+    return (await diDoc1(k.vMid, V_CHAM)) && diDoc1(k.vLen, V_NHANH, k.phiB);
+  }
+  async function diDoc1(v1, vMax, phi1) {
+    const q0 = target.slice(0, 5), p = fk(q0), d = Math.abs(v1 - p.v);
+    if (phi1 == null) phi1 = p.phi;
+    if (d < 0.5 && Math.abs(phi1 - p.phi) < 0.5) return !aborted;
+    const T = Math.max(0.4, 1.875 * d / vMax, Math.abs(phi1 - p.phi) / 30) * 1000, t0 = performance.now();
+    let gan = q0;
+    for (;;) {
+      if (aborted) return false;
+      const tau = Math.min(1, (performance.now() - t0) / T), h = quintic(tau);
+      const r = ikPhang(p.u, p.v + (v1 - p.v) * h, p.phi + (phi1 - p.phi) * h, gan);
+      if (r) { gan = [q0[0], ...r]; r.forEach((x, i) => setTarget(i + 1, x)); }
+      if (tau >= 1) break;
+      await wait(SEND_MS);
+    }
+    await wait(vMax === V_CHAM ? 300 : 150);   // chờ tay thật bám tới nơi, hết rung
+    return !aborted;
+  }
+  async function diKhop(q) {             // bậc 5 trong không gian khớp, mọi khớp tới cùng lúc (lệnh M + đồng bộ OK M & S H)
+    const from = shown.slice(0, 5), to = q.slice(0, 5).map((x, i) => clamp(x, JOINTS[i].min, JOINTS[i].max));
+    const span = Math.max(...to.map((x, i) => Math.abs(x - from[i])));
+    if (span < 0.3) { to.forEach((x, i) => setTarget(i, x, true)); dirtyJ = false; return !aborted; }
+    const T = Math.max(0.6, 1.875 * span / (SPEED * 0.5));
+    return sendMAndWait(to, T, () => aborted);
+  }
+  async function datKep(w) {
+    return sendGAndWait(w, 300, () => aborted);
+  }
+  async function tuChay(ten, fn) {
+    if (playing) { abort(); return; }
+    if (rec) toggleRec();
+    playing = true; aborted = false; tuDong = ten; ui2();
+    try { await fn(); }
+    catch (e) { log(`${ten}: ${e.message || e}`); }
+    finally {
+      playing = false; tuDong = ''; canNeo = true; ui2();
+      if (aborted) log(`${ten}: đã dừng.`);
+    }
+  }
+  function gapTaiCho() {
+    tuChay('Gắp tại chỗ', async () => {
+      const q0 = target.slice(0, 5), p = fk(q0), vGap = +$('pickH').value;
+      if (p.v < vGap + 3) throw new Error('kẹp đang thấp hơn độ cao gắp, nâng tay lên một chút rồi bấm lại');
+      const k = keHoachHa(q0, vGap);
+      if (!k) throw new Error('chỗ này cánh tay không hạ thẳng xuống tới vật được: đưa kẹp tới chỗ khác (gần hoặc xa đế hơn) rồi bấm lại');
+      log(`Gắp tại chỗ: hạ thẳng từ ${p.v.toFixed(0)} xuống ${vGap} mm, 25 mm cuối chậm, hướng kẹp ${k.phiB.toFixed(0)}°`);
+      if (target[5] < 25 && !(await datKep(35))) return;      // đang khép thì mở ra trước
+      if (!(await haXuong(k, vGap))) return;
+      if (!(await datKep(0))) return;                          // khép hết + ép chặt
+      const kl = keHoachLen(target.slice(0, 5), Math.max(p.v, vGap + 60), p.phi);
+      if (kl && !(await nhacLen(kl))) return;
+      log('Gắp xong: đã nhấc vật lên. Bấm phím số của ô khuôn để thả vào.');
+    });
+  }
+  function themO() {
+    if (playing) return;
+    const q = target.slice(0, 5).map((x) => Math.round(x * 10) / 10), p = fk(q);
+    o.push({ q, mo: +$('dropW').value });
+    luuDsO(); veO();
+    log(`Đã lưu ô khuôn ${o.length}: đế ${p.th.toFixed(1)}°, với ${p.u.toFixed(0)} mm, cao ${p.v.toFixed(0)} mm, xoay ${q[4]}°. Bấm phím ${o.length} để thả vật vào ô này.`);
+  }
+  function thaVaoO(n) {
+    const s = o[n];
+    if (!s) { log(`Chưa có ô khuôn ${n + 1}: đưa vật vào đúng ô đó rồi bấm "Lưu ô khuôn" (S).`); return; }
+    tuChay(`Thả vào ô ${n + 1}`, async () => {
+      const ps = fk(s.q), vMid = ps.v + H_CHAM;
+      if (!doc(ps.u, vMid, ps.v, ps.phi, ps.phi, s.q)) throw new Error('ô này không hạ thẳng đứng 25 mm cuối được: lưu lại ô với kẹp chúc xuống hơn');
+      // điểm chờ trên ô: cao hơn ô H_TREN (không được thì thấp dần), hướng kẹp gần hướng của ô nhất
+      let vTren = null, qTren = null, phiT = null;
+      for (let h = H_TREN; h >= H_CHAM && !qTren; h -= 5)
+        for (const phi of quanh(ps.phi)) {
+          const r = doc(ps.u, ps.v + h, vMid, phi, ps.phi, s.q) && ikPhang(ps.u, ps.v + h, phi, s.q);
+          if (r) { vTren = ps.v + h; phiT = phi; qTren = [s.q[0], ...r, s.q[4]]; break; }
+        }
+      if (!qTren) throw new Error('không tính được đường hạ thẳng xuống ô này, lưu lại ô');
+      log(`Thả vào ô ${n + 1}: nhấc lên → tới trên ô → hạ thẳng ${(vTren - ps.v).toFixed(0)} mm (25 mm cuối chậm) → mở kẹp → nhấc lên`);
+      // 1. đang thấp hơn điểm chờ thì nhấc thẳng lên trước (vật không quệt mặt bàn / thành khuôn)
+      const p0 = fk(target);
+      if (p0.v < vTren - 1) {
+        const kl = keHoachLen(target.slice(0, 5), vTren, p0.phi);
+        if (kl && !(await nhacLen(kl))) return;
+      }
+      // 2. đi êm tới trên ô (mọi khớp cùng tới), 3. hạ thẳng xuống, chốt đúng tư thế đã lưu
+      if (!(await diKhop(qTren))) return;
+      if (!(await haXuong({ vMid, phiB: ps.phi }, ps.v))) return;
+      s.q.forEach((x, i) => setTarget(i, x));
+      await wait(250);
+      // 4. mở kẹp thả vật, 5. nhấc thẳng lên lại điểm chờ
+      if (!(await datKep(s.mo != null ? s.mo : +$('dropW').value))) return;
+      if (!(await nhacLen({ vMid, vLen: vTren, phiB: phiT }))) return;
+      log(`Đã thả vật vào ô ${n + 1}.`);
+    });
+  }
+  function veO() {
+    const box = $('slots');
+    box.innerHTML = '';
+    o.forEach((s, n) => {
+      const d = document.createElement('div');
+      d.className = 'slot';
+      d.innerHTML = `<button title="Phím ${n + 1}">▼ Thả vào ô ${n + 1}</button><button title="Xoá ô ${n + 1}" aria-label="Xoá ô ${n + 1}">×</button>`;
+      const [a, b] = d.querySelectorAll('button');
+      a.addEventListener('click', () => thaVaoO(n));
+      b.addEventListener('click', () => { if (playing) return; o.splice(n, 1); luuDsO(); veO(); log(`Đã xoá ô khuôn ${n + 1}.`); });
+      box.appendChild(d);
+    });
+  }
+
+  function ui2() {
+    $('recBtn').textContent = rec ? '■ Dừng ghi (R)' : '● Ghi (R)';
+    $('recBtn').classList.toggle('rec', rec);
+    $('playBtn').textContent = playing && !tuDong ? '■ Dừng' : '▶ Chạy lại';
+    $('pickBtn').textContent = tuDong ? '■ Dừng' : 'Gắp tại chỗ (G)';
+    const k = keyframes().length;
+    $('recInfo').textContent = rec ? `Đang ghi… ${mau.length} mẫu`
+      : mau.length ? `Bài dạy: ${mau.length} mẫu → ${k} điểm chính.` : 'Chưa có bài dạy.';
+  }
+  function download() {
+    if (!mau.length) { log('Chưa có bài dạy để lưu.'); return; }
+    const data = { format: 'open_arm_bai_day', version: 1, joints: 'q1..q5 (°), kẹp (mm)', mau, diem_chinh: keyframes() };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    a.download = 'open_arm_bai_day.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function upload(file) {
+    try {
+      const d = JSON.parse(await file.text());
+      const m = Array.isArray(d.mau) ? d.mau : Array.isArray(d.diem_chinh) ? d.diem_chinh.map((q) => ({ q, keep: true })) : null;
+      if (!m || !m.every((p) => Array.isArray(p.q) && p.q.length === 6 && p.q.every(Number.isFinite))) throw new Error('sai định dạng');
+      mau = m.map((p) => ({ q: p.q.map((x, i) => clamp(x, JOINTS[i].min, JOINTS[i].max)), keep: !!p.keep }));
+      save(); ui2(); log(`Đã mở bài dạy: ${mau.length} mẫu → ${keyframes().length} điểm chính.`);
+    } catch (e) { log(`Không mở được file: ${e.message}`); }
+  }
+
+  $('camBtn').addEventListener('click', start);
+  $('camRef').addEventListener('click', setRef);
+  $('recBtn').addEventListener('click', toggleRec);
+  $('keyBtn').addEventListener('click', addKey);
+  $('playBtn').addEventListener('click', play);
+  $('clrBtn').addEventListener('click', () => { if (playing) return; rec = false; mau = []; save(); ui2(); log('Đã xoá bài dạy.'); });
+  $('saveBtn').addEventListener('click', download);
+  $('loadBtn').addEventListener('click', () => $('loadFile').click());
+  $('loadFile').addEventListener('change', (e) => { if (e.target.files[0]) upload(e.target.files[0]); e.target.value = ''; });
+  $('camFollow').addEventListener('change', () => { canNeo = true; });
+  $('camXoay').addEventListener('change', () => { canNeo = true; });   // theo lại: tiếp từ chỗ cánh tay đang đứng, không nhảy
+  $('fineBtn').addEventListener('click', () => doiTinh());
+  $('pickBtn').addEventListener('click', () => (tuDong ? abort() : gapTaiCho()));
+  $('slotAdd').addEventListener('click', themO);
+  ui2(); veO();
+  // feed(): đưa 21 điểm bàn tay giả vào để thử không cần camera
+  let fedAt = -1e9;                       // feed(): bàn tay giả khi thử không có camera
+  const isOn = () => on || performance.now() - fedAt < 500;
+  const following = () => isOn() && $('camFollow').checked && !playing && performance.now() - seenAt < 500;
+  return { on: isOn, following, start, stop, setRef, toggleRec, addKey, play, abort, keyframes, ik, fk, TAM,
+    doiTinh, gapTaiCho, themO, thaVaoO, get o() { return o; }, dangGiu: () => kepDong,
+    // xuất các bước chuẩn để bộ Demo 4 Vật dùng chung logic hạ/nâng thẳng đứng & đồng bộ
+    planHover: (pose, hoverH) => {
+      const ps = fk(pose), vMid = ps.v + H_CHAM;
+      if (!doc(ps.u, vMid, ps.v, ps.phi, ps.phi, pose)) return null;
+      const hStart = Math.max(H_CHAM, Math.round(hoverH));
+      for (let h = hStart; h >= H_CHAM; h -= 5)
+        for (const phi of quanh(ps.phi)) {
+          const r = doc(ps.u, ps.v + h, vMid, phi, ps.phi, pose) && ikPhang(ps.u, ps.v + h, phi, pose);
+          if (r) return { vTren: ps.v + h, vMid, phiT: phi, phiB: ps.phi, qTren: [pose[0], ...r, pose[4]] };
+        }
+      return null;
+    },
+    runAuto: tuChay, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
+    feed: (L, now = performance.now()) => { fedAt = performance.now(); lastM = measure(L); if (!ref) setRef(); seenAt = now; hand(L, now); },
+    get mau() { return mau; }, get playing() { return playing; } };
+})();
+
+// ================================================================ Demo 4 Vật & Bù Lệch Khay 30s
+const demo = (() => {
+  const KEY = 'oa_demo_4vat';
+  const DEFAULTS = () => ({
+    version: 1,
+    fingerMode,
+    refPick: null,
+    refPlace: null,
+    items: [
+      { id: 'egg',   name: '1. Trứng',       pickPose: null, placePose: null, openW: 45, closeW: 30, hoverH: 55, dropH: 2 },
+      { id: 'prism', name: '2. Lăng trụ',    pickPose: null, placePose: null, openW: 40, closeW: 8,  hoverH: 45, dropH: 1 },
+      { id: 'cube',  name: '3. Lập phương',  pickPose: null, placePose: null, openW: 42, closeW: 12, hoverH: 45, dropH: 1 },
+      { id: 'cyl',   name: '4. Trụ',         pickPose: null, placePose: null, openW: 40, closeW: 10, hoverH: 45, dropH: 1 },
+    ],
+  });
+  let state = DEFAULTS();
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (raw && Array.isArray(raw.items) && raw.items.length === 4) {
+      state.refPick = Array.isArray(raw.refPick) && raw.refPick.length === 5 ? raw.refPick : null;
+      state.refPlace = Array.isArray(raw.refPlace) && raw.refPlace.length === 5 ? raw.refPlace : null;
+      state.items = state.items.map((def, i) => ({ ...def, ...raw.items[i], id: def.id, name: def.name }));
+    }
+  } catch {}
+  let active = 0, paused = false, running = false;
+  const save = () => { try { state.fingerMode = fingerMode; localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+  const r1 = (q) => q.map((x) => Math.round(x * 10) / 10);
+  const fkXYZ = (q) => {
+    const p = fk(q), th = rad(p.th);
+    return { x: p.u * Math.cos(th), y: p.u * Math.sin(th), z: p.v, phi: p.phi, u: p.u, th: p.th };
+  };
+  function showMsg(text, kind = 'info') {
+    const el = $('dmStatus');
+    el.hidden = !text;
+    el.className = `demo-msg ${kind}`;
+    el.textContent = text;
+  }
+  function fmtPose(q) {
+    if (!q) return 'chưa lưu';
+    const p = fk(q);
+    return `[${q.map((x) => x.toFixed(1)).join(', ')}] · u ${p.u.toFixed(0)} v ${p.v.toFixed(0)} φ ${p.phi.toFixed(0)}°`;
+  }
+  function render() {
+    $('fingerMode').value = fingerMode;
+    const tabs = $('demoTabs');
+    tabs.innerHTML = '';
+    state.items.forEach((it, idx) => {
+      const b = document.createElement('button');
+      const st = it.pickPose && it.placePose ? 'ok' : (it.pickPose || it.placePose ? 'part' : '');
+      b.className = idx === active ? 'active' : '';
+      b.innerHTML = `<span class="st ${st}"></span><span>${it.name.replace(/^\d+\.\s*/, '')}</span>`;
+      b.title = it.name;
+      b.addEventListener('click', () => { active = idx; render(); });
+      tabs.appendChild(b);
+    });
+    const it = state.items[active];
+    $('dmPickTxt').textContent = `Gắp (${it.name}): ${fmtPose(it.pickPose)}`;
+    $('dmPlaceTxt').textContent = `Thả (${it.name}): ${fmtPose(it.placePose)}`;
+    $('dmOpenW').value = it.openW;
+    $('dmCloseW').value = it.closeW;
+    $('dmHoverH').value = it.hoverH;
+    $('dmDropH').value = it.dropH;
+    $('dmGripHint').textContent = fingerOffset()
+      ? `Chế độ Áo trứng (+${EGG_SLEEVE_OFFSET} mm): mở ${it.openW}→${it.openW + fingerOffset()} mm · kẹp ${it.closeW}→${it.closeW + fingerOffset()} mm (lệnh G gửi ${it.openW}/${it.closeW})`
+      : `Lệnh firmware G: mở ${it.openW} mm · kẹp ${it.closeW} mm`;
+    $('dmRunOne').textContent = running ? '■ Dừng' : `▶ Chạy ${it.name}`;
+    $('dmRunAll').textContent = running ? '■ Dừng Demo' : '▶ Demo 4 Vật';
+    $('dmPause').disabled = !running;
+    $('dmPause').textContent = paused ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+    $('calRefTxt').textContent = `Ref Nguồn: ${state.refPick ? 'đã lưu' : 'chưa lưu'} · Ref Đích: ${state.refPlace ? 'đã lưu' : 'chưa lưu'}`;
+    if (lastReal) showReal(lastReal);
+  }
+  async function waitIfPaused() {
+    while (paused && !teach.isAborted()) await waitSleep(50, () => teach.isAborted());
+    return !teach.isAborted();
+  }
+  async function execItem(idx) {
+    const it = state.items[idx];
+    if (!it.pickPose || !it.placePose) throw new Error(`${it.name}: chưa lưu đủ tư thế Gắp và Thả`);
+    const pPick = fk(it.pickPose), pPlace = fk(it.placePose);
+    const hPick = teach.planHover(it.pickPose, it.hoverH);
+    if (!hPick) throw new Error(`${it.name}: không tính được đường hạ thẳng đứng vào điểm Gắp (chỉnh hoverH hoặc lưu lại Gắp với kẹp chúc xuống hơn)`);
+    const dropV = pPlace.v + Math.max(0, Number(it.dropH) || 0);
+    const hPlace = teach.planHover(it.placePose, Math.max(it.hoverH, (Number(it.dropH) || 0) + 25));
+    if (!hPlace) throw new Error(`${it.name}: không tính được đường hạ thẳng đứng vào điểm Thả`);
+
+    showMsg(`Đang chạy ${it.name}: mở kẹp → tới trên điểm gắp → hạ chậm → kẹp → nhấc → thả…`, 'info');
+    log(`Demo ${it.name}: Gắp (chờ +${(hPick.vTren - pPick.v).toFixed(0)} mm) → Thả (nhả +${(it.dropH || 0)} mm)`);
+
+    // 1. Nâng thẳng lên nếu đang thấp hơn điểm chờ gắp
+    if (!(await waitIfPaused())) return false;
+    const pNow = fk(target);
+    if (pNow.v < hPick.vTren - 1) {
+      const kl = teach.keHoachLen(target.slice(0, 5), hPick.vTren, pNow.phi);
+      if (kl && !(await teach.nhacLen(kl))) return false;
+    }
+    // 2. Mở kẹp trước khi tiếp cận
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.datKep(it.openW))) return false;
+    // 3. Đi mượt tới điểm chờ phía trên vật
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.diKhop(hPick.qTren))) return false;
+    // 4. Hạ thẳng đứng (25 mm cuối tốc độ V_CHAM = 22 mm/s) → chốt tư thế → dừng 200 ms
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v))) return false;
+    it.pickPose.forEach((x, i) => setTarget(i, x));
+    if (!(await teach.waitMs(200))) return false;
+    // 5. Kẹp vật (đồng bộ S H + 300 ms clamp settle)
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.datKep(it.closeW))) return false;
+    // 6. Nhấc thẳng đứng lên điểm chờ
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.nhacLen({ vMid: hPick.vMid, vLen: hPick.vTren, phiB: hPick.phiT }))) return false;
+    // 7. Đi mượt tới điểm chờ phía trên ô thả
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.diKhop(hPlace.qTren))) return false;
+    // 8. Hạ thẳng đứng tới độ cao nhả (placePose.v + dropH, 25 mm cuối chậm) → dừng 200 ms
+    if (!(await waitIfPaused())) return false;
+    const vMidDrop = Math.min(hPlace.vTren, dropV + 25);
+    if (!(await teach.haXuong({ vMid: vMidDrop, phiB: hPlace.phiB }, dropV))) return false;
+    if (!(await teach.waitMs(200))) return false;
+    // 9. Mở kẹp thả vật (đồng bộ S H + 300 ms)
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.datKep(it.openW))) return false;
+    // 10. Nhấc thẳng đứng lên điểm chờ thả
+    if (!(await waitIfPaused())) return false;
+    if (!(await teach.nhacLen({ vMid: vMidDrop, vLen: hPlace.vTren, phiB: hPlace.phiT }))) return false;
+    return true;
+  }
+  function runList(indices, label) {
+    if (running) { paused = false; teach.abort(); render(); return; }
+    teach.runAuto(label, async () => {
+      running = true; paused = false; render();
+      try {
+        for (const idx of indices) {
+          if (teach.isAborted()) break;
+          const ok = await execItem(idx);
+          if (!ok) break;
+        }
+        if (!teach.isAborted()) {
+          showMsg(`Hoàn tất ${label}!`, 'ok');
+          log(`Demo: hoàn tất ${label}.`);
+        } else {
+          showMsg(`${label}: đã dừng.`, 'bad');
+        }
+      } catch (e) {
+        showMsg(`Lỗi: ${e.message || e}`, 'bad');
+        throw e;
+      } finally {
+        running = false; paused = false; render();
+      }
+    });
+  }
+  function estop() {
+    paused = false;
+    teach.abort();
+    move = null; dirtyJ = dirtyG = false;
+    if (live) send('!');
+    showMsg('E-STOP (!): đã ngắt lực servo & hủy chuỗi Demo!', 'bad');
+    log('E-STOP (!): đã gửi lệnh thả lỏng khẩn cấp.');
+    render();
+  }
+  function applyTrayOffset(which) {
+    const isSrc = which === 'src';
+    const refPose = isSrc ? state.refPick : state.refPlace;
+    const label = isSrc ? 'Nguồn (Gắp)' : 'Đích (Thả)';
+    if (!refPose) {
+      showMsg(`Chưa lưu Ref ${label}. Hãy đưa tay tới điểm mốc cũ rồi bấm Lưu Ref trước.`, 'bad');
+      return;
+    }
+    const curPose = r1(target.slice(0, 5));
+    const p0 = fkXYZ(refPose), p1 = fkXYZ(curPose);
+    const dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
+    const field = isSrc ? 'pickPose' : 'placePose';
+    const updates = [];
+    const errors = [];
+    state.items.forEach((it, idx) => {
+      const orig = it[field];
+      if (!orig) return;
+      const o = fkXYZ(orig);
+      const nx = o.x + dx, ny = o.y + dy, nz = o.z + dz;
+      const th1 = dg(Math.atan2(ny, nx)), u1 = Math.hypot(nx, ny), v1 = nz;
+      let solQ = null;
+      if (inLim(0, th1) && v1 + MUI * Math.cos(rad(o.phi)) >= 3) {
+        const r = ikPhang(u1, v1, o.phi, orig);
+        if (r) solQ = [th1, ...r, clamp(orig[4], JOINTS[4].min, JOINTS[4].max)];
+      }
+      if (!solQ) {
+        const fb = ik(th1, u1, v1, o.phi, orig);
+        if (fb) solQ = [...fb.q, clamp(orig[4], JOINTS[4].min, JOINTS[4].max)];
+      }
+      if (!solQ) {
+        errors.push(`${it.name} (ngoài tầm với tại u=${u1.toFixed(0)}, v=${v1.toFixed(0)}, đế=${th1.toFixed(1)}°)`);
+        return;
+      }
+      const rounded = r1(solQ);
+      if (!teach.planHover(rounded, Math.min(it.hoverH, 35))) {
+        errors.push(`${it.name} (không đủ khoảng nâng thẳng đứng phía trên)`);
+        return;
+      }
+      updates.push({ idx, q: rounded });
+    });
+    if (!updates.length && !errors.length) {
+      showMsg(`Chưa có vật nào lưu tư thế ${label} để bù lệch.`, 'bad');
+      return;
+    }
+    if (errors.length) {
+      showMsg(`Không thể áp dụng bù lệch (${dx.toFixed(1)}, ${dy.toFixed(1)}, ${dz.toFixed(1)} mm) — ngoài tầm: ${errors.join('; ')}`, 'bad');
+      log(`Bù lệch ${label} bị từ chối: ${errors.join('; ')}`);
+      return;
+    }
+    for (const u of updates) state.items[u.idx][field] = u.q;
+    if (isSrc) state.refPick = curPose; else state.refPlace = curPose;
+    save(); render();
+    const okTxt = `Đã bù lệch ${label} Δ=(${dx >= 0 ? '+' : ''}${dx.toFixed(1)}, ${dy >= 0 ? '+' : ''}${dy.toFixed(1)}, ${dz >= 0 ? '+' : ''}${dz.toFixed(1)}) mm cho ${updates.length} vật.`;
+    showMsg(okTxt, 'ok');
+    log(okTxt);
+  }
+  function exportJson() {
+    state.fingerMode = fingerMode;
+    const data = { format: 'open_arm_demo_4vat', ...state };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    a.download = 'open_arm_demo_4vat.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    showMsg('Đã xuất file backup JSON Demo 4 Vật.', 'ok');
+  }
+  async function importJson(file) {
+    try {
+      const d = JSON.parse(await file.text());
+      if (!d || !Array.isArray(d.items) || d.items.length !== 4) throw new Error('thiếu danh sách 4 vật');
+      const def = DEFAULTS();
+      const clampPose = (q) => (Array.isArray(q) && q.length === 5 && q.every(Number.isFinite)
+        ? q.map((x, i) => Math.round(clamp(x, JOINTS[i].min, JOINTS[i].max) * 10) / 10) : null);
+      state.refPick = clampPose(d.refPick);
+      state.refPlace = clampPose(d.refPlace);
+      state.items = def.items.map((base, i) => {
+        const src = d.items[i] || {};
+        return {
+          ...base,
+          pickPose: clampPose(src.pickPose),
+          placePose: clampPose(src.placePose),
+          openW: clamp(Number(src.openW ?? base.openW), 0, 45),
+          closeW: clamp(Number(src.closeW ?? base.closeW), 0, 45),
+          hoverH: clamp(Number(src.hoverH ?? base.hoverH), 25, 120),
+          dropH: clamp(Number(src.dropH ?? base.dropH), 0, 15),
+        };
+      });
+      if (d.fingerMode === 'egg' || d.fingerMode === 'v2') {
+        fingerMode = d.fingerMode;
+        try { localStorage.setItem('oa_finger_mode', fingerMode); } catch {}
+      }
+      save(); render();
+      showMsg('Đã nhập cấu hình Demo 4 Vật thành công.', 'ok');
+      log('Demo: đã nhập JSON backup.');
+    } catch (e) {
+      showMsg(`Lỗi nhập JSON: ${e.message}`, 'bad');
+    }
+  }
+
+  $('fingerMode').addEventListener('change', (e) => {
+    fingerMode = e.target.value === 'egg' ? 'egg' : 'v2';
+    try { localStorage.setItem('oa_finger_mode', fingerMode); } catch {}
+    render();
+  });
+  $('dmSavePick').addEventListener('click', () => {
+    state.items[active].pickPose = r1(target.slice(0, 5));
+    save(); render();
+    showMsg(`Đã lưu tư thế Gắp cho ${state.items[active].name}.`, 'ok');
+  });
+  $('dmSavePlace').addEventListener('click', () => {
+    state.items[active].placePose = r1(target.slice(0, 5));
+    save(); render();
+    showMsg(`Đã lưu tư thế Thả cho ${state.items[active].name}.`, 'ok');
+  });
+  const bindNum = (id, key, lo, hi) => $(id).addEventListener('change', (e) => {
+    const v = clamp(Number(e.target.value), lo, hi);
+    if (Number.isFinite(v)) { state.items[active][key] = v; save(); render(); }
+  });
+  bindNum('dmOpenW', 'openW', 0, 45);
+  bindNum('dmCloseW', 'closeW', 0, 45);
+  bindNum('dmHoverH', 'hoverH', 25, 120);
+  bindNum('dmDropH', 'dropH', 0, 15);
+  $('dmRunOne').addEventListener('click', () => runList([active], state.items[active].name));
+  $('dmRunAll').addEventListener('click', () => runList([0, 1, 2, 3], 'Demo 4 Vật'));
+  $('dmPause').addEventListener('click', () => {
+    if (!running) return;
+    paused = !paused;
+    showMsg(paused ? 'Đã tạm dừng (bấm Tiếp tục để chạy tiếp bước kế).' : 'Đang tiếp tục chạy Demo…', 'info');
+    render();
+  });
+  $('dmEstop').addEventListener('click', estop);
+  $('dmExport').addEventListener('click', exportJson);
+  $('dmImport').addEventListener('click', () => $('dmFile').click());
+  $('dmFile').addEventListener('change', (e) => { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ''; });
+  $('calSaveSrc').addEventListener('click', () => {
+    state.refPick = r1(target.slice(0, 5)); save(); render();
+    showMsg('Đã lưu điểm chuẩn Ref Nguồn.', 'ok');
+  });
+  $('calSaveDst').addEventListener('click', () => {
+    state.refPlace = r1(target.slice(0, 5)); save(); render();
+    showMsg('Đã lưu điểm chuẩn Ref Đích.', 'ok');
+  });
+  $('calApplySrc').addEventListener('click', () => applyTrayOffset('src'));
+  $('calApplyDst').addEventListener('click', () => applyTrayOffset('dst'));
+  render();
+  return { get state() { return state; }, render, estop, applyTrayOffset };
+})();
+
+// ================================================================ 3D
+const stage = $('stage');
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const setLoad = (f, msg) => { if (f != null) $('pct').textContent = `${Math.round(f * 100)}%`; if (msg) $('loadmsg').textContent = msg; };
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+catch (e) { setLoad(null, 'Trình duyệt không hỗ trợ WebGL: không hiển thị được mô hình, nhưng vẫn điều khiển được tay.'); }
+
+let links = {}, nodes = [];
+const deg = THREE.MathUtils.degToRad;
+function linkMatrices(qv) {
+  const W = {};
+  const get = (name) => {
+    if (W[name]) return W[name];
+    const L = links[name];
+    if (!L) return (W[name] = new THREE.Matrix4());
+    const v = qv[L.q] || 0;
+    const local = new THREE.Matrix4();
+    if (L.type === 'rot') {
+      const [px, py, pz] = L.point;
+      local.makeTranslation(px, py, pz)
+        .multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3().fromArray(L.axis).normalize(), deg(v)))
+        .multiply(new THREE.Matrix4().makeTranslation(-px, -py, -pz));
+    } else {
+      local.makeTranslation(L.side * L.crank * Math.sin(deg(v)), L.crank * (Math.cos(deg(v)) - 1), 0);
+    }
+    return (W[name] = get(L.parent).clone().multiply(local));
+  };
+  for (const name of Object.keys(links)) get(name);
+  return W;
+}
+
+if (renderer) {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  stage.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a96a3, 0.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+  sun.position.set(3, 5, 4);
+  scene.add(sun);
+  const grid = new THREE.GridHelper(1.2, 24, dark ? 0x3a4654 : 0xc3ccd6, dark ? 0x26303b : 0xd9e0e8);
+  grid.material.transparent = true; grid.material.opacity = 0.7;
+  scene.add(grid);
+  // vòng tầm gắp 200 mm quanh trục đế
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.198, 0.202, 96),
+    new THREE.MeshBasicMaterial({ color: 0xe8702a, transparent: true, opacity: 0.6, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.001;
+  scene.add(ring);
+
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.005, 20);
+  camera.position.set(0.75, 0.6, 1.0);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.1;
+  controls.minDistance = 0.05; controls.maxDistance = 3;
+  controls.target.set(-0.03, 0.17, 0);
+
+  const resize = () => {
+    const { clientWidth: w, clientHeight: h } = stage;
+    renderer.setSize(w, h);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', resize);
+  resize();
+
+  const mP = fetch('viewer.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`viewer.json: HTTP ${r.status}`); return r.json(); });
+  const gP = mP.then((m) => new Promise((res, rej) => new GLTFLoader().load(m.model, res,
+    (e) => e.total && setLoad(e.loaded / e.total * 0.95), rej)));
+  // Chi tiết đợt in 2 lấy từ STL của Thế (06/12/2026): khâu 04, 05, bạc 05b, 06, 07, 08 và hai ngón 10a/10b.
+  // Sinh bởi cad/tools/make_web_parts_v2.py; thiếu file thì vẽ kẹp tạm như trước.
+  const V2_LINK = {
+    v2_04_forearm_joint3: 'forearm', v2_05b_j4_bushing: 'forearm', v2_05_wrist_pitch_joint4: 'wrist',
+    v2_06_wrist_roll_adapter: 'hand', v2_07_tc_base_plate: 'hand', v2_08_tc_rail_base: 'hand',
+  };
+  const v2P = new Promise((res) => new GLTFLoader().load('open_arm_5dof_v2_parts.glb', res, undefined, () => res(null)));
+  Promise.all([mP, gP, v2P]).then(([m, gltf, v2]) => {
+    links = m.links;
+    const root = gltf.scene;
+    scene.add(root);
+    // Tay thật dùng kẹp ngón trượt (bánh răng – thanh răng), không phải kẹp tay quay của CAD:
+    // ẩn khâu 06 và cả cụm tay quay / thanh giằng / ngón cũ; có STL đợt 2 thì ẩn luôn khâu 04, 05 cũ
+    const OLD_GRIPPER = v2 ? /^(p04_|p05_|p06_|p07_|p08_|p09_|p10_|p11_|p12_|horn_J6|s_J6_|s_crank|s_link|s_finger)/
+      : /^(p06_|p07_|p08_|p09_|p10_|p11_|p12_|horn_J6|s_J6_|s_crank|s_link|s_finger)/;
+    const visible = new Set(Object.keys(m.nodes).filter((id) => m.nodes[id].kind !== 'wire' && !OLD_GRIPPER.test(id)));
+    for (const [id, info] of Object.entries(m.nodes)) {
+      const obj = root.getObjectByName(id);
+      if (!obj) continue;
+      obj.matrixAutoUpdate = false;
+      obj.visible = visible.has(id);
+      if (info.kind === 'printed' || info.kind === 'servo' || info.kind === 'horn') {
+        const edge = new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.45 });
+        obj.traverse((o) => { if (o.isMesh) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edge)); });
+      }
+      nodes.push({ obj, link: info.link });
+    }
+    gripper = v2 ? useV2Parts(v2.scene, V2_LINK) : buildSlideGripper();
+    scene.add(gripper.root);
+    $('loading').classList.add('done');
+  }).catch((e) => { console.error(e); setLoad(null, `Không tải được mô hình: ${e.message}. Vẫn điều khiển được tay.`); });
+
+  // ---- chi tiết STL đợt 2: khâu 04 / 05 / 06 / 07 / 08 đi theo khâu của chúng, hai ngón trượt trong kẹp ----
+  function useV2Parts(v2root, linkOf) {
+    v2root.updateMatrixWorld(true);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.6, flatShading: true });
+    const edge = new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.45 });
+    const mesh = (name) => {
+      const src = v2root.getObjectByName(name);
+      if (!src || !src.isMesh) return null;
+      const o = new THREE.Mesh(src.geometry, mat);
+      o.add(new THREE.LineSegments(new THREE.EdgesGeometry(src.geometry, 35), edge));
+      return o;
+    };
+    for (const [name, link] of Object.entries(linkOf)) {
+      if (link === 'hand') continue;
+      const o = mesh(name);
+      if (!o) continue;
+      o.matrixAutoUpdate = false;
+      scene.add(o);
+      nodes.push({ obj: o, link });
+    }
+    const root = new THREE.Group();
+    root.matrixAutoUpdate = false;
+    for (const [name, link] of Object.entries(linkOf)) if (link === 'hand') { const o = mesh(name); if (o) root.add(o); }
+    const left = new THREE.Group(), right = new THREE.Group();   // 10a bên trái, 10b bên phải; độ mở 0 = hai má chạm
+    const a = mesh('v2_10_tc_finger_a'), b = mesh('v2_10_tc_finger_b');
+    if (a) left.add(a);
+    if (b) right.add(b);
+    root.add(left, right);
+    return { root, left, right };
+  }
+
+  // ---- kẹp ngón trượt, vẽ theo ảnh tay thật (kích thước gần đúng, mm), gắn vào khâu bàn tay 'hand' ----
+  let gripper = null;
+  function buildSlideGripper() {
+    const mm = 0.001, cz = -17.9;                       // trục xoay J5 ở x 0, z −17.9
+    const white = new THREE.MeshStandardMaterial({ color: 0xf1f2f4, roughness: 0.6 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.8 });
+    const edge = new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.45 });
+    const box = (w, h, d, x, y, z, mat = white) => {
+      const g = new THREE.BoxGeometry(w * mm, h * mm, d * mm);
+      const o = new THREE.Mesh(g, mat);
+      o.position.set(x * mm, y * mm, z * mm);
+      o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), edge));
+      return o;
+    };
+    const root = new THREE.Group();
+    root.matrixAutoUpdate = false;
+    const lathe = (rBot, rTop, h, y, mat = white) => {   // khối tròn xoay quanh trục J5
+      const g = new THREE.CylinderGeometry(rTop * mm, rBot * mm, h * mm, 48);
+      const o = new THREE.Mesh(g, mat);
+      o.position.set(0, (y + h / 2) * mm, cz * mm);
+      o.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), edge));
+      return o;
+    };
+    // Kích thước khung bao lấy từ bảng kiểm định đợt in 2 của Thế (cad/tools/oa_verify_print_batch.py);
+    // hình dạng bên trong vẫn là ước lượng theo ảnh tay thật cho tới khi có file STL.
+    // --- cơ cấu xoay cổ tay J5: 06 wrist roll adapter 52 × 38 × 18, bắt vào horn J5 (mặt horn y 370,5)
+    root.add(lathe(10, 10, 4, 370.5));                  // cổ bắt vào horn J5
+    root.add(lathe(10, 18, 8, 374.5));                  // chóp nón 45°
+    root.add(box(52, 6, 38, 0, 385.5, cz));             // mặt bích 52 × 38
+    root.add(lathe(19, 19, 6, 376.5));                  // vòng chặn 06 collar ring Ø38 × 6
+    // --- thân kẹp 2 mảnh
+    root.add(box(54, 26.8, 34, 0, 401.9, cz));          // mảnh 1: 07 tc base plate 54 × 34 × 26,8 (chứa servo J6)
+    root.add(box(60, 11, 40, 0, 420.8, cz));            // mảnh 2: 08 tc rail base 60 × 40 × 11
+    root.add(box(60, 0.8, 9, 0, 426.5, cz, dark));      // rãnh trượt dọc trục x
+    const gear = new THREE.Mesh(new THREE.CylinderGeometry(9.1 * mm, 9.1 * mm, 4 * mm, 24), dark);
+    gear.position.set(0, 422 * mm, cz * mm);            // 09 tc spur gear Ø18,2 × 4 (nằm trong đế ray)
+    root.add(gear);
+    // --- 2 ngón 10 tc finger a / b (khung 36,7 × 25,8 × 39,2): má kẹp đứng + thanh răng trượt trong đế ray,
+    //     thanh răng của hai ngón nằm hai bên bánh răng
+    const finger = (side) => {
+      const f = new THREE.Group();
+      f.add(box(4, 33, 25.8, side * 2, 443.3, cz));                      // má kẹp
+      f.add(box(10, 6, 9, side * 1, 429.8, cz));                         // chân má, trượt trong rãnh
+      f.add(box(36.7, 5, 6, -side * 14.35, 420.8, cz + side * 12, dark)); // thanh răng (ẩn trong đế ray)
+      for (let k = 0; k < 8; k++) f.add(box(1.2, 2, 25.8, side * -0.4, 430 + k * 3.8, cz));   // răng cưa mặt trong
+      root.add(f);
+      return f;
+    };
+    return { root, left: finger(-1), right: finger(1) };
+  }
+
+  // quả cầu: chỗ bàn tay người đang chỉ tới (xanh = với tới, đỏ = ngoài tầm, cánh tay dừng ở mép)
+  const goal = new THREE.Mesh(new THREE.SphereGeometry(0.009, 24, 16),
+    new THREE.MeshBasicMaterial({ color: 0x1f8a4c, transparent: true, opacity: 0.55, depthTest: false }));
+  goal.renderOrder = 10; goal.visible = false;
+  scene.add(goal);
+  const qShown = () => ({ J1: shown[0], J2: shown[1], J3: shown[2], J4: shown[3], J5: shown[4] });
+  let last = performance.now();
+  renderer.setAnimationLoop((now) => {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    const step = speedNow * dt;
+    if (move) {
+      const tau = Math.min(1, (now - move.t0) / move.T);
+      const h = quintic(tau);
+      for (let i = 0; i < 5; i++) shown[i] = move.from[i] + (move.to[i] - move.from[i]) * h;
+      if (tau >= 1) move = null;
+    } else {
+      for (let i = 0; i < 5; i++) shown[i] += clamp(target[i] - shown[i], -step, step);
+    }
+    shown[5] += clamp(target[5] - shown[5], -gripSpeed() * dt, gripSpeed() * dt);
+    // Đang điều khiển tay thật: mô hình bám góc tay thật báo về (mỗi 50 ms). Mô hình tính trước bằng đúng
+    // thuật toán của firmware nên hai bên gần như trùng; phần lệch (trễ cáp, tay bị cản) được kéo về dần.
+    if (toReal() && lastReal && now - lastRealAt < 150 && !move) {
+      const lag = (now - lastRealAt) / 1000;
+      for (let i = 0; i < 6; i++) {
+        const v = i < 5 ? speedNow : gripSpeed();
+        const ahead = lastReal[i] + clamp(target[i] - lastReal[i], -v * lag, v * lag);   // góc thật lúc này (ngoại suy)
+        shown[i] += (ahead - shown[i]) * Math.min(1, dt * 8);
+      }
+    }
+    if (goal) {
+      const fresh = handGoal && teach.on() && now - handGoal.at < 400;
+      goal.visible = !!fresh;
+      if (fresh) {
+        goal.position.set(-handGoal.u, handGoal.v, -17.9).applyAxisAngle(new THREE.Vector3(0, 1, 0), deg(handGoal.th)).multiplyScalar(0.001);
+        goal.material.color.set(handGoal.ok ? 0x1f8a4c : 0xc62828);
+      }
+    }
+    if (nodes.length) {
+      const W = linkMatrices(qShown());
+      for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); n.obj.matrixWorldNeedsUpdate = true; }
+      if (gripper) {
+        gripper.root.matrix.copy(W.hand);
+        gripper.root.matrixWorldNeedsUpdate = true;
+        gripper.left.position.x = -shown[5] / 2 * 0.001;   // hai ngón trượt đối xứng, khe giữa = độ mở
+        gripper.right.position.x = shown[5] / 2 * 0.001;
+      }
+    }
+    controls.update();
+    renderer.render(scene, camera);
+  });
+  window.__oa = { target, shown, linkMatrices, camera, controls, teach, demo, get move() { return move; } };
+}
+log(hasSerial ? 'Sẵn sàng. Bấm "Kết nối USB" để điều khiển tay thật.' : 'Trình duyệt không có Web Serial: chỉ mô phỏng.');
+</script>
+</body>
+</html>

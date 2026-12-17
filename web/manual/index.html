@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>open_arm_5dof · Hướng dẫn lắp ráp 3D</title>
+<meta name="description" content="Cánh tay robot 5 bậc tự do + cụm kẹp song song xoay tròn: hướng dẫn lắp ráp 3D tương tác từng bước.">
+<meta name="theme-color" content="#2f6db5">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #eef2f6; --panel: #ffffff; --ink: #17202b; --muted: #5b6876; --line: #dbe2ea;
+    --accent: #e8702a; --accent-ink: #ffffff; --blue: #2f6db5; --chip: #fdeee6;
+    --tip: #fff7e6; --tip-line: #f2c46d; --bolt: #eef3fa; --bolt-line: #c9d7ea; --focus: #1f6feb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11161d; --panel: #18202a; --ink: #e8edf2; --muted: #9aa7b4; --line: #2a3542;
+            --chip: #3a2418; --tip: #2b2414; --tip-line: #7a5c1f; --bolt: #1c2836; --bolt-line: #2f4560; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { overflow: hidden; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100vh; height: 100dvh; }
+  #stage { position: relative; overflow: hidden; min-height: 0; }
+  #stage canvas { display: block; touch-action: none; }
+  #panel { background: var(--panel); border-left: 1px solid var(--line); display: flex;
+    flex-direction: column; min-height: 0; }
+  header { padding: 16px 20px 14px; border-bottom: 1px solid var(--line); display: flex; gap: 12px;
+    align-items: center; }
+  .logo { width: 42px; height: 42px; border-radius: 10px; flex: none; display: block; }
+  header h1 { font-size: 16.5px; margin: 0; line-height: 1.25; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.35; }
+  #card { padding: 16px 20px; border-bottom: 1px solid var(--line); overflow: auto; }
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .chip { background: var(--chip); color: var(--accent); font-weight: 700; font-size: 12px;
+    letter-spacing: .3px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  #count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #title { font-size: 19px; line-height: 1.3; margin: 10px 0 6px; }
+  #desc { margin: 0; }
+  .sub { margin: 14px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--muted);
+    text-transform: uppercase; }
+  #bolts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bolt { display: inline-flex; align-items: center; gap: 6px; background: var(--bolt);
+    border: 1px solid var(--bolt-line); border-radius: 8px; padding: 4px 9px; font-weight: 700; font-size: 14px; }
+  .bolt svg { width: 16px; height: 16px; flex: none; }
+  .bolt .x { color: var(--blue); font-variant-numeric: tabular-nums; }
+  #boltinfo { margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+  #tips { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+  #tips li { background: var(--tip); border-left: 3px solid var(--tip-line); padding: 7px 10px;
+    border-radius: 6px; font-size: 14px; }
+  .hidden { display: none !important; }
+  #nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 20px;
+    border-bottom: 1px solid var(--line); }
+  button, select { font: inherit; font-weight: 600; border-radius: 9px; padding: 10px 12px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); min-height: 44px; }
+  button:focus-visible, select:focus-visible, .row:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .45; cursor: default; }
+  #jump { display: none; grid-column: 1 / -1; width: 100%; font-weight: 500; }
+  #list { overflow: auto; flex: 1; padding: 4px 0 12px; min-height: 0; }
+  .group { padding: 10px 20px 4px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .4px; }
+  .row { display: flex; gap: 10px; padding: 6px 20px; cursor: pointer; font-size: 14px; line-height: 1.35; }
+  .row:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .row .n { color: var(--muted); width: 26px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+  .row.on { background: var(--chip); font-weight: 600; }
+  footer { padding: 10px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  #progress { position: absolute; left: 0; top: 0; height: 4px; background: var(--accent);
+    width: 0; transition: width .25s; z-index: 3; }
+  #tools { position: absolute; right: 10px; top: 12px; display: flex; gap: 8px; z-index: 3; }
+  #tools button { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 10px;
+    background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: blur(4px); }
+  #tools svg { width: 20px; height: 20px; }
+  #help { position: absolute; left: 14px; bottom: 12px; color: var(--muted); font-size: 12px;
+    background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 4px 8px; border-radius: 6px; }
+  #loading { position: absolute; inset: 0; display: grid; place-items: center; background: var(--bg);
+    z-index: 5; transition: opacity .4s; text-align: center; padding: 20px; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  #loading .pct { font-size: 30px; font-weight: 800; color: var(--accent); }
+  #loading .msg { color: var(--muted); }
+  .label { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+  @media (max-width: 899px) {
+    #app { grid-template-columns: 1fr; grid-template-rows: minmax(260px, 52%) minmax(0, 1fr); }
+    #panel { border-left: 0; border-top: 1px solid var(--line); }
+    header, #list, footer, #help { display: none; }
+    #card { padding: 12px 16px; flex: 1; border-bottom: 0; }
+    #title { font-size: 17px; margin: 8px 0 4px; }
+    #nav { order: 2; border-top: 1px solid var(--line); border-bottom: 0; padding: 8px 12px
+      calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+    #jump { display: block; }
+    .label { font-size: 11px; padding: 2px 6px; }
+  }
+</style>
+<script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <main id="stage" aria-label="Mô hình 3D tương tác">
+    <div id="progress"></div>
+    <div id="tools">
+      <button id="replay" title="Phát lại bước (R)" aria-label="Phát lại bước">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>
+      </button>
+      <button id="frame" title="Căn lại khung nhìn (F)" aria-label="Căn lại khung nhìn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg>
+      </button>
+    </div>
+    <div id="help">Kéo chuột trái: xoay · chuột phải: di chuyển · cuộn: thu phóng · ← →: chuyển bước</div>
+    <div id="loading" role="status"><div><div class="pct" id="pct">0%</div><div class="msg" id="loadmsg">Đang tải mô hình 3D…</div></div></div>
+  </main>
+  <aside id="panel">
+    <header>
+      <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#2f6db5"/><path d="M11 33h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M21 33V24l7-8" stroke="#e8702a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="16" r="2.6" fill="#fff"/><path d="M28 16l4-4M28 16l5 1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div><h1>open_arm_5dof · Hướng dẫn lắp ráp 3D</h1><p>Cánh tay robot 5 bậc tự do + cụm kẹp song song xoay tròn</p></div>
+    </header>
+    <section id="card" aria-live="polite">
+      <div class="meta"><span class="chip" id="phase">—</span><span id="count">0 / 0</span></div>
+      <h2 id="title">Đang tải…</h2>
+      <p id="desc"></p>
+      <div id="boltbox" class="hidden">
+        <div class="sub">Vít cần dùng</div>
+        <div id="bolts"></div>
+        <ul id="boltinfo"></ul>
+      </div>
+      <div id="tipbox" class="hidden">
+        <div class="sub">Lưu ý kỹ thuật</div>
+        <ul id="tips"></ul>
+      </div>
+    </section>
+    <nav id="nav" aria-label="Chuyển bước">
+      <button id="prev">← Trước</button>
+      <button id="next" class="primary">Tiếp →</button>
+      <select id="jump" aria-label="Nhảy tới bước"></select>
+    </nav>
+    <div id="list" role="list" aria-label="Danh sách bước"></div>
+    <footer>open_arm_5dof · mô hình và các bước sinh tự động từ CAD SolidWorks của cánh tay · Gói in 3D: <code>open_arm_5dof_one_shot_print.zip</code> (24 file STL / 27 chi tiết) &amp; <code>open_arm_v2_in_3d_lan_2.zip</code> (19 file STL Đợt 2) — 23 file STL cánh tay &amp; giá đỡ 4-module in 0% support; riêng hộp đế <code>a03s_phonebox_stand.stl</code> bắt buộc bật <strong>Support Everywhere</strong> (ngưỡng 45°, KHÔNG dùng Normal + Touching Buildplate vì 61.2% / 6,031.2 mm² overhang nằm trên thân nhựa phía dưới).</footer>
+  </aside>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage');
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const setLoad = (frac, msg) => {
+  if (frac != null) $('pct').textContent = `${Math.round(frac * 100)}%`;
+  if (msg) $('loadmsg').textContent = msg;
+};
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+} catch (err) {
+  setLoad(null, 'Trình duyệt không hỗ trợ WebGL: không hiển thị được mô hình 3D.');
+  throw err;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer();
+Object.assign(labelRenderer.domElement.style, { position: 'absolute', inset: '0', pointerEvents: 'none' });
+stage.appendChild(labelRenderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a96a3, 0.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+sun.position.set(3, 5, 4);
+scene.add(sun);
+const grid = new THREE.GridHelper(1.2, 24, dark ? 0x3a4654 : 0xc3ccd6, dark ? 0x26303b : 0xd9e0e8);
+grid.material.transparent = true;
+grid.material.opacity = 0.7;
+scene.add(grid);
+
+const camera = new THREE.PerspectiveCamera(40, 1, 0.005, 20);
+camera.position.set(0.7, 0.5, 0.9);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.1;
+controls.minDistance = 0.03;
+controls.maxDistance = 3;
+let userMoved = false;
+controls.addEventListener('start', () => { userMoved = true; camAnim = null; });
+
+function resize() {
+  const { clientWidth: w, clientHeight: h } = stage;
+  renderer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+  if (index >= 0 && !userMoved) frame(true);
+}
+addEventListener('resize', resize);
+
+// ---------------------------------------------------------------- data
+let manual = null, steps = [], links = {}, index = -1;
+const nodes = new Map();           // id -> { obj, link, mats: [material], edges: LineBasicMaterial|null, off: Vector3 }
+const labelObjs = new Map();       // label id -> { anchor, line }
+let q = {};                        // current joint values (deg)
+let anim = null, camAnim = null, pulseT0 = 0;
+let focusSet = new Set();
+const EDGE_KINDS = new Set(['printed', 'servo', 'horn']);
+
+const manualP = fetch('viewer.json', { cache: 'no-cache' }).then((r) => {
+  if (!r.ok) throw new Error(`viewer.json: HTTP ${r.status}`);
+  return r.json();
+});
+const gltfP = manualP.then((m) => new Promise((resolve, reject) => new GLTFLoader().load(
+  m.model, resolve, (e) => e.total && setLoad(e.loaded / e.total * 0.95), reject)));
+
+Promise.all([manualP, gltfP]).then(([m, gltf]) => {
+  setLoad(1, 'Đang chuẩn bị các bước…');
+  manual = m;
+  steps = m.steps;
+  links = m.links;
+  const root = gltf.scene;
+  scene.add(root);
+  for (const [id, info] of Object.entries(m.nodes)) {
+    const obj = root.getObjectByName(id);
+    if (!obj) { console.warn('node missing in the model:', id); continue; }
+    obj.matrixAutoUpdate = false;
+    const mats = [];
+    const edgeMat = EDGE_KINDS.has(info.kind) || id === 'shield'
+      ? new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.5 }) : null;
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone();
+      mats.push(o.material);
+      if (edgeMat) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edgeMat));
+    });
+    nodes.set(id, { obj, link: info.link, mats, edges: edgeMat, off: new THREE.Vector3() });
+  }
+  for (const [id, l] of Object.entries(m.labels)) {
+    const node = nodes.get(l.node);
+    if (!node) continue;
+    const div = document.createElement('div');
+    div.className = 'label';
+    div.textContent = l.text;
+    const anchor = new CSS2DObject(div);
+    anchor.position.fromArray(l.pos);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+      [new THREE.Vector3().fromArray(l.at), new THREE.Vector3().fromArray(l.pos)]),
+      new THREE.LineBasicMaterial({ color: dark ? 0xdddddd : 0x222222 }));
+    node.obj.add(anchor, line);
+    anchor.visible = line.visible = false;
+    labelObjs.set(id, { anchor, line });
+  }
+  buildLists();
+  resize();
+  const fromHash = parseInt(location.hash.slice(1), 10);
+  go(Number.isFinite(fromHash) ? fromHash - 1 : 0, true);
+  $('loading').classList.add('done');
+}).catch((err) => {
+  console.error(err);
+  setLoad(null, `Không tải được hướng dẫn: ${err.message}`);
+});
+
+// ---------------------------------------------------------------- kinematics
+const deg = THREE.MathUtils.degToRad;
+function linkMatrices(qv) {
+  const W = {};
+  const get = (name) => {
+    if (W[name]) return W[name];
+    const L = links[name];
+    if (!L) return (W[name] = new THREE.Matrix4());
+    const v = qv[L.q] || 0;
+    const local = new THREE.Matrix4();
+    if (L.type === 'rot') {
+      const [px, py, pz] = L.point;
+      const axis = new THREE.Vector3().fromArray(L.axis).normalize();
+      local.makeTranslation(px, py, pz)
+        .multiply(new THREE.Matrix4().makeRotationAxis(axis, deg(v)))
+        .multiply(new THREE.Matrix4().makeTranslation(-px, -py, -pz));
+    } else if (L.stroke) {
+      local.makeTranslation(L.side * v * L.stroke, 0, 0);
+    } else {
+      local.makeTranslation(L.side * L.crank * Math.sin(deg(v)), L.crank * (Math.cos(deg(v)) - 1), 0);
+    }
+    return (W[name] = get(L.parent).clone().multiply(local));
+  };
+  for (const name of Object.keys(links)) get(name);
+  return W;
+}
+
+const tmpT = new THREE.Matrix4();
+function place() {
+  const W = linkMatrices(q);
+  for (const n of nodes.values()) {
+    n.obj.matrix.copy(tmpT.makeTranslation(n.off.x, n.off.y, n.off.z).multiply(W[n.link] || tmpT.identity()));
+    n.obj.matrixWorldNeedsUpdate = true;
+  }
+}
+window.__oa = { linkMatrices, get q() { return q; }, nodes };   // for inspection in the console
+
+// ---------------------------------------------------------------- steps
+const v3 = (a) => new THREE.Vector3().fromArray(a || [0, 0, 0]);
+const offsetOf = (s, id) => v3(s.offsets[id]);
+
+function buildLists() {
+  const list = $('list'), jump = $('jump');
+  let phase = -1, group = null;
+  steps.forEach((s, i) => {
+    if (s.phase !== phase) {
+      phase = s.phase;
+      const g = document.createElement('div');
+      g.className = 'group';
+      g.textContent = manual.phases[phase];
+      list.appendChild(g);
+      group = document.createElement('optgroup');
+      group.label = manual.phases[phase];
+      jump.appendChild(group);
+    }
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.tabIndex = 0;
+    row.setAttribute('role', 'listitem');
+    row.innerHTML = '<span class="n"></span><span></span>';
+    row.firstChild.textContent = i + 1;
+    row.lastChild.textContent = s.title;
+    row.addEventListener('click', () => go(i));
+    row.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(i); });
+    list.appendChild(row);
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${i + 1}. ${s.title}`;
+    group.appendChild(opt);
+  });
+  jump.addEventListener('change', () => go(+jump.value));
+}
+
+function setLooks(s) {
+  const ghost = new Set(s.ghost);
+  focusSet = new Set(s.focus.length <= 14 ? s.focus : []);
+  for (const [id, n] of nodes) {
+    const g = ghost.has(id);
+    for (const mat of n.mats) {
+      if (mat.transparent !== g) { mat.transparent = g; mat.needsUpdate = true; }
+      mat.opacity = g ? 0.16 : 1;
+      mat.depthWrite = !g;
+      mat.emissive.setRGB(0, 0, 0);
+    }
+    if (n.edges) n.edges.opacity = g ? 0.1 : 0.5;
+  }
+  pulseT0 = performance.now();
+  const shown = new Set(s.labels);
+  for (const [id, l] of labelObjs) l.anchor.visible = l.line.visible = shown.has(id);
+}
+
+function go(i, instant = false) {
+  if (!steps.length) return;
+  i = Math.max(0, Math.min(steps.length - 1, i));
+  const s = steps[i], prev = steps[i - 1] || s;
+  index = i;
+  const prevVisible = new Set(prev.visible);
+  const visible = new Set(s.visible);
+  const now = performance.now();
+  const moves = [];
+  let k = 0;
+  for (const [id, n] of nodes) {
+    n.obj.visible = visible.has(id);
+    const final = offsetOf(s, id);
+    if (!n.obj.visible) { n.off.copy(final); continue; }
+    let path = null;
+    if (s.enter[id]) path = s.enter[id].map(v3);
+    else if (prevVisible.has(id) && i > 0 && !offsetOf(prev, id).equals(final)) path = [offsetOf(prev, id)];
+    if (!path || instant) { n.off.copy(final); continue; }
+    path.push(final);
+    n.off.copy(path[0]);
+    moves.push({ n, path, delay: s.enter[id] && s.stagger ? Math.min(k++, 8) * 110 : 0 });  // a carried group moves as one
+  }
+  const q0 = Object.fromEntries(Object.keys(links).map((l) => [links[l]?.q, 0]).filter(([key]) => key));
+  const qFrom = { ...q0, ...prev.q }, qTo = { ...q0, ...s.q };
+  q = instant ? qTo : { ...qFrom };
+  anim = instant ? null : { t0: now + 120, moves, qFrom, qTo };
+  place();
+  setLooks(s);
+  userMoved = false;
+  frame(instant);
+  updateUI(s, i);
+}
+
+function frame(instant) {
+  const c = steps[index].camera;
+  const fov = deg(camera.fov);
+  const fit = Math.min(fov, 2 * Math.atan(Math.tan(fov / 2) * camera.aspect));
+  const dist = Math.max(c.radius / Math.sin(fit / 2) * 1.08, 0.06);
+  const tgt = v3(c.target);
+  const pos = tgt.clone().addScaledVector(v3(c.dir).normalize(), dist);
+  if (instant) { camera.position.copy(pos); controls.target.copy(tgt); camAnim = null; return; }
+  camAnim = { p0: camera.position.clone(), t0v: controls.target.clone(), pos, tgt, t0: performance.now() };
+}
+
+const boltIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="1.5" width="10" height="4.5" rx="1.2" fill="currentColor"/><rect x="6.2" y="6" width="3.6" height="8.5" fill="currentColor" opacity=".75"/></svg>';
+function updateUI(s, i) {
+  $('phase').textContent = manual.phases[s.phase];
+  $('count').textContent = `Bước ${i + 1} / ${steps.length}`;
+  $('title').textContent = s.title;
+  $('desc').textContent = s.text;
+  const bolts = $('bolts'), info = $('boltinfo');
+  bolts.replaceChildren();
+  info.replaceChildren();
+  for (const f of s.fasteners) {
+    const b = document.createElement('span');
+    b.className = 'bolt';
+    b.title = manual.fastenerTypes[f.type] || f.type;
+    b.innerHTML = `${boltIcon}<span></span><span class="x"></span>`;
+    b.children[1].textContent = f.type;
+    b.children[2].textContent = `× ${f.count}`;
+    bolts.appendChild(b);
+    if (manual.fastenerTypes[f.type]) info.appendChild(Object.assign(document.createElement('li'), { textContent: manual.fastenerTypes[f.type] }));
+  }
+  $('boltbox').classList.toggle('hidden', !s.fasteners.length);
+  $('tips').replaceChildren(...s.notes.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('tipbox').classList.toggle('hidden', !s.notes.length);
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === steps.length - 1;
+  $('progress').style.width = `${(i + 1) / steps.length * 100}%`;
+  $('jump').value = i;
+  document.querySelectorAll('.row').forEach((r, k) => {
+    r.classList.toggle('on', k === i);
+    if (k === i) r.scrollIntoView({ block: 'nearest' });
+  });
+  $('card').scrollTop = 0;
+  history.replaceState(null, '', `#${i + 1}`);
+}
+
+$('prev').addEventListener('click', () => go(index - 1));
+$('next').addEventListener('click', () => go(index + 1));
+$('replay').addEventListener('click', () => go(index));
+$('frame').addEventListener('click', () => frame(false));
+addEventListener('hashchange', () => {
+  const n = parseInt(location.hash.slice(1), 10) - 1;
+  if (Number.isFinite(n) && n !== index) go(n);
+});
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); go(index + 1); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(index - 1); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(steps.length - 1);
+  else if (e.key === 'r' || e.key === 'R') go(index);
+  else if (e.key === 'f' || e.key === 'F') frame(false);
+});
+
+// ---------------------------------------------------------------- loop
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const SEG = 650, QDUR = 1500, CAM = 900;
+function stepAnim(now) {
+  const t = now - anim.t0;
+  let busy = false;
+  for (const mv of anim.moves) {
+    const segs = mv.path.length - 1;
+    const local = Math.max(0, t - mv.delay) / SEG;
+    if (local >= segs) { mv.n.off.copy(mv.path[segs]); continue; }
+    busy = true;
+    const s = Math.floor(local);
+    mv.n.off.lerpVectors(mv.path[s], mv.path[s + 1], ease(local - s));
+  }
+  const fq = Math.min(1, Math.max(0, t) / QDUR);
+  if (fq < 1) busy = true;
+  const e = ease(fq);
+  for (const key of Object.keys(anim.qTo)) q[key] = anim.qFrom[key] + (anim.qTo[key] - anim.qFrom[key]) * e;
+  place();
+  if (!busy) anim = null;
+}
+renderer.setAnimationLoop((now) => {
+  if (anim) stepAnim(now);
+  if (camAnim) {
+    const t = ease(Math.min(1, (now - camAnim.t0) / CAM));
+    camera.position.lerpVectors(camAnim.p0, camAnim.pos, t);
+    controls.target.lerpVectors(camAnim.t0v, camAnim.tgt, t);
+    if (t >= 1) camAnim = null;
+  }
+  if (focusSet.size) {
+    const p = (now - pulseT0) / 1000;
+    const glow = p < 1.8 ? 0.08 + 0.22 * Math.abs(Math.sin(p * Math.PI * 1.1)) : 0.1;
+    for (const id of focusSet) for (const mat of nodes.get(id)?.mats || []) mat.emissive.setScalar(glow);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labelRenderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

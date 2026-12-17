@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "chrome-devtools-mcp@latest"]
+    },
+    "solidworks": {
+      "type": "stdio",
+      "command": "D:/Tools/solidworks-mcp/.venv/Scripts/python.exe",
+      "args": [
+        "D:/Tools/solidworks-mcp/adapters/claude/server.py"
+      ],
+      "env": {
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8",
+        "EXECUTION_BASE_URL": "http://localhost:5000",
+        "HTTP_TIMEOUT": "900"
+      }
+    }
+  }
+}

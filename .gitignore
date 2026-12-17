@@ -1,0 +1,28 @@
+# Python & Node
+__pycache__/
+*.pyc
+.ruff_cache/
+node_modules/
+
+# Web build outputs (generated via node build.mjs)
+web/control/public/
+web/manual/public/
+
+# SolidWorks lock, backup & FEA solver cache
+~$*
+Backup of *
+*.CWR
+*.gsz
+*-BenchMark-Solver.txt
+fort.12
+PerformanceLog.txt
+
+# MuJoCo generated build meshes/XML (rebuilt by sim/mujoco/build_mujoco_scene.py)
+sim/mujoco/build/
+
+# Tooling, secrets & local state
+.vercel
+.env*
+.codegraph/
+.mimosa/
+*.log

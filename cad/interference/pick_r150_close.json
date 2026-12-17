@@ -1,0 +1,356 @@
+{
+  "assembly": "open_arm_5dof.SLDASM",
+  "path": "D:\\Project\\v2rad\\cad\\open_arm_5dof\\parts\\open_arm_5dof.SLDASM",
+  "raw_interferences": 193,
+  "ignored": 0,
+  "count": 23,
+  "total_volume_mm3": 428.6876,
+  "elapsed_ms": 4159,
+  "interferences": [
+    {
+      "a": "MG90S-2",
+      "b": "MG90S-Shaft-2",
+      "volume_mm3": 94.287,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        266.139,
+        80.086,
+        -19.35,
+        271.139,
+        84.986,
+        -14.45
+      ]
+    },
+    {
+      "a": "MG90S-1",
+      "b": "MG90S-Shaft-1",
+      "volume_mm3": 94.287,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        226.489,
+        80.086,
+        -19.35,
+        231.489,
+        84.986,
+        -14.45
+      ]
+    },
+    {
+      "a": "07_tc_base_plate-1",
+      "b": "Screw M3x30-2",
+      "volume_mm3": 39.5841,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        271.339,
+        95.286,
+        -11.65,
+        274.139,
+        100.786,
+        -6.15
+      ]
+    },
+    {
+      "a": "07_tc_base_plate-1",
+      "b": "Screw M3x30-1",
+      "volume_mm3": 39.5841,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        271.339,
+        95.286,
+        -27.65,
+        274.139,
+        100.786,
+        -22.15
+      ]
+    },
+    {
+      "a": "07_tc_base_plate-1",
+      "b": "Screw M3x30-3",
+      "volume_mm3": 29.9768,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        271.339,
+        64.286,
+        -27.65,
+        274.139,
+        69.786,
+        -23.15
+      ]
+    },
+    {
+      "a": "07_tc_base_plate-1",
+      "b": "Screw M3x30-4",
+      "volume_mm3": 29.9768,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        271.339,
+        64.286,
+        -10.65,
+        274.139,
+        69.786,
+        -6.15
+      ]
+    },
+    {
+      "a": "05b_j4_bushing-1",
+      "b": "Screw M4x12-19",
+      "volume_mm3": 26.3587,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        182.689,
+        79.036,
+        -50.1,
+        189.689,
+        86.036,
+        -49.0
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M2x6-2",
+      "volume_mm3": 22.3873,
+      "pieces": 2,
+      "is_fastener": false,
+      "bbox_mm": [
+        223.189,
+        71.836,
+        -18.8,
+        231.189,
+        75.636,
+        -15.0
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M3x6-15",
+      "volume_mm3": 7.3395,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        183.439,
+        86.786,
+        15.8,
+        188.939,
+        92.286,
+        16.3
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M3x6-14",
+      "volume_mm3": 7.3395,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        183.439,
+        72.786,
+        15.8,
+        188.939,
+        78.286,
+        16.3
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M3x6-16",
+      "volume_mm3": 7.3395,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        190.439,
+        79.786,
+        15.8,
+        195.939,
+        85.286,
+        16.3
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M3x6-17",
+      "volume_mm3": 7.3395,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        176.439,
+        79.786,
+        15.8,
+        181.939,
+        85.286,
+        16.3
+      ]
+    },
+    {
+      "a": "04_forearm_joint3-1",
+      "b": "Screw M4x12-19",
+      "volume_mm3": 3.0975,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        184.619,
+        80.966,
+        -37.4,
+        187.759,
+        84.106,
+        -37.0
+      ]
+    },
+    {
+      "a": "08_tc_rail_base-1",
+      "b": "Screw M3x30-3",
+      "volume_mm3": 2.8274,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        274.139,
+        64.286,
+        -27.65,
+        274.339,
+        69.786,
+        -22.15
+      ]
+    },
+    {
+      "a": "08_tc_rail_base-1",
+      "b": "Screw M3x30-1",
+      "volume_mm3": 2.8274,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        274.139,
+        95.286,
+        -27.65,
+        274.339,
+        100.786,
+        -22.15
+      ]
+    },
+    {
+      "a": "08_tc_rail_base-1",
+      "b": "Screw M3x30-2",
+      "volume_mm3": 2.8274,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        274.139,
+        95.286,
+        -11.65,
+        274.339,
+        100.786,
+        -6.15
+      ]
+    },
+    {
+      "a": "08_tc_rail_base-1",
+      "b": "Screw M3x30-4",
+      "volume_mm3": 2.8274,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        274.139,
+        64.286,
+        -11.65,
+        274.339,
+        69.786,
+        -6.15
+      ]
+    },
+    {
+      "a": "MG996R-4",
+      "b": "Servo-Horn-25T-4",
+      "volume_mm3": 1.5634,
+      "pieces": 38,
+      "is_fastener": false,
+      "bbox_mm": [
+        183.221,
+        79.568,
+        7.3,
+        189.158,
+        85.505,
+        9.575
+      ]
+    },
+    {
+      "a": "MG996R-1",
+      "b": "Servo-Horn-25T-1",
+      "volume_mm3": 1.5634,
+      "pieces": 38,
+      "is_fastener": false,
+      "bbox_mm": [
+        -2.969,
+        81.5,
+        -2.968,
+        2.968,
+        83.775,
+        2.968
+      ]
+    },
+    {
+      "a": "MG996R-3",
+      "b": "Servo-Horn-25T-3",
+      "volume_mm3": 1.5634,
+      "pieces": 39,
+      "is_fastener": false,
+      "bbox_mm": [
+        116.568,
+        135.484,
+        7.3,
+        122.518,
+        141.434,
+        9.575
+      ]
+    },
+    {
+      "a": "MG996R-2",
+      "b": "Servo-Horn-25T-2",
+      "volume_mm3": 1.5634,
+      "pieces": 39,
+      "is_fastener": false,
+      "bbox_mm": [
+        -2.968,
+        125.032,
+        7.3,
+        2.968,
+        130.968,
+        9.575
+      ]
+    },
+    {
+      "a": "MG90S-Horn-4-1",
+      "b": "MG90S-Shaft-1",
+      "volume_mm3": 1.388,
+      "pieces": 20,
+      "is_fastener": false,
+      "bbox_mm": [
+        238.139,
+        80.089,
+        -19.347,
+        240.689,
+        84.983,
+        -14.453
+      ]
+    },
+    {
+      "a": "05_wrist_pitch_joint4-1",
+      "b": "Screw M2x6-1",
+      "volume_mm3": 0.8391,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        223.189,
+        102.324,
+        -17.68,
+        226.489,
+        103.021,
+        -16.12
+      ]
+    }
+  ]
+}

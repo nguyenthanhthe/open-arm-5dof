@@ -1,0 +1,7 @@
+{
+  "name": "open-arm-control",
+  "private": true,
+  "type": "module",
+  "description": "open_arm_5dof · Điều khiển từng khớp thời gian thực qua Web Serial (static site)",
+  "scripts": { "build": "node build.mjs" }
+}

@@ -1,0 +1,117 @@
+{
+ "results": [
+  {
+   "name": "T1 Tư thế đứng thẳng: đầu kẹp ở (0; 462,55; −17,9)",
+   "pass": true,
+   "detail": "sai 0.0e+00 mm"
+  },
+  {
+   "name": "T2 Duỗi ngang: tầm với = L1 + L2 + L3 + tay kẹp",
+   "pass": true,
+   "detail": "tầm với 334.55 mm"
+  },
+  {
+   "name": "T3 Tư thế mẫu 60° / 40° / 80°: bàn tay chúc thẳng xuống",
+   "pass": true,
+   "detail": "đầu kẹp cách trục 189.6 mm, cao 45.3 mm"
+  },
+  {
+   "name": "T4 2000 tư thế: cộng từng đoạn tay = nhân ma trận 4×4",
+   "pass": true,
+   "detail": "sai lớn nhất 1.2e-13 mm"
+  },
+  {
+   "name": "T5 5000 tư thế: thuận → nghịch → thuận về đúng điểm",
+   "pass": true,
+   "detail": "giải được 100.0 %, sai lớn nhất 6.9e-13 mm"
+  },
+  {
+   "name": "T6 Gắp chúc thẳng xuống ở 200 mm (đầu ngón cao 25 mm)",
+   "pass": true,
+   "detail": "chỉ gắp được từ 191 đến 204 mm: dải hẹp"
+  },
+  {
+   "name": "T7 Điểm ngoài tầm với (400 mm): báo không tới được",
+   "pass": true,
+   "detail": "từ chối đúng"
+  },
+  {
+   "name": "T8 Một lượt gắp – thả, ≤ 67,5 °/s, ≤ 15 s",
+   "pass": true,
+   "detail": "8.8 s, nhanh nhất 67.5 °/s"
+  }
+ ],
+ "reach": 334.55,
+ "pick": [
+  -189.60132296619477,
+  45.34260854297709,
+  -17.9
+ ],
+ "feasR": [
+  191,
+  204
+ ],
+ "Tcyc": 8.764079189364924,
+ "vmax": 67.46122361131275,
+ "ik_rate": 1.0,
+ "ik_err": 6.933164208577439e-13,
+ "fk_err": 1.2058310082691391e-13,
+ "poses_deg": [
+  [
+   0.0,
+   30.0,
+   60.0,
+   60.0,
+   0.0
+  ],
+  [
+   0.0,
+   49.2,
+   41.3,
+   79.5,
+   0.0
+  ],
+  [
+   0.0,
+   71.8,
+   26.8,
+   81.4,
+   0.0
+  ],
+  [
+   0.0,
+   49.2,
+   41.3,
+   79.5,
+   0.0
+  ],
+  [
+   85.1,
+   48.6,
+   42.5,
+   78.9,
+   45.0
+  ],
+  [
+   85.1,
+   71.0,
+   28.7,
+   80.3,
+   45.0
+  ],
+  [
+   85.1,
+   48.6,
+   42.5,
+   78.9,
+   45.0
+  ],
+  [
+   0.0,
+   30.0,
+   60.0,
+   60.0,
+   0.0
+  ]
+ ]
+}

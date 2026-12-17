@@ -1,0 +1,247 @@
+{
+  "archive_sha256": "4ce99f3038d52f31d693a511b2a7b45b2b160cb14864151c216f9999c0ac894e",
+  "files": {
+    "shapes/shape_sorter_tray.stl": {
+      "sha256": "b4f4dd50508be95910880d4bc34a66d737a930be2f5235fd50141c8ce8e36a3b",
+      "faces": 832,
+      "size_mm": [
+        220.0,
+        52.0,
+        22.0
+      ],
+      "volume_mm3": 210587.311,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "shapes/block_cylinder.stl": {
+      "sha256": "e962f50a3dd9654f1aa8f8949de099c59b79a342131527c06a7484b72b3bac6f",
+      "faces": 380,
+      "size_mm": [
+        21.5,
+        21.5,
+        50.0
+      ],
+      "volume_mm3": 18139.558,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0,
+      "side_mm": 0.55,
+      "max_width_mm": 21.5
+    },
+    "shapes/block_square.stl": {
+      "sha256": "456d473c92e93f7e4ae7221215f590538f607976e6f8f528d7a83dbe9c5ed3b6",
+      "faces": 12,
+      "size_mm": [
+        21.5,
+        21.5,
+        50.0
+      ],
+      "volume_mm3": 23112.5,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0,
+      "side_mm": 0.55,
+      "max_width_mm": 30.40559
+    },
+    "shapes/block_hexagon.stl": {
+      "sha256": "73cdedf89d4820d21bb6b18c308c66c3c13f8e41b557dba023eadc5a236f12d4",
+      "faces": 20,
+      "size_mm": [
+        23.3,
+        20.1784,
+        50.0
+      ],
+      "volume_mm3": 17630.87,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0,
+      "side_mm": 0.55,
+      "max_width_mm": 23.3
+    },
+    "shapes/block_triangle.stl": {
+      "sha256": "0bc64ff7af393ebba71e54a706a3c03b09a52585573e8975451d24eb12479f54",
+      "faces": 8,
+      "size_mm": [
+        21.997,
+        19.05,
+        50.0
+      ],
+      "volume_mm3": 10476.093,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0,
+      "side_mm": 0.55,
+      "max_width_mm": 21.99705
+    },
+    "mini_model/mini_01_base_pot_housing.stl": {
+      "sha256": "a8b364305d6c1cdec2e3ce450a9a850c0920f77fab9e946821bb5f32dc1c280c",
+      "faces": 1928,
+      "size_mm": [
+        90.0,
+        89.0857,
+        22.2
+      ],
+      "volume_mm3": 30321.982,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_02_turret_j1_j2.stl": {
+      "sha256": "140310476944c9c46af6e3b34116f82c54f1d6bcaf4d2822e0a4fa8af9a6cc34",
+      "faces": 1360,
+      "size_mm": [
+        30.0,
+        30.0,
+        44.9686
+      ],
+      "volume_mm3": 9727.837,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_03_upper_arm_j2_j3.stl": {
+      "sha256": "c855784177bc73ea6b0c5a3c6ef499df6754a93c76f50f73db4488ade111f645",
+      "faces": 1388,
+      "size_mm": [
+        80.0,
+        21.9686,
+        11.8
+      ],
+      "volume_mm3": 11493.409,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_04_forearm_j3_j4.stl": {
+      "sha256": "fffcea74e59485fa175f8834bac48486ad017f7bd98cb56424220168e8c31054",
+      "faces": 1388,
+      "size_mm": [
+        63.5,
+        21.9686,
+        11.8
+      ],
+      "volume_mm3": 8378.209,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_05_wrist_j4_j5.stl": {
+      "sha256": "97265cb6c1a4b5354f7dd15496fa7c9a265ebebf4ace6fe281016e2f8cab14d8",
+      "faces": 1438,
+      "size_mm": [
+        31.775,
+        21.9686,
+        33.0
+      ],
+      "volume_mm3": 5309.613,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_06_gripper_handle_j6.stl": {
+      "sha256": "a718a1c965df40a8218f427bee66a197b29a60dd600c919e3755110665806e31",
+      "faces": 1388,
+      "size_mm": [
+        54.65,
+        21.9686,
+        11.8
+      ],
+      "volume_mm3": 6707.329,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_07_gripper_knob_j6.stl": {
+      "sha256": "a25cb6fa048abba51fcfc02404bfdaab5028f91e1f6d68fd85419f3dcf8a66c2",
+      "faces": 1032,
+      "size_mm": [
+        40.0,
+        16.0,
+        12.0
+      ],
+      "volume_mm3": 5102.978,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    },
+    "mini_model/mini_08_optional_riser_110.stl": {
+      "sha256": "758a93f9e6aecd1e1e778a5db962bca61e49bd226b1d9aaaa5f2b5202650e1ea",
+      "faces": 2044,
+      "size_mm": [
+        89.9,
+        89.9,
+        110.0
+      ],
+      "volume_mm3": 696863.516,
+      "watertight": true,
+      "volume": true,
+      "shells": 1,
+      "euler": 2,
+      "degenerate": 0,
+      "duplicate": 0,
+      "bad_edges": 0,
+      "self_intersections": 0
+    }
+  }
+}

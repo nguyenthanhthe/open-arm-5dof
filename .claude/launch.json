@@ -1,0 +1,19 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "open-arm-control",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8792", "--directory", "web/control/public"],
+      "port": 8792,
+      "autoPort": false
+    },
+    {
+      "name": "open-arm-manual",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8793", "--directory", "web/manual/public"],
+      "port": 8793,
+      "autoPort": false
+    }
+  ]
+}

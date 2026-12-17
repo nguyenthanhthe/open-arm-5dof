@@ -1,0 +1,7 @@
+{
+  "name": "open-arm-manual",
+  "private": true,
+  "type": "module",
+  "description": "open_arm_5dof · Hướng dẫn lắp ráp 3D (public static site, no login)",
+  "scripts": { "build": "node build.mjs" }
+}

@@ -1,0 +1,146 @@
+{
+  "assembly": "open_arm_5dof.SLDASM",
+  "path": "D:\\Project\\v2rad\\cad\\open_arm_5dof\\parts\\open_arm_5dof.SLDASM",
+  "raw_interferences": 177,
+  "ignored": 0,
+  "count": 9,
+  "total_volume_mm3": 291.7152,
+  "elapsed_ms": 2348,
+  "interferences": [
+    {
+      "a": "MG90S-2",
+      "b": "MG90S-Shaft-2",
+      "volume_mm3": 94.287,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        50.953,
+        338.704,
+        -20.35,
+        57.697,
+        345.484,
+        -15.45
+      ]
+    },
+    {
+      "a": "MG90S-3",
+      "b": "MG90S-Shaft-3",
+      "volume_mm3": 94.287,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        58.031,
+        368.306,
+        -20.9,
+        62.931,
+        373.206,
+        -15.9
+      ]
+    },
+    {
+      "a": "MG90S-1",
+      "b": "MG90S-Shaft-1",
+      "volume_mm3": 94.287,
+      "pieces": 1,
+      "is_fastener": false,
+      "bbox_mm": [
+        41.05,
+        320.894,
+        0.8,
+        45.95,
+        325.794,
+        5.8
+      ]
+    },
+    {
+      "a": "MG996R-1",
+      "b": "Servo-Horn-25T-1",
+      "volume_mm3": 1.5634,
+      "pieces": 38,
+      "is_fastener": false,
+      "bbox_mm": [
+        -2.969,
+        81.5,
+        -2.968,
+        2.968,
+        83.775,
+        2.968
+      ]
+    },
+    {
+      "a": "MG996R-2",
+      "b": "Servo-Horn-25T-2",
+      "volume_mm3": 1.5634,
+      "pieces": 38,
+      "is_fastener": false,
+      "bbox_mm": [
+        -2.968,
+        125.032,
+        7.3,
+        2.968,
+        130.969,
+        9.575
+      ]
+    },
+    {
+      "a": "MG996R-3",
+      "b": "Servo-Horn-25T-3",
+      "volume_mm3": 1.5634,
+      "pieces": 38,
+      "is_fastener": false,
+      "bbox_mm": [
+        -2.968,
+        245.032,
+        7.3,
+        2.968,
+        250.968,
+        9.575
+      ]
+    },
+    {
+      "a": "MG90S-Horn-1-1",
+      "b": "MG90S-Shaft-3",
+      "volume_mm3": 1.388,
+      "pieces": 20,
+      "is_fastener": false,
+      "bbox_mm": [
+        58.031,
+        368.306,
+        -9.25,
+        62.931,
+        373.206,
+        -6.7
+      ]
+    },
+    {
+      "a": "MG90S-Horn-2-1",
+      "b": "MG90S-Shaft-1",
+      "volume_mm3": 1.388,
+      "pieces": 20,
+      "is_fastener": false,
+      "bbox_mm": [
+        41.05,
+        320.894,
+        -8.4,
+        45.95,
+        325.794,
+        -5.85
+      ]
+    },
+    {
+      "a": "MG90S-Horn-2-2",
+      "b": "MG90S-Shaft-2",
+      "volume_mm3": 1.388,
+      "pieces": 20,
+      "is_fastener": false,
+      "bbox_mm": [
+        56.781,
+        348.794,
+        -20.347,
+        62.294,
+        353.45,
+        -15.453
+      ]
+    }
+  ]
+}

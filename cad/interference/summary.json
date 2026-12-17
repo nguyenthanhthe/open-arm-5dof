@@ -1,0 +1,1247 @@
+{
+  "assembly": "cad/open_arm_5dof/step/* (OCP B-Rep v2)",
+  "tool": "OCP B-Rep full-assembly collision sweep (oa_sweep.py)",
+  "screws": "nominal core/shaft diameters: M4 3.14, M3 2.39, M2 1.57, M1.7 1.35",
+  "spline_fits": [
+    [
+      "J1 horn",
+      "J1 MG996R"
+    ],
+    [
+      "J2 horn",
+      "J2 MG996R"
+    ],
+    [
+      "J3 horn",
+      "J3 MG996R"
+    ],
+    [
+      "J4 horn",
+      "J4 MG996R"
+    ],
+    [
+      "J5 horn",
+      "J5 spline"
+    ],
+    [
+      "J5 spline",
+      "J5 MG90S"
+    ],
+    [
+      "09_tc_spur_gear",
+      "J6 spline"
+    ],
+    [
+      "09_tc_spur_gear",
+      "J6 MG90S"
+    ],
+    [
+      "09_tc_spur_gear",
+      "10_tc_finger_a"
+    ],
+    [
+      "09_tc_spur_gear",
+      "10_tc_finger_b"
+    ],
+    [
+      "J6 spline",
+      "J6 MG90S"
+    ]
+  ],
+  "poses": [
+    {
+      "pose": "zero",
+      "q": {},
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J1-90",
+      "q": {
+        "turret": -90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J1-45",
+      "q": {
+        "turret": -45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J1+45",
+      "q": {
+        "turret": 45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J1+90",
+      "q": {
+        "turret": 90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-90",
+      "q": {
+        "upper": -90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-75",
+      "q": {
+        "upper": -75.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-60",
+      "q": {
+        "upper": -60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-45",
+      "q": {
+        "upper": -45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-30",
+      "q": {
+        "upper": -30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2-15",
+      "q": {
+        "upper": -15.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+15",
+      "q": {
+        "upper": 15.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+30",
+      "q": {
+        "upper": 30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+45",
+      "q": {
+        "upper": 45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+60",
+      "q": {
+        "upper": 60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+75",
+      "q": {
+        "upper": 75.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J2+90",
+      "q": {
+        "upper": 90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-135",
+      "q": {
+        "forearm": -135.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-120",
+      "q": {
+        "forearm": -120.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-105",
+      "q": {
+        "forearm": -105.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-90",
+      "q": {
+        "forearm": -90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-75",
+      "q": {
+        "forearm": -75.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-60",
+      "q": {
+        "forearm": -60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-45",
+      "q": {
+        "forearm": -45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-30",
+      "q": {
+        "forearm": -30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3-15",
+      "q": {
+        "forearm": -15.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3+15",
+      "q": {
+        "forearm": 15.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3+30",
+      "q": {
+        "forearm": 30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J3+45",
+      "q": {
+        "forearm": 45.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4-90",
+      "q": {
+        "wrist": -90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4-60",
+      "q": {
+        "wrist": -60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4-30",
+      "q": {
+        "wrist": -30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4+30",
+      "q": {
+        "wrist": 30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4+60",
+      "q": {
+        "wrist": 60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J4+90",
+      "q": {
+        "wrist": 90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5-90",
+      "q": {
+        "hand": -90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5-60",
+      "q": {
+        "hand": -60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5-30",
+      "q": {
+        "hand": -30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5+30",
+      "q": {
+        "hand": 30.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5+60",
+      "q": {
+        "hand": 60.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "J5+90",
+      "q": {
+        "hand": 90.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_0.0",
+      "q": {
+        "dx": 0.0,
+        "gear": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_5.4",
+      "q": {
+        "dx": 5.425,
+        "gear": 37.00352426886567
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_10.4",
+      "q": {
+        "dx": 10.425,
+        "gear": 71.10815493141467
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_15.4",
+      "q": {
+        "dx": 15.425,
+        "gear": 105.21278559396366
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_20.4",
+      "q": {
+        "dx": 20.425,
+        "gear": 139.31741625651267
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "grip_dx_22.4",
+      "q": {
+        "dx": 22.425,
+        "gear": 152.95926852153227
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "pick_r200_center",
+      "q": {
+        "turret": 0.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "pick_r200_left",
+      "q": {
+        "turret": -30.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "pick_r200_right",
+      "q": {
+        "turret": 30.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "pick_r250_stretch",
+      "q": {
+        "turret": 0.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "pick_r150_close",
+      "q": {
+        "turret": 0.0,
+        "upper": -80.0,
+        "forearm": -50.0,
+        "wrist": 40.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-90_j3_+0",
+      "q": {
+        "turret": -60.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-60_j3_+0",
+      "q": {
+        "turret": -60.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-45_j3_+0",
+      "q": {
+        "turret": -60.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-30_j3_+0",
+      "q": {
+        "turret": -60.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-15_j3_+0",
+      "q": {
+        "turret": -60.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-45_j3_+15",
+      "q": {
+        "turret": -60.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-60_j3_+30",
+      "q": {
+        "turret": -60.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-73_j3_-29",
+      "q": {
+        "turret": -60.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-60_j2_-60_j3_-15",
+      "q": {
+        "turret": -60.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-90_j3_+0",
+      "q": {
+        "turret": -45.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-60_j3_+0",
+      "q": {
+        "turret": -45.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-45_j3_+0",
+      "q": {
+        "turret": -45.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-30_j3_+0",
+      "q": {
+        "turret": -45.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-15_j3_+0",
+      "q": {
+        "turret": -45.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-45_j3_+15",
+      "q": {
+        "turret": -45.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-60_j3_+30",
+      "q": {
+        "turret": -45.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-73_j3_-29",
+      "q": {
+        "turret": -45.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-45_j2_-60_j3_-15",
+      "q": {
+        "turret": -45.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-90_j3_+0",
+      "q": {
+        "turret": -30.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-60_j3_+0",
+      "q": {
+        "turret": -30.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-45_j3_+0",
+      "q": {
+        "turret": -30.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-30_j3_+0",
+      "q": {
+        "turret": -30.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-15_j3_+0",
+      "q": {
+        "turret": -30.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-45_j3_+15",
+      "q": {
+        "turret": -30.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-60_j3_+30",
+      "q": {
+        "turret": -30.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-73_j3_-29",
+      "q": {
+        "turret": -30.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-30_j2_-60_j3_-15",
+      "q": {
+        "turret": -30.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-90_j3_+0",
+      "q": {
+        "turret": -15.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-60_j3_+0",
+      "q": {
+        "turret": -15.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-45_j3_+0",
+      "q": {
+        "turret": -15.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-30_j3_+0",
+      "q": {
+        "turret": -15.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-15_j3_+0",
+      "q": {
+        "turret": -15.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-45_j3_+15",
+      "q": {
+        "turret": -15.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-60_j3_+30",
+      "q": {
+        "turret": -15.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-73_j3_-29",
+      "q": {
+        "turret": -15.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_-15_j2_-60_j3_-15",
+      "q": {
+        "turret": -15.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-90_j3_+0",
+      "q": {
+        "turret": 0.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-60_j3_+0",
+      "q": {
+        "turret": 0.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-45_j3_+0",
+      "q": {
+        "turret": 0.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-30_j3_+0",
+      "q": {
+        "turret": 0.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-15_j3_+0",
+      "q": {
+        "turret": 0.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-45_j3_+15",
+      "q": {
+        "turret": 0.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-60_j3_+30",
+      "q": {
+        "turret": 0.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-73_j3_-29",
+      "q": {
+        "turret": 0.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+0_j2_-60_j3_-15",
+      "q": {
+        "turret": 0.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-90_j3_+0",
+      "q": {
+        "turret": 45.0,
+        "upper": -90.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-60_j3_+0",
+      "q": {
+        "turret": 45.0,
+        "upper": -60.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-45_j3_+0",
+      "q": {
+        "turret": 45.0,
+        "upper": -45.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-30_j3_+0",
+      "q": {
+        "turret": 45.0,
+        "upper": -30.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-15_j3_+0",
+      "q": {
+        "turret": 45.0,
+        "upper": -15.0,
+        "forearm": 0.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-45_j3_+15",
+      "q": {
+        "turret": 45.0,
+        "upper": -45.0,
+        "forearm": 15.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-60_j3_+30",
+      "q": {
+        "turret": 45.0,
+        "upper": -60.0,
+        "forearm": 30.0,
+        "wrist": 0.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-73_j3_-29",
+      "q": {
+        "turret": 45.0,
+        "upper": -73.0,
+        "forearm": -29.0,
+        "wrist": 12.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    },
+    {
+      "pose": "stand_j1_+45_j2_-60_j3_-15",
+      "q": {
+        "turret": 45.0,
+        "upper": -60.0,
+        "forearm": -15.0,
+        "wrist": -15.0,
+        "hand": 0.0
+      },
+      "pairs": 0,
+      "spline_fit_mm3": 0.0,
+      "other": []
+    }
+  ]
+}

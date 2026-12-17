@@ -1,0 +1,10 @@
+
+crossings (taut length over the travel, mm):
+  turret -> base :   15.0 ..   55.1  slack  40.1  (J2, J3, J4, J5, J6)
+  upper -> turret :   69.1 ..  141.8  slack  72.7  (J3, J4, J5, J6)
+  forearm -> upper :   48.1 ..  115.9  slack  67.7  (J4, J5, J6)
+  wrist -> forearm :    2.8 ..   55.0  slack  52.2  (J5, J6)
+  hand -> wrist :   16.6 ..   47.5  slack  30.9  (J6)
+
+lead lengths: J1 36, J2 85, J3 251, J4 422, J5 454, J6 519
+clashes: 0

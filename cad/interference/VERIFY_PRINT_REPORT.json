@@ -1,0 +1,365 @@
+{
+  "files": [
+    {
+      "file": "04_forearm_joint3.stl",
+      "watertight": true,
+      "volume_cm3": 59.7,
+      "expected_cm3": 59.7,
+      "vol_err_pct": 0.005,
+      "bbox_mm": [
+        64.0,
+        124.5,
+        34.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 2066.9,
+      "overhang_gt45_mm2": 243.7,
+      "triangles": 65814,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "05_wrist_pitch_joint4.stl",
+      "watertight": true,
+      "volume_cm3": 37.19,
+      "expected_cm3": 37.19,
+      "vol_err_pct": 0.006,
+      "bbox_mm": [
+        41.7,
+        64.9,
+        72.6
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 354.5,
+      "overhang_gt45_mm2": 247.0,
+      "triangles": 38318,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "05b_j4_bushing.stl",
+      "watertight": true,
+      "volume_cm3": 0.44,
+      "expected_cm3": 0.44,
+      "vol_err_pct": 1.058,
+      "bbox_mm": [
+        13.0,
+        13.0,
+        6.1
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 118.2,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 6386,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "06_collar_ring_3230.stl",
+      "watertight": true,
+      "volume_cm3": 1.89,
+      "expected_cm3": 1.89,
+      "vol_err_pct": 0.095,
+      "bbox_mm": [
+        38.0,
+        38.0,
+        6.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 314.7,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 3374,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "06_collar_ring_3240.stl",
+      "watertight": true,
+      "volume_cm3": 1.86,
+      "expected_cm3": 1.86,
+      "vol_err_pct": 0.121,
+      "bbox_mm": [
+        38.0,
+        38.0,
+        6.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 309.6,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 3378,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "06_collar_ring_3250.stl",
+      "watertight": true,
+      "volume_cm3": 1.83,
+      "expected_cm3": 1.83,
+      "vol_err_pct": 0.153,
+      "bbox_mm": [
+        38.0,
+        38.0,
+        6.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 304.5,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 3364,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "06_wrist_roll_adapter.stl",
+      "watertight": true,
+      "volume_cm3": 13.19,
+      "expected_cm3": 13.19,
+      "vol_err_pct": 0.026,
+      "bbox_mm": [
+        56.0,
+        38.0,
+        18.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 1962.6,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 25530,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "07_tc_base_plate.stl",
+      "watertight": true,
+      "volume_cm3": 31.7,
+      "expected_cm3": 31.7,
+      "vol_err_pct": 0.006,
+      "bbox_mm": [
+        55.0,
+        34.0,
+        24.3
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 1816.1,
+      "overhang_gt45_mm2": 40.9,
+      "triangles": 43112,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "08_tc_rail_base.stl",
+      "watertight": true,
+      "volume_cm3": 15.65,
+      "expected_cm3": 15.65,
+      "vol_err_pct": 0.026,
+      "bbox_mm": [
+        60.0,
+        40.0,
+        13.5
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 1939.8,
+      "overhang_gt45_mm2": 201.0,
+      "triangles": 22616,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "09_tc_spur_gear.stl",
+      "watertight": true,
+      "volume_cm3": 0.82,
+      "expected_cm3": 0.82,
+      "vol_err_pct": 0.14,
+      "bbox_mm": [
+        18.2,
+        18.2,
+        5.2
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 197.0,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 164432,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "09_tc_spur_gear_broach480.stl",
+      "watertight": true,
+      "volume_cm3": 0.82,
+      "expected_cm3": 0.82,
+      "vol_err_pct": 0.367,
+      "bbox_mm": [
+        18.2,
+        18.2,
+        5.2
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 191.6,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 224932,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "09_tc_spur_gear_spline0.10.stl",
+      "watertight": true,
+      "volume_cm3": 0.81,
+      "expected_cm3": 0.81,
+      "vol_err_pct": 0.584,
+      "bbox_mm": [
+        18.2,
+        18.2,
+        5.2
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 196.0,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 228048,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "10_tc_finger_a.stl",
+      "watertight": true,
+      "volume_cm3": 3.71,
+      "expected_cm3": 3.71,
+      "vol_err_pct": 0.068,
+      "bbox_mm": [
+        36.7,
+        25.8,
+        39.2
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 305.1,
+      "overhang_gt45_mm2": 138.8,
+      "triangles": 8610,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "10_tc_finger_b.stl",
+      "watertight": true,
+      "volume_cm3": 3.71,
+      "expected_cm3": 3.71,
+      "vol_err_pct": 0.067,
+      "bbox_mm": [
+        36.7,
+        25.8,
+        39.2
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 305.1,
+      "overhang_gt45_mm2": 138.8,
+      "triangles": 8590,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "a03s_stand_base.stl",
+      "watertight": true,
+      "volume_cm3": 130.12,
+      "expected_cm3": 130.11,
+      "vol_err_pct": 0.004,
+      "bbox_mm": [
+        158.5,
+        194.5,
+        68.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 7731.4,
+      "overhang_gt45_mm2": 302.7,
+      "triangles": 66086,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "a03s_stand_cradle_boom.stl",
+      "watertight": true,
+      "volume_cm3": 116.57,
+      "expected_cm3": 116.56,
+      "vol_err_pct": 0.006,
+      "bbox_mm": [
+        171.4,
+        190.8,
+        44.1
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 13421.1,
+      "overhang_gt45_mm2": 5.6,
+      "triangles": 98910,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "a03s_stand_mast_high.stl",
+      "watertight": true,
+      "volume_cm3": 91.14,
+      "expected_cm3": 91.13,
+      "vol_err_pct": 0.008,
+      "bbox_mm": [
+        32.0,
+        209.0,
+        28.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 5490.0,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 60254,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    },
+    {
+      "file": "a03s_stand_mast_low.stl",
+      "watertight": true,
+      "volume_cm3": 91.14,
+      "expected_cm3": 91.13,
+      "vol_err_pct": 0.009,
+      "bbox_mm": [
+        32.0,
+        209.0,
+        28.0
+      ],
+      "z_min": 0.0,
+      "bed_mm2": 5490.0,
+      "overhang_gt45_mm2": 0.0,
+      "triangles": 60264,
+      "degenerate": 0,
+      "bodies": 1,
+      "issues": [],
+      "ok": true
+    }
+  ],
+  "sync_errors": []
+}

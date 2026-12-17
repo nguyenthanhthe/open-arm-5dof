@@ -1,0 +1,12 @@
+[
+ {
+  "pose": "zero",
+  "q": {},
+  "pairs": 11,
+  "spline_fits": 11,
+  "spline_fit_mm3": 201.642,
+  "other": [],
+  "posed": "posed 69, max deviation after rebuild 0.000000",
+  "elapsed_ms": 3665
+ }
+]
