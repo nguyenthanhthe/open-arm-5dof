@@ -41,7 +41,7 @@ flowchart LR
     end
 
     subgraph PCA["PCA9685 16-Ch PWM (0x40)"]
-        PC1["I2C: SDA/SCL\nV+: Nguon ngoai 5-6V\nCH12: J1 | CH11: J2\nCH10: J3 | CH9: J4\nCH13: J5 | CH8: J6"]
+        PC1["I2C: SDA/SCL\nV+: Nguon ngoai 5-6V\nCH0: J1 | CH1: J2\nCH2: J3 | CH3: J4\nCH4: J5 | CH5: J6"]
     end
 
     P1 & P2 & P3 & P4 & P5 & P6 -->|"Chan giua (Wiper)"| MC
@@ -77,6 +77,9 @@ flowchart LR
 ---
 
 ## 5. Code mẫu Arduino Uno đọc MUX & điều khiển PCA9685
+
+> **Chưa nạp code này khi servo đang có nguồn 6 V.** Code mẫu bỏ qua `GOC_GIUA`, `CHIEU` và giới hạn khớp trong `firmware/open_arm_5dof`, nên tay thật có thể giật mạnh sang tư thế sai. Trước mắt chỉ dùng phần `readMux()` để kiểm tra 6 biến trở. Xem [nối dây từng khớp](NOI_DAY_TUNG_KHOP.md).
+
 ```cpp
 #include <Wire.h>
 #include <Adafruit_PWMServoDriver.h>
@@ -88,8 +91,8 @@ const uint8_t S0 = 2, S1 = 3, S2 = 4, S3 = 5;
 const uint8_t SIG_PIN = A0;
 
 // Kênh PCA9685 theo đúng cad/params.json
-// J1=12, J2=11, J3=10, J4=9, J5=13, J6(Kep)=8
-const uint8_t SERVO_CH[6] = {12, 11, 10, 9, 13, 8};
+// J1=0, J2=1, J3=2, J4=3, J5=4, J6(Kep)=5 (giong firmware/open_arm_5dof)
+const uint8_t SERVO_CH[6] = {0, 1, 2, 3, 4, 5};
 float ema[6] = {512, 512, 512, 512, 512, 512};
 const float ALPHA = 0.2f; // Lọc nhiễu mượt
 
