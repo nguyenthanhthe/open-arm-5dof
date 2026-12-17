@@ -21,9 +21,8 @@ Sources (the arm as parts/open_arm_5dof.SLDASM holds it, zero pose):
 - drawn here (no CAD model): the panel DC jack (thread d 11.8 in the d 12 hole of the tower,
   DC_JACK), its nut and the two power wires to the shield: illustration only.
 
-Servo channels on the shield (planned here, 2026-11-09): the v2rad firmware drives base 12,
-shoulder 11, elbow 10, wrist 9, gripper 8 (firmware/v2rad_code CHANNEL); open_arm_5dof keeps
-them (J1 12, J2 11, J3 10, J4 9, J6 8) and adds the wrist roll J5 on 13.
+Servo channels on the shield: J1..J6 on 0..5, the CONG[] table of
+firmware/open_arm_5dof/open_arm_5dof.ino.
 
 Outputs (cad/manual/), copied to the site by web/manual/build.mjs:
     open_arm_5dof_manual.glb   metres, Y up, table y = 0, J1 = Y axis (the CAD frame / 1000)
@@ -68,7 +67,7 @@ MM = 1e-3
 ZERO = np.zeros(3)
 X, Y, Z = np.eye(3)
 DEFAULT_VIEW = np.array([0.6, 0.45, 1.0])          # camera side: +x, above, +z (the jack side)
-CHANNEL = {"J1": 12, "J2": 11, "J3": 10, "J4": 9, "J5": 13, "J6": 8}
+CHANNEL = {"J1": 0, "J2": 1, "J3": 2, "J4": 3, "J5": 4, "J6": 5}
 Q0 = {"J1": 0.0, "J2": 0.0, "J3": 0.0, "J4": 0.0, "J5": 0.0, "grip": 0.0}
 # Demo poses of the finished arm (degrees, oa_sweep convention; grip = crank angle theta, the jaws
 # meet at -10). Checked with --check-poses (oa_sweep.collisions, every pair on different links).
@@ -621,7 +620,7 @@ def script(m):
         b = n[s].bounds
         m.place([s], bench[s] - np.array([(b[0][0] + b[1][0]) / 2, b[0][1], (b[0][2] + b[1][2]) / 2]))
     m.step("Chuẩn bị: cân giữa 6 servo (1500 µs)",
-           "Nạp firmware open_arm_test_servos vào Uno: giữ các kênh 8–13 ở xung 1500 µs. Cắm shield, cấp "
+           "Nạp firmware open_arm_test_servos vào Uno: giữ các kênh 0–5 ở xung 1500 µs. Cắm shield, cấp "
            "6 V vào cầu đấu V+/GND của shield và cáp USB cho Uno. Cắm lần lượt từng servo vào kênh tương ứng cho "
            "trục tự quay về giữa rồi rút ra.",
            ["Sau khi cân giữa, tuyệt đối không xoay trục servo bằng tay",
@@ -695,9 +694,9 @@ def script(m):
              "Vít qua 4 lỗ tai vào lỗ mồi Ø3.4 xuyên qua sàn và gối đỡ.", at=B,
              context=["servo_J1", "p01_base_deck"])
     m.move(deck_grp, [B + 0.07 * Y, 0.07 * Y], ZERO, "Đưa cụm sàn đỡ vào tháp",
-           "Cắm dây servo J1 vào kênh 12 của shield trước (sau bước này shield bị sàn đỡ che). Nhấc cụm "
+           "Cắm dây servo J1 vào kênh 0 của shield trước (sau bước này shield bị sàn đỡ che). Nhấc cụm "
            "lên trên miệng tháp rồi hạ xuống cho 4 lỗ của sàn trùng 4 cột.",
-           ["Dây J1: kênh 12 (như servo đế của v2rad)"], context=["p01_base_tower"], ghost=g_tower,
+           ["Dây J1: kênh 0"], context=["p01_base_tower"], ghost=g_tower,
            labels=[("p01_base_deck", None)], view=(0.8, 0.8, 0.9))
     m.show(["cable_J1"])
     m.fasten(S("deck M4"), "Bắt 4 vít M4×12 giữ sàn đỡ vào 4 cột",
@@ -706,7 +705,7 @@ def script(m):
              ["Dùng chìa lục giác 3 mm để siết thẳng 4 vít deck M4",
               "Giắc cắm trên shield phải nằm ngoài hình chiếu thân servo J1 (|z| > 11 mm)"],
              context=deck_grp + ["cable_J1", "shield"], ghost=g_tower,
-             labels=[(S("deck M4")[0], "4 × Vít M4×12"), ("cable_J1", "Dây J1 → kênh 12")])
+             labels=[(S("deck M4")[0], "4 × Vít M4×12"), ("cable_J1", "Dây J1 → kênh 0")])
     m.add(["horn_J1"], 0.04 * Y, "Lắp horn nhôm 25T lên trục servo J1",
           "Horn đĩa Ø20: cổ (r 4.5) quay xuống servo, mặt phẳng hướng lên. Ấn lên then hoa khi servo đang ở "
           "giữa.", context=["servo_J1", "p01_base_deck"], view=(0.6, 0.9, 1.0))
@@ -918,13 +917,13 @@ def script(m):
     jack_at = np.array([0.0, om.DC_JACK["y"], om.TOWER["r"] + 1.0]) * MM
     m.step("Cắm 6 dây servo vào shield PCA9685",
            "Bó dây đi vào cửa khoang tháp đế và cắm vào các hàng cọc 3 chân của shield PCA9685: "
-           "J1 đế → kênh 12 · J2 vai → kênh 11 · J3 khuỷu → kênh 10 · J4 gập cổ tay → kênh 9 · "
-           "J6 kẹp → kênh 8 · J5 xoay cổ tay → kênh 13. Dây nâu/đen nối hàng GND (dưới), đỏ nối V+ (giữa), "
+           "J1 đế → kênh 0 · J2 vai → kênh 1 · J3 khuỷu → kênh 2 · J4 gập cổ tay → kênh 3 · "
+           "J6 kẹp → kênh 5 · J5 xoay cổ tay → kênh 4. Dây nâu/đen nối hàng GND (dưới), đỏ nối V+ (giữa), "
            "cam/vàng nối Tín hiệu S (trên).",
-           ["Sơ đồ kênh giữ nguyên chuẩn v2rad, bổ sung kênh 13 cho J5 roll",
+           ["Số kênh đúng theo CONG[] trong firmware open_arm_5dof: J1…J6 cắm kênh 0…5",
             "Kiểm tra đúng thứ tự chân trước khi bật nguồn"],
            focus=["shield", "uno", "cable_J1"], context=["p01_base_tower"],
-           labels=[("shield", "Kênh 8 · 9 · 10 · 11 · 12 · 13", (shield_top[0] - 0.01, shield_top[1], 0.0))],
+           labels=[("shield", "Cắm kênh 0 · 1 · 2 · 3 · 4 · 5", (shield_top[0] - 0.01, shield_top[1], 0.0))],
            ghost=["p01_base_tower", "p01_base_deck", "p02_turret_joint1"], view=(0.8, 1.0, 0.7))
     m.step("Cấp nguồn 6 V DC Jack & Kết nối máy tính qua USB",
            "Cấp nguồn 6 V (từ 5 A) vào jack DC 5.5×2.1 ở thành tháp để nuôi toàn bộ 6 động cơ servo. Cắm cáp USB-B "

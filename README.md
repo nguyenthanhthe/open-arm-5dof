@@ -12,7 +12,7 @@ Cánh tay robot 5 bậc tự do (5-DOF) + tay kẹp song song dẫn động bán
 | [`sim/mujoco/`](sim/mujoco/README.md) | Mô phỏng vật lý 3D MuJoCo (5 vật thể + khay phân loại + góc nhìn camera A03s) |
 | [`matlab/`](matlab/README.md) | Động học thuận / nghịch giải tích, ma trận Jacobian và tự kiểm thử trên MATLAB |
 | [`tools/`](tools/) | Script điều khiển tay cầm Xbox (`open_arm_gamepad.py`), gắp thả tự động (`open_arm_gap_vat.py`), kiểm tra mượt Stage 1 và pipeline camera USB `a03s_pipeline/` (đúp `start_a03s.bat` để mở camera cho trang điều khiển) |
-| [`docs/`](docs/) | Hướng dẫn lắp mini-model 6× WH148, sơ đồ nguyên lý mạch điện (`mach-dien/`), danh mục việc cần làm (`TODO.md`) |
+| [`docs/`](docs/) | [Nối dây từng khớp](docs/NOI_DAY_TUNG_KHOP.md), Hướng dẫn lắp mini-model 6× WH148, sơ đồ nguyên lý mạch điện (`mach-dien/`), danh mục việc cần làm (`TODO.md`) |
 
 ## Chạy nhanh
 
