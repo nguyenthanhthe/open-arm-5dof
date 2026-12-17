@@ -35,7 +35,7 @@ import serial
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-PARAMS_PATH = REPO / "cad" / "open_arm_5dof" / "params.json"
+PARAMS_PATH = REPO / "cad" / "params.json"
 CALIB_PATH = HERE / "vision_pick_calib.json"
 
 sys.path.insert(0, str(HERE))

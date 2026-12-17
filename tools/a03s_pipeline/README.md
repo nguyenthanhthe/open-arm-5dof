@@ -66,8 +66,8 @@ with cam:
 Gợi ý hiệu chỉnh: đặt 4 điểm chuẩn in 3D ở 4 góc vùng gắp (bán kính 200 mm quanh
 tâm bàn), `cv2.getPerspectiveTransform` → ảnh top-down chuẩn tỷ lệ mm/px; từ đó
 segment màu/khối lượng hình học tìm tròn–vuông–ngôi sao, tính toạ độ (x, y) gửi
-cho động học nghịch (`matlab/open_arm_5dof_kinematics.m`) rồi phát lệnh `J`/`G` qua Serial
-115200 xuống Uno + PCA9685.
+cho động học nghịch (`matlab/v2rad_kinematics.m`) rồi phát lệnh `J`/`G` qua Serial
+115200 xuống Uno + PCA9685 như goal.md quy định.
 
 ## Kiểm tra độ bền luồng (soak test)
 
@@ -107,6 +107,31 @@ mà chương trình in ra, ví dụ `http://192.168.1.45:8123/`. Trang có ảnh
 `/snap.jpg` chụp nhanh. Nếu Windows Firewall hỏi lần đầu, chọn **Allow** cho
 mạng riêng. Không cùng Wi-Fi thì dùng USB tethering + `adb reverse tcp:8123
 tcp:8123` rồi mở `http://localhost:8123/` trên điện thoại.
+
+### Dùng với trang điều khiển web (gắp tự động)
+
+1. Cắm A03s vào máy tính bằng cáp USB có dữ liệu (máy đã cho phép gỡ lỗi USB).
+2. **Đúp chuột `start_a03s.bat`** (thư mục này). File tự kiểm tra Python, cài
+   `opencv-python numpy pywin32` nếu thiếu, kiểm tra scrcpy / ffmpeg rồi chạy
+   `a03s_relay.py --enhance`. Giữ cửa sổ mở suốt lúc dùng camera.
+3. Trên **cùng máy tính**, mở https://open-arm-control.vercel.app bằng Chrome/Edge →
+   mục *Camera gắp tự động* → **Bật camera**. Chrome hỏi quyền truy cập mạng cục bộ
+   thì bấm **Cho phép**. Từ lần sau trang tự bật camera khi relay chạy.
+
+Relay tự nối lại khi điện thoại chưa cắm, bị rút cáp hay camera đang bị app khác
+giữ; trước mỗi lần mở nó tắt DroidCam / Iriun trên điện thoại qua adb (bỏ bằng
+`--keep-apps`). Lý do lỗi hiện ở `http://localhost:8123/status` và trên trang web.
+
+**Cáp USB chập chờn** (Windows kêu "tinh tinh", relay báo `Device disconnected`): `start_a03s.bat`
+chạy relay với `--wifi`. Nếu điện thoại đang bật Wi-Fi, cùng mạng với máy tính, relay chuyển adb
+sang Wi-Fi (`adb tcpip 5555` + `adb connect <ip>:5555`) ngay lần đầu cắm cáp; từ đó hình đi qua
+Wi-Fi, cáp chỉ để sạc. Không nối được (khác mạng, mạng trường chặn) thì relay tự quay về cáp USB.
+
+Endpoint: `/` trang xem · `/stream?fps=N` MJPEG (5…30) · `/snap.jpg` ·
+`/status` JSON `{ok, error, w, h, fps, age_ms, restarts}`. Mọi phản hồi có CORS +
+`Access-Control-Allow-Private-Network`, nên trang HTTPS công khai đọc được điểm ảnh.
+Trang web giải từng JPEG lên canvas rồi biến thành MediaStream, nên hiệu chỉnh,
+mặt bàn và gắp tự động chạy như với webcam. Địa chỉ relay đổi được bằng nút ⚙.
 
 Muốn xem nhanh không cần pipeline: tắt pipeline, mở app Camera mặc định của
 điện thoại là thấy trực tiếp (nhưng lúc đó không chạy nhận diện được).

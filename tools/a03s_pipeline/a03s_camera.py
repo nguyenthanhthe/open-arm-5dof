@@ -41,6 +41,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections import deque
 from dataclasses import dataclass
 
 import cv2
@@ -53,8 +54,22 @@ try:
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("Thiếu pywin32 — cài bằng: pip install pywin32") from exc
 
-SCRCPY_EXE = shutil.which("scrcpy") or "scrcpy"
-FFMPEG_EXE = shutil.which("ffmpeg") or "ffmpeg"
+def _find_exe(name: str, package: str) -> str:
+    """Tìm chương trình trên PATH, rồi trong thư mục cài của winget (cửa sổ
+    terminal mở trước khi cài chưa nhận PATH mới)."""
+    found = shutil.which(name)
+    if found:
+        return found
+    import glob
+    root = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet")
+    hits = sorted(glob.glob(os.path.join(root, "Links", name + ".exe"))
+                  + glob.glob(os.path.join(root, "Packages", package + "*", "**", name + ".exe"),
+                              recursive=True))
+    return hits[-1] if hits else name
+
+
+SCRCPY_EXE = _find_exe("scrcpy", "Genymobile.scrcpy")
+FFMPEG_EXE = _find_exe("ffmpeg", "Gyan.FFmpeg")
 
 # Camera sau của A03s: 4208x3120 tối đa, fps {10,15,20,30}, zoom 1..10
 DEFAULT_CAMERA_ID = os.environ.get("A03S_CAMERA_ID", "0")
@@ -118,6 +133,8 @@ class A03sCamera:
         self._frame: Frame | None = None
         self._running = False
         self._error: str | None = None
+        # các dòng scrcpy in ra gần nhất (vẫn in lên console như trước)
+        self.scrcpy_log: deque[str] = deque(maxlen=60)
 
     # ---- quản lý vòng đời -------------------------------------------------
     def open(self) -> "A03sCamera":
@@ -125,6 +142,7 @@ class A03sCamera:
             return self
         self._error = None
         self._frame = None
+        self._pipe_connected = False
 
         # 1) ffmpeg: đọc MKV từ stdin, xuất rawvideo BGR ra stdout
         self._proc_ffmpeg = subprocess.Popen(
@@ -144,7 +162,9 @@ class A03sCamera:
         self._proc_scrcpy = subprocess.Popen(
             scrcpy_camera_cmd(self.pipe_name, self.camera_id,
                               self.size, self.fps),
-            stdout=subprocess.DEVNULL, stderr=None)
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        threading.Thread(target=self._scrcpy_log_reader,
+                         args=(self._proc_scrcpy,), daemon=True).start()
 
         self._running = True
         self._thread_pipe = threading.Thread(target=self._pipe_reader, daemon=True)
@@ -157,11 +177,24 @@ class A03sCamera:
         self._running = False
         if self._proc_scrcpy and self._proc_scrcpy.poll() is None:
             self._proc_scrcpy.terminate()
-        if self._pipe_handle is not None:
+        if self._pipe_handle is not None and not getattr(self, "_pipe_connected", False):
+            # scrcpy chưa bao giờ nối vào pipe (vd. không thấy điện thoại): luồng đọc đang kẹt trong
+            # ConnectNamedPipe, và DisconnectNamedPipe/Close trên cùng handle sẽ treo theo. Tự nối
+            # một client giả để gỡ nó ra.
             try:
-                win32file.FlushFileBuffers(self._pipe_handle)
+                h = win32file.CreateFile(self.pipe_name, win32file.GENERIC_WRITE, 0, None,
+                                         win32file.OPEN_EXISTING, 0, None)
+                h.Close()
             except Exception:
                 pass
+            if self._thread_pipe:
+                self._thread_pipe.join(timeout=2)
+        if self._pipe_handle is not None:
+            if getattr(self, "_pipe_connected", False):
+                try:
+                    win32file.FlushFileBuffers(self._pipe_handle)
+                except Exception:
+                    pass
             try:
                 win32pipe.DisconnectNamedPipe(self._pipe_handle)
             except Exception:
@@ -174,13 +207,9 @@ class A03sCamera:
         self._thread_pipe = self._thread_frame = None
         # đóng pipe stdin của ffmpeg trước khi terminate để tránh
         # "OSError Invalid argument" lúc garbage-collect BufferedWriter
-        if self._proc_ffmpeg is not None:
-            for stream in (self._proc_ffmpeg.stdin, self._proc_ffmpeg.stdout):
-                if stream is not None:
-                    try:
-                        stream.close()
-                    except OSError:
-                        pass
+        # dừng tiến trình TRƯỚC khi đóng stdin/stdout của ffmpeg: luồng đọc pipe có thể đang kẹt trong
+        # ffmpeg_in.write() (ffmpeg đầy bộ đệm vì không còn ai đọc stdout) và giữ khoá của stdin, nên
+        # stdin.close() sẽ chờ mãi. Giết ffmpeg làm write() báo lỗi và nhả khoá.
         for proc in (self._proc_ffmpeg, self._proc_scrcpy):
             if proc and proc.poll() is None:
                 try:
@@ -188,6 +217,16 @@ class A03sCamera:
                     proc.wait(timeout=3)
                 except Exception:
                     proc.kill()
+        for t in (self._thread_pipe, self._thread_frame):
+            if t:
+                t.join(timeout=3)
+        if self._proc_ffmpeg is not None:
+            for stream in (self._proc_ffmpeg.stdin, self._proc_ffmpeg.stdout):
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except (OSError, ValueError):
+                        pass
         self._proc_ffmpeg = self._proc_scrcpy = None
 
     def __enter__(self) -> "A03sCamera":
@@ -197,6 +236,16 @@ class A03sCamera:
         self.close()
 
     # ---- luồng dữ liệu -----------------------------------------------------
+    def _scrcpy_log_reader(self, proc: subprocess.Popen) -> None:
+        """Chép stderr của scrcpy ra console và giữ lại để caller biết lý do lỗi."""
+        assert proc.stderr is not None
+        for raw in iter(proc.stderr.readline, b""):
+            line = raw.decode("utf-8", "replace").rstrip()
+            self.scrcpy_log.append(line)
+            print(line, file=sys.stderr, flush=True)
+        if self._running and self._proc_scrcpy is proc:
+            self._error = self._error or "scrcpy đã thoát"
+
     def _pipe_reader(self) -> None:
         """Đọc luồng MKV từ pipe (scrcpy ghi) rồi đẩy sang stdin của ffmpeg."""
         assert self._pipe_handle is not None and self._proc_ffmpeg is not None
@@ -204,8 +253,12 @@ class A03sCamera:
         try:
             win32pipe.ConnectNamedPipe(self._pipe_handle, None)
         except pywintypes.error as exc:
-            if self._running:
-                self._error = f"scrcpy không nối vào pipe: {exc}"
+            if exc.winerror != 535:            # ERROR_PIPE_CONNECTED: client đã nối trước, vẫn đọc được
+                if self._running:
+                    self._error = f"scrcpy không nối vào pipe: {exc}"
+                return
+        self._pipe_connected = True
+        if not self._running:                  # client giả của close(): thôi
             return
         while self._running:
             try:

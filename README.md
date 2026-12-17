@@ -8,11 +8,11 @@ Cánh tay robot 5 bậc tự do (5-DOF) + tay kẹp song song dẫn động bán
 |---|---|
 | [`cad/`](cad/README.md) | Thiết kế tham số OCP & SolidWorks 2026 (`parts/`, `step/`, `twin/`, `graphs/`), bộ STL in 3D không support (`stl/`), bản vẽ 2D (`drawings/`), mô hình hướng dẫn lắp 3D (`manual/`), giá đỡ A03s (`accessories/phone_stand_a03s/`), phụ tùng COTS (`cots/`), mã sinh CAD (`tools/`), bản quyền MIT kẹp Techniccontroller (`vendor/techniccontroller/`) |
 | [`firmware/`](firmware/open_arm_5dof/README.md) | Firmware Arduino Uno + PCA9685 (`open_arm_5dof`), hiệu chuẩn góc giữa (`open_arm_calibrate_90`), kiểm tra servo và demo khớp |
-| [`web/`](web/) | Hai trang tĩnh triển khai trên Vercel: `web/control/` (điều khiển WebSerial, dạy qua camera MediaPipe, demo gắp thả 4 vật) và `web/manual/` (hướng dẫn lắp ráp 3D từng bước) |
+| [`web/`](web/) | Hai trang tĩnh triển khai trên Vercel: `web/control/` (điều khiển WebSerial, dạy qua camera MediaPipe, camera A03s gắp tự động, tự hiệu chỉnh, đo mặt bàn, demo 5 vật) và `web/manual/` (hướng dẫn lắp ráp 3D từng bước) |
 | [`sim/mujoco/`](sim/mujoco/README.md) | Mô phỏng vật lý 3D MuJoCo (5 vật thể + khay phân loại + góc nhìn camera A03s) |
 | [`matlab/`](matlab/README.md) | Động học thuận / nghịch giải tích, ma trận Jacobian và tự kiểm thử trên MATLAB |
 | [`tools/`](tools/) | Script điều khiển tay cầm Xbox (`open_arm_gamepad.py`), gắp thả tự động (`open_arm_gap_vat.py`), kiểm tra mượt Stage 1 và pipeline camera USB `a03s_pipeline/` |
-| [`docs/`](docs/) | Hướng dẫn lắp mini-model 6× WH148, sơ đồ nguyên lý mạch điện (`mach-dien/`), danh mục việc cần làm (`TODO.md`) |
+| [`docs/`](docs/) | [Nối dây từng khớp](docs/NOI_DAY_TUNG_KHOP.md), Hướng dẫn lắp mini-model 6× WH148, sơ đồ nguyên lý mạch điện (`mach-dien/`), danh mục việc cần làm (`TODO.md`) |
 
 ## Chạy nhanh
 
