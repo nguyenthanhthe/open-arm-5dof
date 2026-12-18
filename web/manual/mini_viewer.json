@@ -1,0 +1,306 @@
+{
+  "format": "open-arm-manual/1",
+  "title": "Mini-Model · 6× WH148 Teleoperation",
+  "subtitle": "Tay điều khiển tỷ lệ nhỏ dùng 6 biến trở WH148 B10K + CD74HC4067",
+  "model": "mini_model.glb",
+  "units": "m",
+  "phases": [
+    "Tổng quan & Chuẩn bị",
+    "Lắp ráp 6 khớp (J1 → J6)",
+    "Bệ nâng, Đi dây & Kiểm tra"
+  ],
+  "fastenerTypes": {
+    "Đai ốc M7×0.75": "Đai ốc lục giác 11 mm đi kèm biến trở WH148 (dày 2,5 mm)",
+    "Long đen M7": "Long đen phẳng Ø13 × 0,5 mm đi kèm biến trở WH148"
+  },
+  "links": {
+    "base": null
+  },
+  "nodes": {
+    "Riser": { "label": "08 · Bệ nâng 110 mm", "link": "base", "kind": "printed" },
+    "L0": { "label": "01 · Đế J1 (base pot housing)", "link": "base", "kind": "printed" },
+    "P1": { "label": "WH148 B10K · J1 đế (C0)", "link": "base", "kind": "servo" },
+    "S1": { "label": "Trục khía Ø6 mm · J1", "link": "base", "kind": "horn" },
+    "L1": { "label": "02 · Mâm xoay J1–J2", "link": "base", "kind": "printed" },
+    "P2": { "label": "WH148 B10K · J2 vai (C1)", "link": "base", "kind": "servo" },
+    "S2": { "label": "Trục khía Ø6 mm · J2", "link": "base", "kind": "horn" },
+    "L2": { "label": "03 · Cánh tay trên J2–J3", "link": "base", "kind": "printed" },
+    "P3": { "label": "WH148 B10K · J3 khuỷu (C2)", "link": "base", "kind": "servo" },
+    "S3": { "label": "Trục khía Ø6 mm · J3", "link": "base", "kind": "horn" },
+    "L3": { "label": "04 · Cẳng tay J3–J4", "link": "base", "kind": "printed" },
+    "P4": { "label": "WH148 B10K · J4 cổ tay (C3)", "link": "base", "kind": "servo" },
+    "S4": { "label": "Trục khía Ø6 mm · J4", "link": "base", "kind": "horn" },
+    "L4": { "label": "05 · Khâu cổ tay J4–J5", "link": "base", "kind": "printed" },
+    "P5": { "label": "WH148 B10K · J5 xoay (C4)", "link": "base", "kind": "servo" },
+    "S5": { "label": "Trục khía Ø6 mm · J5", "link": "base", "kind": "horn" },
+    "L5": { "label": "06 · Tay cầm J5–J6", "link": "base", "kind": "printed" },
+    "P6": { "label": "WH148 B10K · J6 kẹp (C5)", "link": "base", "kind": "servo" },
+    "S6": { "label": "Trục khía Ø6 mm · J6", "link": "base", "kind": "horn" },
+    "L6": { "label": "07 · Cần gạt kẹp J6", "link": "base", "kind": "printed" }
+  },
+  "labels": {
+    "M_L0": { "node": "L0", "text": "01 · Đế J1", "at": [0.0, 0.01, 0.0], "pos": [0.06, 0.025, 0.03] },
+    "M_P1": { "node": "P1", "text": "WH148 J1 → C0", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.01, 0.02] },
+    "M_L1": { "node": "L1", "text": "02 · Mâm xoay", "at": [0.0, 0.02, 0.0], "pos": [0.055, 0.04, 0.02] },
+    "M_P2": { "node": "P2", "text": "WH148 J2 → C1", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.015, 0.0] },
+    "M_L2": { "node": "L2", "text": "03 · Tay trên", "at": [0.03, 0.0, 0.0], "pos": [0.065, 0.025, 0.02] },
+    "M_P3": { "node": "P3", "text": "WH148 J3 → C2", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.015, 0.0] },
+    "M_L3": { "node": "L3", "text": "04 · Cẳng tay", "at": [0.025, 0.0, 0.0], "pos": [0.06, 0.025, 0.02] },
+    "M_P4": { "node": "P4", "text": "WH148 J4 → C3", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.015, 0.0] },
+    "M_L4": { "node": "L4", "text": "05 · Cổ tay", "at": [0.0, 0.0, 0.015], "pos": [-0.065, 0.025, 0.02] },
+    "M_P5": { "node": "P5", "text": "WH148 J5 → C4", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.01, 0.0] },
+    "M_L5": { "node": "L5", "text": "06 · Tay cầm", "at": [0.02, 0.0, 0.0], "pos": [0.06, 0.02, 0.02] },
+    "M_P6": { "node": "P6", "text": "WH148 J6 → C5", "at": [0.0, 0.0, 0.0], "pos": [-0.065, 0.01, 0.0] },
+    "M_L6": { "node": "L6", "text": "07 · Cần gạt kẹp", "at": [0.015, 0.0, 0.0], "pos": [0.055, 0.02, 0.02] },
+    "M_Riser": { "node": "Riser", "text": "08 · Bệ nâng 110 mm", "at": [0.0, -0.055, 0.0], "pos": [0.07, -0.04, 0.03] }
+  },
+  "steps": [
+    {
+      "phase": 0,
+      "title": "Tổng quan Mini-Model (6× WH148)",
+      "text": "Tay điều khiển tỷ lệ nhỏ dùng 6 biến trở đơn WH148 B10K (J1–J6) đọc qua mạch MUX CD74HC4067 vào Arduino Uno. Gồm 7 chi tiết thân (01–07) + bệ nâng 08 cao 110 mm.",
+      "notes": [
+        "Linh kiện: 6× WH148 B10K (tuyến tính, trục Ø6 mm, ren M7), 1× CD74HC4067, dây mềm 3 lõi",
+        "In thử chi tiết 07 (cần gạt J6) trước để kiểm tra độ chặt lỗ mù Ø5,85 mm trên trục thật",
+        "Chuyển sang tab 'Sơ đồ nối dây' ở trên để xem sơ đồ hàn chi tiết"
+      ],
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 6 },
+        { "type": "Long đen M7", "count": 6 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4", "P5", "S5", "L5", "P6", "S6", "L6", "Riser"],
+      "offsets": {},
+      "enter": {},
+      "stagger": true,
+      "q": {},
+      "focus": [],
+      "ghost": [],
+      "labels": ["M_L0", "M_L2", "M_L4", "M_L6", "M_Riser"],
+      "camera": { "target": [0.0, 0.07, 0.04], "dir": [0.65, 0.35, 0.67], "radius": 0.22 }
+    },
+    {
+      "phase": 0,
+      "title": "Quy tắc lắp 1 khớp & chiều chân WH148",
+      "text": "Đặt mặt vai ren sát mặt tấm, gờ chống xoay vào hốc chữ nhật. Luồn ren qua lỗ tròn, lắp long đen rồi đai ốc M7 phía trục và siết nhẹ. Ép thẳng lỗ mù Ø5,85 mm (sâu 9,8 mm) lên trục khía Ø6 mm.",
+      "notes": [
+        "Cụm 3 chân hàn luôn nằm phía ĐỐI DIỆN khe nhỏ 1,6 mm trên vành lỗ để không vướng khâu quay",
+        "Đỡ cụm gần trục khi ép lỗ mù, tuyệt đối không tỳ lực vào vỏ nhựa hoặc 3 chân biến trở",
+        "Quy ước chân (nhìn mặt trước, chân hướng xuống): 1 (Trái) = GND, 2 (Giữa) = Tín hiệu C0..C5, 3 (Phải) = 5V"
+      ],
+      "fasteners": [],
+      "visible": ["L0", "P1", "S1", "L1"],
+      "offsets": { "L1": [0.0, 0.035, 0.0] },
+      "enter": {},
+      "stagger": false,
+      "q": {},
+      "focus": ["P1", "S1"],
+      "ghost": ["L0"],
+      "labels": ["M_P1", "M_L1"],
+      "camera": { "target": [0.0, 0.03, 0.0], "dir": [0.7, 0.45, 0.55], "radius": 0.085 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 1 · Đế 01, biến trở J1 và mâm xoay 02",
+      "text": "Hàn trước 3 dây mềm vào J1 và bọc ống co nhiệt từng chân. Đưa thân J1 từ dưới đế 01 lên mặt dưới kệ, luồn dây ra rãnh hở của đế. Gắn gờ chống xoay vào hốc, lắp long đen + đai ốc M7 ở trên kệ, rồi ép đĩa 02 lên trục J1.",
+      "notes": [
+        "J1 nối vào kênh C0 trên CD74HC4067",
+        "Để tai đứng của chi tiết 02 hướng lên như hình trước khi ép chặt",
+        "Dây J1 thoát ra theo rãnh hở ở mặt bên đế 01"
+      ],
+      "image": "mini_images/tach_roi_j1.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1"],
+      "offsets": {},
+      "enter": {
+        "P1": [[0.0, -0.025, 0.0]],
+        "S1": [[0.0, -0.025, 0.0]],
+        "L1": [[0.0, 0.04, 0.0]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P1", "S1", "L1"],
+      "ghost": [],
+      "labels": ["M_L0", "M_P1", "M_L1"],
+      "camera": { "target": [0.0, 0.025, 0.0], "dir": [0.65, 0.45, 0.6], "radius": 0.08 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 2 · Vai J2 và cánh tay trên 03",
+      "text": "Hàn 3 dây mềm cho J2. Lắp thân J2 vào tai đứng của 02 (gờ vào hốc, cụm chân quay khỏi khe 1,6 mm). Lắp long đen + đai ốc M7 bên phía trục, rồi ép đầu lỗ mù của tay trên 03 vào trục J2.",
+      "notes": [
+        "J2 nối vào kênh C1 trên CD74HC4067",
+        "Chừa một vòng dây mềm dư tại khớp vai J2 để xoay hết hành trình không bị căng",
+        "Đầu xa của 03 có tấm gắn J3"
+      ],
+      "image": "mini_images/tach_roi_j2.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2"],
+      "offsets": {},
+      "enter": {
+        "P2": [[0.0, 0.0, -0.025]],
+        "S2": [[0.0, 0.0, -0.025]],
+        "L2": [[0.0, 0.0, 0.035]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P2", "S2", "L2"],
+      "ghost": ["L0"],
+      "labels": ["M_P2", "M_L2"],
+      "camera": { "target": [0.0, 0.085, 0.015], "dir": [0.6, 0.4, 0.7], "radius": 0.095 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 3 · Khuỷu J3 và cẳng tay 04",
+      "text": "Lắp biến trở J3 vào tấm ở đầu xa của tay trên 03 (thân ở mặt có hốc gờ). Siết long đen + đai ốc M7 phía trục, rồi ép đầu lỗ mù của cẳng tay 04 lên trục J3.",
+      "notes": [
+        "J3 nối vào kênh C2 trên CD74HC4067",
+        "Chừa dây võng nhẹ tại khớp khuỷu J3 để gập duỗi mượt"
+      ],
+      "image": "mini_images/tach_roi_j3.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3"],
+      "offsets": {},
+      "enter": {
+        "P3": [[0.0, 0.0, -0.025]],
+        "S3": [[0.0, 0.0, -0.025]],
+        "L3": [[0.0, 0.0, 0.035]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P3", "S3", "L3"],
+      "ghost": ["L0", "L1"],
+      "labels": ["M_P3", "M_L3"],
+      "camera": { "target": [0.0, 0.135, 0.03], "dir": [0.6, 0.4, 0.7], "radius": 0.09 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 4 · Cổ tay J4 và khâu cổ tay 05",
+      "text": "Gắn thân J4 vào mặt có hốc trên tấm cuối của cẳng tay 04, đặt gờ và hướng chân theo quy tắc chung. Lắp long đen + đai ốc M7, sau đó ép lỗ mù của khâu cổ tay 05 lên trục J4.",
+      "notes": [
+        "J4 nối vào kênh C3 trên CD74HC4067",
+        "Giá tròn đứng ở đầu xa của 05 là vị trí gắn J5"
+      ],
+      "image": "mini_images/tach_roi_j4.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4"],
+      "offsets": {},
+      "enter": {
+        "P4": [[0.0, 0.0, -0.025]],
+        "S4": [[0.0, 0.0, -0.025]],
+        "L4": [[0.0, 0.0, 0.035]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P4", "S4", "L4"],
+      "ghost": ["L0", "L1", "L2"],
+      "labels": ["M_P4", "M_L4"],
+      "camera": { "target": [0.0, 0.175, 0.055], "dir": [0.6, 0.4, 0.7], "radius": 0.085 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 5 · Xoay cổ tay J5 và tay cầm 06",
+      "text": "Lắp J5 vào giá đứng của 05 sao cho trục J5 hướng dọc theo tay cầm 06. Căn gờ chống xoay và quay cụm 3 chân ra đối diện khe. Siết long đen + đai ốc M7 rồi ép đầu lỗ mù của 06 vào trục J5.",
+      "notes": [
+        "J5 nối vào kênh C4 trên CD74HC4067",
+        "Chừa vòng dây đủ rộng tại J5 để tay cầm xoay cổ tay không xoắn đứt dây"
+      ],
+      "image": "mini_images/tach_roi_j5.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4", "P5", "S5", "L5"],
+      "offsets": {},
+      "enter": {
+        "P5": [[0.0, -0.025, 0.0]],
+        "S5": [[0.0, -0.025, 0.0]],
+        "L5": [[0.0, 0.035, 0.0]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P5", "S5", "L5"],
+      "ghost": ["L0", "L1", "L2", "L3"],
+      "labels": ["M_P5", "M_L5"],
+      "camera": { "target": [0.0, 0.195, 0.08], "dir": [0.65, 0.4, 0.65], "radius": 0.085 }
+    },
+    {
+      "phase": 1,
+      "title": "Bước 6 · Lệnh kẹp J6 và cần gạt 07",
+      "text": "Gắn J6 vào tấm ở đầu tay cầm 06 (thân ở phía hốc gờ). Sau khi lắp long đen + đai ốc M7, căn góc điện của biến trở J6 rồi ép cần gạt 07 vào trục.",
+      "notes": [
+        "J6 nối vào kênh C5 trên CD74HC4067",
+        "Không xoay vượt điểm dừng cơ khí của biến trở WH148"
+      ],
+      "image": "mini_images/tach_roi_j6.png",
+      "fasteners": [
+        { "type": "Đai ốc M7×0.75", "count": 1 },
+        { "type": "Long đen M7", "count": 1 }
+      ],
+      "visible": ["L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4", "P5", "S5", "L5", "P6", "S6", "L6"],
+      "offsets": {},
+      "enter": {
+        "P6": [[0.0, -0.025, 0.0]],
+        "S6": [[0.0, -0.025, 0.0]],
+        "L6": [[0.0, 0.03, 0.0]]
+      },
+      "stagger": true,
+      "q": {},
+      "focus": ["P6", "S6", "L6"],
+      "ghost": ["L0", "L1", "L2", "L3", "L4"],
+      "labels": ["M_P6", "M_L6"],
+      "camera": { "target": [0.0, 0.21, 0.11], "dir": [0.65, 0.4, 0.65], "radius": 0.075 }
+    },
+    {
+      "phase": 2,
+      "title": "Bệ nâng 08 (110 mm) và đi dây dọc thân",
+      "text": "Bắt đế 01 lên bệ nâng 08 cao 110 mm khi cần xoay hết dải J2/J3 mà không chạm mặt bàn. Gom dây J6→J1 dọc mặt ngoài từng khâu bằng dây rút nhỏ hoặc băng mềm, chừa vòng võng tại mỗi khớp rồi dẫn qua rãnh đế 01 tới CD74HC4067.",
+      "notes": [
+        "Dùng vít đầu thấp + long đen cao tối đa 3 mm trên mặt đế 01; luồn dây J1 ra rãnh trước khi siết",
+        "Xoay chậm từng khớp sau khi buộc dây để chắc chắn dây không bị căng hay kẹp",
+        "Đánh dấu nhãn J1…J6 ở cả hai đầu dây trước khi hàn vào bus 5V/GND và C0..C5"
+      ],
+      "fasteners": [],
+      "visible": ["Riser", "L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4", "P5", "S5", "L5", "P6", "S6", "L6"],
+      "offsets": {},
+      "enter": { "Riser": [[0.0, -0.04, 0.0]] },
+      "stagger": false,
+      "q": {},
+      "focus": ["Riser", "L0"],
+      "ghost": [],
+      "labels": ["M_Riser", "M_L0"],
+      "camera": { "target": [0.0, 0.05, 0.04], "dir": [0.68, 0.32, 0.66], "radius": 0.22 }
+    },
+    {
+      "phase": 2,
+      "title": "Kiểm tra nguội & Test A0 trước khi nối tay thật",
+      "text": "Sau khi hàn xong theo Sơ đồ nối dây, rút mọi nguồn và đo kiểm bằng đồng hồ VOM trước khi cắm USB. Chỉ test đọc 6 kênh C0..C5 trên Serial Monitor khi CHƯA cấp nguồn 6 V cho servo.",
+      "notes": [
+        "Đo giữa đường 5V chung và GND chung (chưa cắm Uno/MUX): 6 biến trở 10 kΩ song song phải cho ~1,7 kΩ. Nếu gần 0 Ω là bị chập!",
+        "Đo chân giữa tới 1 chân ngoài của từng biến trở: điện trở đổi đều 0 → 10 kΩ khi xoay",
+        "Cắm USB đọc A0 qua CD74HC4067: khớp nào tăng ngược chiều thì ghi lại để đảo trong code, không cần hàn lại"
+      ],
+      "fasteners": [],
+      "visible": ["Riser", "L0", "P1", "S1", "L1", "P2", "S2", "L2", "P3", "S3", "L3", "P4", "S4", "L4", "P5", "S5", "L5", "P6", "S6", "L6"],
+      "offsets": {},
+      "enter": {},
+      "stagger": false,
+      "q": {},
+      "focus": ["P1", "P2", "P3", "P4", "P5", "P6"],
+      "ghost": [],
+      "labels": ["M_P1", "M_P2", "M_P3", "M_P4", "M_P5", "M_P6"],
+      "camera": { "target": [0.0, 0.08, 0.04], "dir": [0.65, 0.35, 0.67], "radius": 0.21 }
+    }
+  ]
+}

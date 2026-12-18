@@ -93,6 +93,53 @@
     #jump { display: block; }
     .label { font-size: 11px; padding: 2px 6px; }
   }
+  /* Mode switcher & step image */
+  #modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 14px;
+    border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 55%, var(--panel)); }
+  .mode-btn { min-height: 36px; padding: 6px 8px; font-size: 12.5px; font-weight: 700; border-radius: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--muted); transition: all .15s; }
+  .mode-btn:hover { color: var(--ink); background: color-mix(in srgb, var(--panel) 70%, transparent); }
+  .mode-btn.on { background: var(--panel); color: var(--accent); border-color: var(--line);
+    box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  #stepimgbox { margin-top: 12px; }
+  #stepimg { width: 100%; border-radius: 8px; border: 1px solid var(--line); background: #fff; display: block; }
+  /* Wiring view */
+  #app.wiring-mode #stage > *:not(#wiring-view) { display: none !important; }
+  #app.wiring-mode #card, #app.wiring-mode #nav, #app.wiring-mode #list { display: none !important; }
+  #wiring-side { display: none; flex: 1; overflow: auto; padding: 16px 20px; flex-direction: column; gap: 14px; }
+  #app.wiring-mode #wiring-side { display: flex; }
+  #wiring-view { display: none; position: absolute; inset: 0; overflow: auto; background: var(--bg);
+    padding: 18px 22px; flex-direction: column; gap: 14px; }
+  #app.wiring-mode #wiring-view { display: flex; }
+  .w-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .w-pill { min-height: 32px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+  .w-pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .w-sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .w-canvas { background: #ffffff; border: 1px solid var(--line); border-radius: 12px; padding: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.04); overflow: auto; }
+  @media (prefers-color-scheme: dark) {
+    .w-canvas { background: #141b24; }
+  }
+  .w-canvas svg { width: 100%; min-width: 920px; height: auto; display: block; }
+  .w-wire { transition: opacity .18s, filter .18s; cursor: pointer; }
+  .w-dim .w-wire:not(.w-hi) { opacity: 0.12; }
+  .w-dim .w-wire.w-hi { filter: drop-shadow(0 0 4px rgba(232,112,42,.55)); }
+  .chk-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+  .chk-list label { display: flex; align-items: flex-start; gap: 9px; font-size: 13.5px; line-height: 1.4;
+    cursor: pointer; background: var(--bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .chk-list input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+  .chk-list input:checked + span { text-decoration: line-through; color: var(--muted); }
+  .pin-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .pin-tbl th, .pin-tbl td { text-align: left; padding: 5px 7px; border-bottom: 1px solid var(--line); }
+  .pin-tbl th { color: var(--muted); font-weight: 700; font-size: 11.5px; text-transform: uppercase; }
+  .warn-box { background: var(--tip); border-left: 3px solid var(--tip-line); padding: 9px 12px;
+    border-radius: 6px; font-size: 13px; line-height: 1.45; }
+  @media (max-width: 899px) {
+    #app.wiring-mode { grid-template-rows: minmax(280px, 56%) minmax(0, 1fr); }
+    #app.wiring-mode #wiring-side { padding: 12px 14px; }
+  }
 </style>
 <script type="importmap">
   { "imports": {
@@ -114,16 +161,45 @@
     </div>
     <div id="help">Kéo chuột trái: xoay · chuột phải: di chuyển · cuộn: thu phóng · ← →: chuyển bước</div>
     <div id="loading" role="status"><div><div class="pct" id="pct">0%</div><div class="msg" id="loadmsg">Đang tải mô hình 3D…</div></div></div>
+    <div id="wiring-view" aria-label="Sơ đồ nối dây tương tác">
+      <div class="w-bar">
+        <strong style="font-size:13px">Lọc dây:</strong>
+        <button class="w-pill on" data-wfilter="all">Tất cả</button>
+        <button class="w-pill" data-wfilter="j1">J1 (C0)</button>
+        <button class="w-pill" data-wfilter="j2">J2 (C1)</button>
+        <button class="w-pill" data-wfilter="j3">J3 (C2)</button>
+        <button class="w-pill" data-wfilter="j4">J4 (C3)</button>
+        <button class="w-pill" data-wfilter="j5">J5 (C4)</button>
+        <button class="w-pill" data-wfilter="j6">J6 (C5)</button>
+        <span class="w-sep"></span>
+        <button class="w-pill" data-wfilter="pwr5v">5V Uno</button>
+        <button class="w-pill" data-wfilter="gnd">GND chung</button>
+        <button class="w-pill" data-wfilter="ctrl">S0–S3 / A0 / I2C</button>
+        <button class="w-pill" data-wfilter="servo6v">Nguồn 6V Servo</button>
+      </div>
+      <div class="w-canvas" id="w-canvas">
+        <svg id="w-svg" viewBox="0 0 1280 760" xmlns="http://www.w3.org/2000/svg" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif"></svg>
+      </div>
+    </div>
   </main>
   <aside id="panel">
     <header>
       <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#2f6db5"/><path d="M11 33h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M21 33V24l7-8" stroke="#e8702a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="16" r="2.6" fill="#fff"/><path d="M28 16l4-4M28 16l5 1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <div><h1>open_arm_5dof · Hướng dẫn lắp ráp 3D</h1><p>Cánh tay robot 5 bậc tự do + cụm kẹp song song xoay tròn</p></div>
+      <div><h1 id="hdr-title">open_arm_5dof · Hướng dẫn lắp ráp 3D</h1><p id="hdr-sub">Cánh tay robot 5 bậc tự do + cụm kẹp song song xoay tròn</p></div>
     </header>
+    <div id="modes" role="tablist" aria-label="Chế độ hướng dẫn">
+      <button class="mode-btn on" role="tab" data-mode="arm">Cánh tay 5DOF</button>
+      <button class="mode-btn" role="tab" data-mode="mini">Mini-Model</button>
+      <button class="mode-btn" role="tab" data-mode="wiring">Sơ đồ nối dây</button>
+    </div>
     <section id="card" aria-live="polite">
       <div class="meta"><span class="chip" id="phase">—</span><span id="count">0 / 0</span></div>
       <h2 id="title">Đang tải…</h2>
       <p id="desc"></p>
+      <div id="stepimgbox" class="hidden">
+        <div class="sub">Ảnh tách rời minh họa</div>
+        <img id="stepimg" alt="Ảnh tách rời khớp mini-model" loading="lazy">
+      </div>
       <div id="boltbox" class="hidden">
         <div class="sub">Vít cần dùng</div>
         <div id="bolts"></div>
@@ -140,6 +216,37 @@
       <select id="jump" aria-label="Nhảy tới bước"></select>
     </nav>
     <div id="list" role="list" aria-label="Danh sách bước"></div>
+    <div id="wiring-side">
+      <div class="warn-box">
+        <strong>Lưu ý an toàn trước khi cấp nguồn:</strong><br>
+        • Tay mini chỉ dùng <strong>5V của Uno</strong>, không nối chung với nguồn 6V servo.<br>
+        • Chỉ cắm USB test đọc <code>A0</code> khi <strong>CHƯA cấp 6V</strong> cho PCA9685.
+      </div>
+      <div>
+        <div class="sub" style="margin-top:0">Checklist hàn &amp; đo VOM</div>
+        <ul class="chk-list" id="w-checks">
+          <li><label><input type="checkbox" data-chk="c1"><span>Hàn 6× WH148: 1(Trái)=GND, 2(Giữa)=C0..C5, 3(Phải)=5V, bọc co nhiệt</span></label></li>
+          <li><label><input type="checkbox" data-chk="c2"><span>Nối chân <code>EN</code> trên CD74HC4067 xuống <code>GND</code></span></label></li>
+          <li><label><input type="checkbox" data-chk="c3"><span>Đo nguội <code>5V chung ↔ GND chung</code> (~1,7 kΩ, không chập 0 Ω)</span></label></li>
+          <li><label><input type="checkbox" data-chk="c4"><span>Đo chân giữa ↔ chân ngoài từng khớp (đổi đều 0 → 10 kΩ)</span></label></li>
+          <li><label><input type="checkbox" data-chk="c5"><span>Cắm USB (chưa cấp 6V) đọc A0 đủ 6 kênh C0..C5</span></label></li>
+        </ul>
+      </div>
+      <div>
+        <div class="sub" style="margin-top:0">Bảng kênh PCA9685 (Tay thật)</div>
+        <table class="pin-tbl">
+          <thead><tr><th>Khớp</th><th>Kênh</th><th>Servo</th><th>Đứng thẳng</th></tr></thead>
+          <tbody>
+            <tr><td>J1 đế</td><td><strong>0</strong></td><td>MG996R</td><td>1500 µs</td></tr>
+            <tr><td>J2 vai</td><td><strong>1</strong></td><td>MG996R</td><td>1560 µs</td></tr>
+            <tr><td>J3 khuỷu</td><td><strong>2</strong></td><td>MG996R</td><td>1550 µs</td></tr>
+            <tr><td>J4 cổ tay</td><td><strong>3</strong></td><td>MG996R</td><td>1520 µs</td></tr>
+            <tr><td>J5 xoay</td><td><strong>4</strong></td><td>MG90S</td><td>1180 µs</td></tr>
+            <tr><td>J6 kẹp</td><td><strong>5</strong></td><td>MG90S</td><td>600–2144 µs</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
     <footer>open_arm_5dof · mô hình và các bước sinh tự động từ CAD SolidWorks của cánh tay · Gói in 3D: <code>open_arm_5dof_one_shot_print.zip</code> (24 file STL / 27 chi tiết) &amp; <code>open_arm_v2_in_3d_lan_2.zip</code> (19 file STL Đợt 2) — 23 file STL cánh tay &amp; giá đỡ 4-module in 0% support; riêng hộp đế <code>a03s_phonebox_stand.stl</code> bắt buộc bật <strong>Support Everywhere</strong> (ngưỡng 45°, KHÔNG dùng Normal + Touching Buildplate vì 61.2% / 6,031.2 mm² overhang nằm trên thân nhựa phía dưới).</footer>
   </aside>
 </div>
@@ -203,68 +310,404 @@ function resize() {
 }
 addEventListener('resize', resize);
 
-// ---------------------------------------------------------------- data
+// Realistic physical-component SVG wiring diagram builder
+function buildWiringSvg() {
+  const svg = $('w-svg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent = svg) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    parent.appendChild(n);
+    return n;
+  };
+  const txt = (x, y, s, attrs = {}, parent = svg) => {
+    const t = el('text', { x, y, ...attrs }, parent);
+    t.textContent = s;
+    return t;
+  };
+  const wire = (d, color, tags, w = 3, parent = svg) => {
+    const g = el('g', { class: 'w-wire', 'data-tags': tags }, parent);
+    el('path', { d, fill: 'none', stroke: 'rgba(15,23,42,0.18)', 'stroke-width': w + 2.2, 'stroke-linecap': 'round' }, g);
+    el('path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round' }, g);
+    return g;
+  };
+  const bez = (x1, y1, x2, y2, cx = null) => {
+    const mx = cx ?? (x1 + x2) / 2;
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  };
+
+  // Defs for realistic metallic & PCB shading
+  const defs = el('defs');
+  defs.innerHTML = `
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>
+    <linearGradient id="pcb-mux" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0a3d7a"/><stop offset="100%" stop-color="#072b59"/></linearGradient>
+    <linearGradient id="pcb-uno" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#007a9e"/><stop offset="100%" stop-color="#005673"/></linearGradient>
+    <linearGradient id="pcb-pca" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e40af"/><stop offset="100%" stop-color="#172554"/></linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-opacity="0.18"/></filter>
+  `;
+
+  // Banner
+  txt(640, 24, 'SƠ ĐỒ NỐI DÂY THỰC TẾ: 6× WH148 → CD74HC4067 → ARDUINO UNO → PCA9685 → 6 SERVO', {
+    'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: '#0f172a'
+  });
+  txt(640, 44, 'Đúng thứ tự chân mạch CD74HC4067 thực tế (C15..C0 bên trái, SIG..GND bên phải) · Bấm nút lọc ở trên để soi từng dây khi hàn', {
+    'text-anchor': 'middle', 'font-size': 11.5, fill: '#64748b'
+  });
+
+  // 1. 6x Real WH148 Potentiometers (Left)
+  const pots = [
+    { id: 'j1', name: 'J1 · Đế', ch: 'C0', y: 74, sigCol: '#f59e0b' },
+    { id: 'j2', name: 'J2 · Vai', ch: 'C1', y: 184, sigCol: '#ea580c' },
+    { id: 'j3', name: 'J3 · Khuỷu', ch: 'C2', y: 294, sigCol: '#eab308' },
+    { id: 'j4', name: 'J4 · Cổ tay', ch: 'C3', y: 404, sigCol: '#d97706' },
+    { id: 'j5', name: 'J5 · Xoay', ch: 'C4', y: 514, sigCol: '#f97316' },
+    { id: 'j6', name: 'J6 · Kẹp', ch: 'C5', y: 624, sigCol: '#fbbf24' }
+  ];
+
+  // Bus rails for 5V (x=214) & GND (x=194)
+  const gndBus = el('g', { class: 'w-wire', 'data-tags': 'gnd j1 j2 j3 j4 j5 j6' });
+  el('path', { d: 'M194,148 L194,724 L518,724 L518,382', fill: 'none', stroke: '#1e293b', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, gndBus);
+  txt(194, 742, 'GND chung', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#1e293b' });
+
+  const vccBus = el('g', { class: 'w-wire', 'data-tags': 'pwr5v j1 j2 j3 j4 j5 j6' });
+  el('path', { d: 'M214,148 L214,62 L494,62 L494,358', fill: 'none', stroke: '#dc2626', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, vccBus);
+  el('path', { d: 'M214,148 L214,698', fill: 'none', stroke: '#dc2626', 'stroke-width': 3.2, 'stroke-linecap': 'round' }, vccBus);
+  txt(354, 56, '5V chung (từ Uno)', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#dc2626' });
+
+  pots.forEach((p, idx) => {
+    const g = el('g', { filter: 'url(#sh)' });
+    // Card background
+    el('rect', { x: 18, y: p.y, width: 152, height: 92, rx: 10, fill: '#f8fafc', stroke: '#cbd5e1', 'stroke-width': 1.4 }, g);
+    // Physical WH148 body (top view / front view with 3 lugs down)
+    el('circle', { cx: 52, cy: p.y + 38, r: 22, fill: 'url(#metal)', stroke: '#475569', 'stroke-width': 1.4 }, g);
+    el('circle', { cx: 52, cy: p.y + 38, r: 10, fill: '#cbd5e1', stroke: '#64748b', 'stroke-width': 1.2 }, g); // M7 nut/collar
+    el('circle', { cx: 52, cy: p.y + 38, r: 6, fill: '#94a3b8', stroke: '#334155', 'stroke-width': 1 }, g); // Ø6 shaft
+    el('line', { x1: 48, y1: p.y + 38, x2: 56, y2: p.y + 38, stroke: '#334155', 'stroke-width': 1.5 }, g);
+    // Green phenolic base & 3 silver solder lugs
+    el('rect', { x: 32, y: p.y + 56, width: 40, height: 8, rx: 2, fill: '#854d0e' }, g);
+    const lugX = [38, 52, 66];
+    const lugCol = ['#1e293b', p.sigCol, '#dc2626'];
+    const lugLbl = ['1', '2', '3'];
+    lugX.forEach((lx, k) => {
+      el('rect', { x: lx - 3, y: p.y + 64, width: 6, height: 14, rx: 1.5, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 0.9 }, g);
+      el('circle', { cx: lx, cy: p.y + 73, r: 2, fill: lugCol[k] }, g);
+      txt(lx, p.y + 87, lugLbl[k], { 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 800, fill: lugCol[k] }, g);
+    });
+    // Labels
+    txt(84, p.y + 24, p.name, { 'font-size': 13.5, 'font-weight': 800, fill: '#0f172a' }, g);
+    txt(84, p.y + 40, 'WH148 B10K', { 'font-size': 10.5, fill: '#64748b' }, g);
+    txt(84, p.y + 56, `1:GND  3:5V`, { 'font-size': 10, 'font-weight': 700, fill: '#475569' }, g);
+    txt(84, p.y + 72, `2(Giữa) → ${p.ch}`, { 'font-size': 11, 'font-weight': 800, fill: '#b45309' }, g);
+
+    // Wires from the 3 lugs
+    const wy = p.y + 74;
+    // Lug 1 -> GND bus
+    const wg = wire(`M38,${wy} L38,${p.y + 96} L194,${p.y + 96}`, '#1e293b', `gnd ${p.id}`, 2.4);
+    el('circle', { cx: 194, cy: p.y + 96, r: 4, fill: '#1e293b' }, wg);
+    // Lug 3 -> 5V bus
+    const wv = wire(`M66,${wy} L66,${p.y + 102} L214,${p.y + 102}`, '#dc2626', `pwr5v ${p.id}`, 2.4);
+    el('circle', { cx: 214, cy: p.y + 102, r: 4, fill: '#dc2626' }, wv);
+
+    // Lug 2 (Wiper) -> CD74HC4067 C0..C5 (bottom-left pins of MUX!)
+    // On real PCB: C15 is top, C0 is bottom! So idx=0 (J1) goes to C0 (bottom, y=566), idx=5 (J6) goes to C5 (y=446)
+    const muxPinY = 566 - idx * 24;
+    wire(bez(52, wy, 326, muxPinY, 265 + idx * 8), p.sigCol, `${p.id} ctrl`, 2.6);
+  });
+
+  // 2. Real Blue CD74HC4067 Breakout PCB (matching user's photo!)
+  const mx = 314, my = 160, mw = 152, mh = 432;
+  const muxG = el('g', { filter: 'url(#sh)' });
+  el('rect', { x: mx, y: my, width: mw, height: mh, rx: 6, fill: 'url(#pcb-mux)', stroke: '#041e42', 'stroke-width': 2 }, muxG);
+  // Two gold mounting holes (top-right and bottom-right, exact photo layout!)
+  [[mx + mw - 18, my + 20], [mx + mw - 18, my + mh - 20]].forEach(([hx, hy]) => {
+    el('circle', { cx: hx, cy: hy, r: 10, fill: '#d4af37' }, muxG);
+    el('circle', { cx: hx, cy: hy, r: 6.5, fill: '#f8fafc' }, muxG);
+  });
+  // Center 24-pin SSOP IC chip
+  el('rect', { x: mx + 46, y: my + 165, width: 60, height: 42, rx: 3, fill: '#111827', stroke: '#374151', 'stroke-width': 1.2 }, muxG);
+  for (let i = 0; i < 12; i++) {
+    el('rect', { x: mx + 50 + i * 4.5, y: my + 158, width: 2.5, height: 7, fill: '#cbd5e1' }, muxG);
+    el('rect', { x: mx + 50 + i * 4.5, y: my + 207, width: 2.5, height: 7, fill: '#cbd5e1' }, muxG);
+  }
+  txt(mx + 76, my + 190, '74HC4067', { 'text-anchor': 'middle', 'font-size': 8.5, 'font-weight': 700, fill: '#9ca3af' }, muxG);
+  txt(mx + 76, my + 392, '16-Channel', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#e2e8f0' }, muxG);
+  txt(mx + 76, my + 406, 'Analog', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#e2e8f0' }, muxG);
+  txt(mx + 76, my + 420, 'Multiplexer', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: '#e2e8f0' }, muxG);
+
+  // Left 16 pins: C15 (top) down to C0 (bottom, y=566)
+  for (let i = 0; i < 16; i++) {
+    const ch = 15 - i;
+    const py = my + 46 + i * 24;
+    const active = ch <= 5;
+    el('circle', { cx: mx + 12, cy: py, r: 5.5, fill: '#cbd5e1', stroke: active ? '#f59e0b' : '#475569', 'stroke-width': active ? 2 : 1 }, muxG);
+    el('circle', { cx: mx + 12, cy: py, r: 2.4, fill: '#0f172a' }, muxG);
+    txt(mx + 22, py + 3.5, `C${ch}`, { 'font-size': 10.5, 'font-weight': active ? 800 : 600, fill: active ? '#fde047' : '#94a3b8' }, muxG);
+  }
+
+  // Right 8 pins (top to bottom): SIG, S3, S2, S1, S0, EN, VCC, GND (matching photo!)
+  const rPins = [
+    { name: 'SIG', y: 214, col: '#f59e0b', unoY: 506, unoLbl: 'A0', tags: 'ctrl j1 j2 j3 j4 j5 j6' },
+    { name: 'S3',  y: 238, col: '#8b5cf6', unoY: 204, unoLbl: 'D5', tags: 'ctrl' },
+    { name: 'S2',  y: 262, col: '#3b82f6', unoY: 228, unoLbl: 'D4', tags: 'ctrl' },
+    { name: 'S1',  y: 286, col: '#0ea5e9', unoY: 252, unoLbl: 'D3', tags: 'ctrl' },
+    { name: 'S0',  y: 310, col: '#06b6d4', unoY: 276, unoLbl: 'D2', tags: 'ctrl' },
+    { name: 'EN',  y: 334, col: '#1e293b', unoY: null, tags: 'gnd' },
+    { name: 'VCC', y: 358, col: '#dc2626', unoY: 414, unoLbl: '5V', tags: 'pwr5v' },
+    { name: 'GND', y: 382, col: '#1e293b', unoY: 438, unoLbl: 'GND', tags: 'gnd', sq: true }
+  ];
+  rPins.forEach((rp) => {
+    const px = mx + mw - 12;
+    if (rp.sq) {
+      el('rect', { x: px - 5.5, y: rp.y - 5.5, width: 11, height: 11, rx: 1.5, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 1.2 }, muxG);
+    } else {
+      el('circle', { cx: px, cy: rp.y, r: 5.5, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 1.2 }, muxG);
+    }
+    el('circle', { cx: px, cy: rp.y, r: 2.4, fill: '#0f172a' }, muxG);
+    txt(px - 10, rp.y + 3.5, rp.name, { 'text-anchor': 'end', 'font-size': 11, 'font-weight': 800, fill: '#f8fafc' }, muxG);
+  });
+
+  // EN -> GND jumper bridge right on the PCB edge
+  const enG = wire('M454,334 L476,334 L476,382 L454,382', '#1e293b', 'gnd', 2.8);
+  el('rect', { x: 484, y: 345, width: 88, height: 22, rx: 5, fill: '#fef3c7', stroke: '#f59e0b' }, enG);
+  txt(528, 360, 'EN nối GND', { 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 800, fill: '#92400e' }, enG);
+
+  // 3. Real Arduino Uno R3 (Center-Right)
+  const ux = 590, uy = 110, uw = 230, uh = 450;
+  const unoG = el('g', { filter: 'url(#sh)' });
+  el('rect', { x: ux, y: uy, width: uw, height: uh, rx: 10, fill: 'url(#pcb-uno)', stroke: '#004258', 'stroke-width': 2 }, unoG);
+  // USB-B Port (top-left) & DC Jack (bottom-left)
+  el('rect', { x: ux - 14, y: uy + 36, width: 42, height: 48, rx: 3, fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 1.5 }, unoG);
+  el('rect', { x: ux - 10, y: uy + 360, width: 38, height: 34, rx: 3, fill: '#1e293b', stroke: '#0f172a', 'stroke-width': 1.5 }, unoG);
+  // ATmega328P DIP IC
+  el('rect', { x: ux + 78, y: uy + 150, width: 72, height: 180, rx: 4, fill: '#111827', stroke: '#374151', 'stroke-width': 1.4 }, unoG);
+  txt(ux + 114, uy + 245, 'ATMEGA328P', { 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: '#9ca3af', transform: `rotate(-90 ${ux + 114} ${uy + 245})` }, unoG);
+  txt(ux + 115, uy + 34, 'ARDUINO UNO R3', { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: '#ffffff' }, unoG);
+
+  // Uno Left Header Pins (D5..D2, 5V, GND, A0)
+  const unoLeftPins = [
+    { lbl: 'D5', y: 204, col: '#8b5cf6' },
+    { lbl: 'D4', y: 228, col: '#3b82f6' },
+    { lbl: 'D3', y: 252, col: '#0ea5e9' },
+    { lbl: 'D2', y: 276, col: '#06b6d4' },
+    { lbl: '5V', y: 414, col: '#dc2626' },
+    { lbl: 'GND', y: 438, col: '#1e293b' },
+    { lbl: 'A0', y: 506, col: '#f59e0b' }
+  ];
+  unoLeftPins.forEach((up) => {
+    el('rect', { x: ux + 6, y: up.y - 7, width: 14, height: 14, rx: 2, fill: '#0f172a', stroke: '#475569' }, unoG);
+    el('circle', { cx: ux + 13, cy: up.y, r: 2.5, fill: up.col }, unoG);
+    txt(ux + 26, up.y + 4, up.lbl, { 'font-size': 11, 'font-weight': 800, fill: '#f8fafc' }, unoG);
+  });
+
+  // Uno Right Header Pins (GND, A4 SDA, A5 SCL)
+  const unoRightPins = [
+    { lbl: 'GND', y: 210, col: '#1e293b' },
+    { lbl: 'A4 (SDA)', y: 252, col: '#2563eb' },
+    { lbl: 'A5 (SCL)', y: 282, col: '#0ea5e9' }
+  ];
+  unoRightPins.forEach((up) => {
+    el('rect', { x: ux + uw - 20, y: up.y - 7, width: 14, height: 14, rx: 2, fill: '#0f172a', stroke: '#475569' }, unoG);
+    el('circle', { cx: ux + uw - 13, cy: up.y, r: 2.5, fill: up.col }, unoG);
+    txt(ux + uw - 26, up.y + 4, up.lbl, { 'text-anchor': 'end', 'font-size': 11, 'font-weight': 800, fill: '#f8fafc' }, unoG);
+  });
+
+  // Wires CD74HC4067 -> Arduino Uno
+  rPins.forEach((rp) => {
+    if (!rp.unoY) return;
+    const w = wire(bez(454, rp.y, ux + 13, rp.unoY), rp.col, rp.tags, 2.6);
+    if (rp.name === 'VCC') el('circle', { cx: 494, cy: 358, r: 4, fill: '#dc2626' }, w);
+    if (rp.name === 'GND') el('circle', { cx: 518, cy: 382, r: 4, fill: '#1e293b' }, w);
+  });
+
+  // 4. PCA9685 16-Ch PWM Shield + External 6V PSU + 6 Real Servos (Right)
+  const px = 890, py = 110, pw = 180, ph = 520;
+  const pcaG = el('g', { filter: 'url(#sh)' });
+  el('rect', { x: px, y: py, width: pw, height: ph, rx: 10, fill: 'url(#pcb-pca)', stroke: '#0f172a', 'stroke-width': 2 }, pcaG);
+  txt(px + 90, py + 76, 'PCA9685 (0x40)', { 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: '#ffffff' }, pcaG);
+  txt(px + 90, py + 92, '16-Ch Servo Shield', { 'text-anchor': 'middle', 'font-size': 10.5, fill: '#93c5fd' }, pcaG);
+
+  // Blue Screw Terminal Block (Domino V+/GND) at top edge of PCA9685
+  const p6v = el('g', { class: 'w-wire', 'data-tags': 'servo6v' });
+  el('rect', { x: px + 26, y: py + 12, width: 128, height: 34, rx: 4, fill: '#0284c7', stroke: '#e0f2fe', 'stroke-width': 1.2 }, p6v);
+  txt(px + 90, py + 33, 'Domino: V+  |  GND', { 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#ffffff' }, p6v);
+  // External 6V PSU Box above PCA9685
+  el('rect', { x: px + 14, y: 56, width: 152, height: 36, rx: 8, fill: '#ecfdf5', stroke: '#059669', 'stroke-width': 1.8 }, p6v);
+  txt(px + 90, 78, 'Nguồn ngoài 6V ≥ 5A', { 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 800, fill: '#065f46' }, p6v);
+  el('line', { x1: px + 56, y1: 92, x2: px + 56, y2: py + 12, stroke: '#dc2626', 'stroke-width': 3 }, p6v);
+  el('line', { x1: px + 124, y1: 92, x2: px + 124, y2: py + 12, stroke: '#1e293b', 'stroke-width': 3 }, p6v);
+
+  // I2C & GND wires Uno -> PCA9685
+  const pcaLeft = [
+    { lbl: 'GND', y: 210, col: '#1e293b', tags: 'gnd servo6v' },
+    { lbl: 'SDA', y: 252, col: '#2563eb', tags: 'ctrl' },
+    { lbl: 'SCL', y: 282, col: '#0ea5e9', tags: 'ctrl' }
+  ];
+  pcaLeft.forEach((pl) => {
+    el('rect', { x: px + 6, y: pl.y - 7, width: 14, height: 14, rx: 2, fill: '#0f172a', stroke: '#475569' }, pcaG);
+    txt(px + 26, pl.y + 4, pl.lbl, { 'font-size': 11, 'font-weight': 800, fill: '#f8fafc' }, pcaG);
+    wire(`M${ux + uw - 13},${pl.y} L${px + 13},${pl.y}`, pl.col, pl.tags, 2.6);
+  });
+
+  // 6x 3-pin Servo Headers (CH0..CH5) & Realistic Servos
+  const servos = [
+    { id: 'j1', ch: 'CH0', name: 'J1 Đế', model: 'MG996R', y: 316, mg90: false },
+    { id: 'j2', ch: 'CH1', name: 'J2 Vai', model: 'MG996R', y: 368, mg90: false },
+    { id: 'j3', ch: 'CH2', name: 'J3 Khuỷu', model: 'MG996R', y: 420, mg90: false },
+    { id: 'j4', ch: 'CH3', name: 'J4 Cổ tay', model: 'MG996R', y: 472, mg90: false },
+    { id: 'j5', ch: 'CH4', name: 'J5 Xoay', model: 'MG90S', y: 524, mg90: true },
+    { id: 'j6', ch: 'CH5', name: 'J6 Kẹp', model: 'MG90S', y: 576, mg90: true }
+  ];
+  servos.forEach((sv) => {
+    // 3-pin header on PCA9685 (Yellow=S, Red=V+, Brown=GND)
+    el('rect', { x: px + pw - 52, y: sv.y - 10, width: 44, height: 22, rx: 3, fill: '#0f172a', stroke: '#475569' }, pcaG);
+    txt(px + pw - 58, sv.y + 5, sv.ch, { 'text-anchor': 'end', 'font-size': 11.5, 'font-weight': 800, fill: '#fde047' }, pcaG);
+    ['#f59e0b', '#dc2626', '#78350f'].forEach((c, k) => {
+      el('circle', { cx: px + pw - 42 + k * 12, cy: sv.y + 1, r: 3.2, fill: c }, pcaG);
+    });
+    // 3-wire servo ribbon -> physical servo body
+    const sg = el('g', { class: 'w-wire', 'data-tags': `${sv.id} servo6v` });
+    [-4, 0, 4].forEach((dy, k) => {
+      const c = ['#f59e0b', '#dc2626', '#78350f'][k];
+      el('line', { x1: px + pw - 8, y1: sv.y + dy, x2: 1126, y2: sv.y + dy, stroke: c, 'stroke-width': 2.2 }, sg);
+    });
+    // Physical Servo Box (Black MG996R vs Blue MG90S)
+    el('rect', { x: 1126, y: sv.y - 18, width: 136, height: 38, rx: 6, fill: sv.mg90 ? '#1d4ed8' : '#1e293b', stroke: '#0f172a', 'stroke-width': 1.4 }, sg);
+    el('circle', { cx: 1144, cy: sv.y + 1, r: 9, fill: '#cbd5e1', stroke: '#475569' }, sg); // servo gear horn
+    txt(1160, sv.y - 1, sv.name, { 'font-size': 11.5, 'font-weight': 800, fill: '#ffffff' }, sg);
+    txt(1160, sv.y + 13, sv.model, { 'font-size': 9.5, fill: '#cbd5e1' }, sg);
+  });
+}
+buildWiringSvg();
 let manual = null, steps = [], links = {}, index = -1;
-const nodes = new Map();           // id -> { obj, link, mats: [material], edges: LineBasicMaterial|null, off: Vector3 }
+let activeRoot = null, currentMode = 'arm';
+const nodes = new Map();           // id -> { obj, link, mats: [material], edges: LineBasicMaterial|null, off: Vector3, baseMat: Matrix4 }
 const labelObjs = new Map();       // label id -> { anchor, line }
 let q = {};                        // current joint values (deg)
 let anim = null, camAnim = null, pulseT0 = 0;
 let focusSet = new Set();
 const EDGE_KINDS = new Set(['printed', 'servo', 'horn']);
 
-const manualP = fetch('viewer.json', { cache: 'no-cache' }).then((r) => {
-  if (!r.ok) throw new Error(`viewer.json: HTTP ${r.status}`);
-  return r.json();
-});
-const gltfP = manualP.then((m) => new Promise((resolve, reject) => new GLTFLoader().load(
-  m.model, resolve, (e) => e.total && setLoad(e.loaded / e.total * 0.95), reject)));
+function clearScene() {
+  if (activeRoot) { scene.remove(activeRoot); activeRoot = null; }
+  for (const { anchor, line } of labelObjs.values()) {
+    anchor.element?.remove();
+    line.geometry?.dispose();
+  }
+  nodes.clear();
+  labelObjs.clear();
+  $('list').replaceChildren();
+  $('jump').replaceChildren();
+  anim = null; camAnim = null; focusSet.clear();
+}
 
-Promise.all([manualP, gltfP]).then(([m, gltf]) => {
-  setLoad(1, 'Đang chuẩn bị các bước…');
-  manual = m;
-  steps = m.steps;
-  links = m.links;
-  const root = gltf.scene;
-  scene.add(root);
-  for (const [id, info] of Object.entries(m.nodes)) {
-    const obj = root.getObjectByName(id);
-    if (!obj) { console.warn('node missing in the model:', id); continue; }
-    obj.matrixAutoUpdate = false;
-    const mats = [];
-    const edgeMat = EDGE_KINDS.has(info.kind) || id === 'shield'
-      ? new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.5 }) : null;
-    obj.traverse((o) => {
-      if (!o.isMesh) return;
-      o.material = o.material.clone();
-      mats.push(o.material);
-      if (edgeMat) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edgeMat));
-    });
-    nodes.set(id, { obj, link: info.link, mats, edges: edgeMat, off: new THREE.Vector3() });
+function loadMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  $('app').classList.toggle('wiring-mode', mode === 'wiring');
+  if (mode === 'wiring') {
+    $('hdr-title').textContent = 'open_arm_5dof · Sơ đồ nối dây';
+    $('hdr-sub').textContent = 'Tay mini (WH148 + CD74HC4067) & Tay thật (PCA9685)';
+    history.replaceState(null, '', '#wiring');
+    return;
   }
-  for (const [id, l] of Object.entries(m.labels)) {
-    const node = nodes.get(l.node);
-    if (!node) continue;
-    const div = document.createElement('div');
-    div.className = 'label';
-    div.textContent = l.text;
-    const anchor = new CSS2DObject(div);
-    anchor.position.fromArray(l.pos);
-    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
-      [new THREE.Vector3().fromArray(l.at), new THREE.Vector3().fromArray(l.pos)]),
-      new THREE.LineBasicMaterial({ color: dark ? 0xdddddd : 0x222222 }));
-    node.obj.add(anchor, line);
-    anchor.visible = line.visible = false;
-    labelObjs.set(id, { anchor, line });
-  }
-  buildLists();
-  resize();
-  const fromHash = parseInt(location.hash.slice(1), 10);
-  go(Number.isFinite(fromHash) ? fromHash - 1 : 0, true);
-  $('loading').classList.add('done');
-}).catch((err) => {
-  console.error(err);
-  setLoad(null, `Không tải được hướng dẫn: ${err.message}`);
+  const jsonUrl = mode === 'mini' ? 'mini_viewer.json' : 'viewer.json';
+  $('loading').classList.remove('done');
+  setLoad(0.05, mode === 'mini' ? 'Đang tải mô hình Mini-Model…' : 'Đang tải mô hình 3D…');
+  clearScene();
+  const manualP = fetch(jsonUrl, { cache: 'no-cache' }).then((r) => {
+    if (!r.ok) throw new Error(`${jsonUrl}: HTTP ${r.status}`);
+    return r.json();
+  });
+  const gltfP = manualP.then((m) => new Promise((resolve, reject) => new GLTFLoader().load(
+    m.model, resolve, (e) => e.total && setLoad(e.loaded / e.total * 0.95), reject)));
+
+  Promise.all([manualP, gltfP]).then(([m, gltf]) => {
+    if (currentMode !== mode) return;
+    setLoad(1, 'Đang chuẩn bị các bước…');
+    manual = m;
+    steps = m.steps;
+    links = m.links;
+    $('hdr-title').textContent = m.title || 'open_arm_5dof · Hướng dẫn lắp ráp 3D';
+    $('hdr-sub').textContent = m.subtitle || '';
+    activeRoot = gltf.scene;
+    scene.add(activeRoot);
+    for (const [id, info] of Object.entries(m.nodes)) {
+      const obj = activeRoot.getObjectByName(id);
+      if (!obj) { console.warn('node missing in the model:', id); continue; }
+      obj.updateMatrix();
+      const baseMat = obj.matrix.clone();
+      obj.matrixAutoUpdate = false;
+      const mats = [];
+      const edgeMat = EDGE_KINDS.has(info.kind) || id === 'shield'
+        ? new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.5 }) : null;
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone();
+        mats.push(o.material);
+        if (edgeMat) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edgeMat));
+      });
+      nodes.set(id, { obj, link: info.link, mats, edges: edgeMat, off: new THREE.Vector3(), baseMat });
+    }
+    for (const [id, l] of Object.entries(m.labels)) {
+      const node = nodes.get(l.node);
+      if (!node) continue;
+      const div = document.createElement('div');
+      div.className = 'label';
+      div.textContent = l.text;
+      const anchor = new CSS2DObject(div);
+      anchor.position.fromArray(l.pos);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(
+        [new THREE.Vector3().fromArray(l.at), new THREE.Vector3().fromArray(l.pos)]),
+        new THREE.LineBasicMaterial({ color: dark ? 0xdddddd : 0x222222 }));
+      node.obj.add(anchor, line);
+      anchor.visible = line.visible = false;
+      labelObjs.set(id, { anchor, line });
+    }
+    buildLists();
+    resize();
+    const rawHash = location.hash.slice(1);
+    const fromHash = rawHash.startsWith('mini-') ? parseInt(rawHash.slice(5), 10) : parseInt(rawHash, 10);
+    go(Number.isFinite(fromHash) ? fromHash - 1 : 0, true);
+    $('loading').classList.add('done');
+  }).catch((err) => {
+    console.error(err);
+    setLoad(null, `Không tải được hướng dẫn: ${err.message}`);
+  });
+}
+
+document.querySelectorAll('.mode-btn').forEach((b) => {
+  b.addEventListener('click', () => loadMode(b.dataset.mode));
 });
+
+// Wiring filter & checklist persistence
+document.querySelectorAll('[data-wfilter]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const f = btn.dataset.wfilter;
+    document.querySelectorAll('[data-wfilter]').forEach((b) => b.classList.toggle('on', b === btn));
+    const canvas = $('w-canvas');
+    if (f === 'all') {
+      canvas.classList.remove('w-dim');
+      canvas.querySelectorAll('.w-wire').forEach((w) => w.classList.remove('w-hi'));
+    } else {
+      canvas.classList.add('w-dim');
+      canvas.querySelectorAll('.w-wire').forEach((w) => {
+        const tags = (w.dataset.tags || '').split(/\s+/);
+        w.classList.toggle('w-hi', tags.includes(f));
+      });
+    }
+  });
+});
+
+document.querySelectorAll('#w-checks input[type="checkbox"]').forEach((cb) => {
+  const key = `oa_chk_${cb.dataset.chk}`;
+  cb.checked = localStorage.getItem(key) === '1';
+  cb.addEventListener('change', () => localStorage.setItem(key, cb.checked ? '1' : '0'));
+});
+
+const initHash = location.hash.slice(1);
+if (initHash === 'wiring') loadMode('wiring');
+else if (initHash.startsWith('mini')) loadMode('mini');
+else loadMode('arm');
 
 // ---------------------------------------------------------------- kinematics
 const deg = THREE.MathUtils.degToRad;
@@ -293,11 +736,11 @@ function linkMatrices(qv) {
   return W;
 }
 
-const tmpT = new THREE.Matrix4();
+const tmpT = new THREE.Matrix4(), tmpIdent = new THREE.Matrix4();
 function place() {
   const W = linkMatrices(q);
   for (const n of nodes.values()) {
-    n.obj.matrix.copy(tmpT.makeTranslation(n.off.x, n.off.y, n.off.z).multiply(W[n.link] || tmpT.identity()));
+    n.obj.matrix.copy(tmpT.makeTranslation(n.off.x, n.off.y, n.off.z).multiply(W[n.link] || tmpIdent).multiply(n.baseMat));
     n.obj.matrixWorldNeedsUpdate = true;
   }
 }
@@ -421,6 +864,8 @@ function updateUI(s, i) {
     if (manual.fastenerTypes[f.type]) info.appendChild(Object.assign(document.createElement('li'), { textContent: manual.fastenerTypes[f.type] }));
   }
   $('boltbox').classList.toggle('hidden', !s.fasteners.length);
+  $('stepimgbox').classList.toggle('hidden', !s.image);
+  if (s.image) $('stepimg').src = s.image;
   $('tips').replaceChildren(...s.notes.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
   $('tipbox').classList.toggle('hidden', !s.notes.length);
   $('prev').disabled = i === 0;
@@ -432,7 +877,7 @@ function updateUI(s, i) {
     if (k === i) r.scrollIntoView({ block: 'nearest' });
   });
   $('card').scrollTop = 0;
-  history.replaceState(null, '', `#${i + 1}`);
+  history.replaceState(null, '', currentMode === 'mini' ? `#mini-${i + 1}` : `#${i + 1}`);
 }
 
 $('prev').addEventListener('click', () => go(index - 1));
