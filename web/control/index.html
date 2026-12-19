@@ -1825,7 +1825,7 @@ const vision = (() => {
   const MAU = { egg: '#e8702a', prism: '#d81b60', cube: '#1e88e5', cyl: '#43a047', penta: '#8e24aa' };
   const PW = 640;                       // vùng nhận dạng xử lý ở 640 px chiều ngang
   let anhCuoi = null, nenAnh = null;                    // khung vừa phân tích · ảnh nền (chế độ trừ nền)
-  let cfg = { mauHinh: [], daGiac: 6, canh: 'toi', satMax: 45, nenNguong: 35, bong: 0.45, roi: null, pts: [], j5off: 0, j5dao: false, nguong: 0, trung: 14, relay: 'http://localhost:8123', tuBat: false };
+  let cfg = { hocXa: 3.5, mauHinh: [], daGiac: 6, canh: 'toi', satMax: 45, nenNguong: 35, bong: 0.45, roi: null, pts: [], j5off: 0, j5dao: false, nguong: 0, trung: 14, relay: 'http://localhost:8123', tuBat: false };
   try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(VKEY) || '{}') }; } catch {}
   const luu = () => { try { localStorage.setItem(VKEY, JSON.stringify(cfg)); } catch {} };
   const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true;
@@ -2101,7 +2101,13 @@ const vision = (() => {
       b.gat = gn ? 100 * gs / Math.max(1, gm) : 0;
       b.dt = dacTrung(b);
       const hoc = phanLoaiMau(b.dt);                     // đã dạy mẫu → so với mẫu gần nhất
-      if (hoc) { b.lop = hoc.lop; b.hoc = hoc.kc; }
+      if (hoc) {
+        // đã dạy mẫu: chỉ nhận thứ giống mẫu cả hình lẫn cỡ (bỏ đĩa đế, chân đế, khuôn, dây…)
+        const ca = (cfg.mauHinh || []).map((m) => m.a).filter(Boolean);
+        if (ca.length && (px.length < 0.45 * Math.min(...ca) || px.length > 2.2 * Math.max(...ca))) { dbg.push(`cỡ khác mẫu ${px.length}`); continue; }
+        if (hoc.kc > cfg.hocXa) { dbg.push(`không giống mẫu ${hoc.kc.toFixed(1)}`); continue; }
+        b.lop = hoc.lop; b.hoc = hoc.kc;
+      }
       else if (b.vom > cfg.trung || b.lech < 0.035) b.lop = b.vom > cfg.trung ? 'egg' : 'cyl';
       else b.lop = day < 0.6 || tron < 0.68 ? 'prism' : day >= 0.8 ? 'cube' : 'penta';
       if (b.lop !== 'egg' && b.lop !== 'cyl') {
@@ -2783,7 +2789,7 @@ const vision = (() => {
     const day = $('vsDayHinh').value;
     if (day) {                                          // dạy hình: gán vật bấm vào là hình đang chọn
       if (!best) { thongBao('Bấm đúng vào một vật có viền.'); return; }
-      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, f: best.dt.map((v) => +v.toFixed(3)) });
+      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, a: best.area, f: best.dt.map((v) => +v.toFixed(3)) });
       if (cfg.mauHinh.length > 120) cfg.mauHinh.shift();
       luu(); uiMau(); thongBao(`Đã dạy: vật này là ${LOP[day]}. Xoay / dời vật rồi bấm thêm 2–3 lần cho chắc.`); return;
     }
