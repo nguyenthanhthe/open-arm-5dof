@@ -299,6 +299,7 @@
         <button id="vsAuto" class="primary big" style="width:100%">▶ Gắp tự động vào khuôn</button>
         <div id="vsSanSang" class="demo-pose ss-row" title="✓ đã dạy chỗ thả và hướng lỗ · ½ có chỗ thả, chưa dạy hướng lỗ · ✗ chưa dạy"></div>
         <label class="dock-opt"><input type="checkbox" id="vsDay"> <span>Dạy lỗ khuôn: bấm vào vật → tay gắp lên rồi dừng → đưa vào lỗ → <b>Lưu Thả</b> (tab Dạy)</span></label>
+        <label class="dock-opt"><input type="checkbox" id="vs3D" checked> <span>Hiện vật camera thấy và lỗ khuôn đã dạy lên mô phỏng 3D</span></label>
         <div class="sub" style="margin-top:14px">Phân loại vào ô</div>
         <div id="vsZones" class="zones"></div>
         <div class="row2" style="margin-top:6px">
@@ -948,6 +949,7 @@ try { BAN = { ...BAN, ...JSON.parse(localStorage.getItem('oa_mat_ban') || '{}') 
 // Mô hình lệch: v_bàn = a + k·(u − 170) + c·y. k bù lệch theo tầm với (servo vai/khuỷu lệch, võng), c bù nghiêng trái/phải.
 const banV = (th, u) => { const t = th * Math.PI / 180, d = u - 170; return BAN.a + (BAN.k || 0) * d + (BAN.q || 0) * d * d / 100 + (BAN.c || 0) * u * Math.sin(t) + (BAN.b || 0) * u * Math.cos(t); };
 let capNhatBan3D = () => {};
+let capNhatVat3D = () => {};          // vật camera thấy + lỗ khuôn đã dạy → cảnh 3D (gán ở phần 3D)
 
 function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
   const a2 = rad(q[1]), a23 = rad(q[1] + q[2]), a = rad(q[1] + q[2] + q[3]);
@@ -2526,7 +2528,7 @@ const vision = (() => {
     cancelAnimationFrame(raf);
     if (relayStop) { relayStop(); relayStop = null; }
     if (stream) stream.getTracks().forEach((t) => t.stop());
-    stream = null; vid.srcObject = null; kq = { blobs: [] }; anhLuc = 0;
+    stream = null; vid.srcObject = null; kq = { blobs: [] }; anhLuc = 0; capNhatVat3D(null);
   }
   function matLuong() {                                 // luồng đứt ngoài ý muốn: giữ cfg.tuBat để tự nối lại
     if (!stream) return;
@@ -2549,6 +2551,27 @@ const vision = (() => {
     else if (now - lastProc > 120) { lastProc = now; kq = phanTichLoc(); if (kq.blobs.length) kqCu = { blobs: kq.blobs, t: now }; }
     theoTay(now); kiemTraRut(now); veHud();
     ve();
+    if (now - luc3D > 250) { luc3D = now; guiLen3D(); }
+  }
+  // ---- mô phỏng 3D: vật (đúng viền, đúng hướng, qua hiệu chỉnh) và lỗ khuôn đã dạy, hệ cánh tay (mm) ----
+  let luc3D = 0;
+  function guiLen3D() {
+    if (cfg.hien3D === false || !Hm) { capNhatVat3D(null); return; }
+    const vat = [];
+    for (const b of kq.blobs) {
+      const c = apH(Hm, b.n), c2 = buLech(c), dx = c2[0] - c[0], dy = c2[1] - c[1];
+      const q = poseGap(b), it = demo.state.items[IDX[b.lop]];
+      vat.push({ lop: b.lop, mau: MAU[b.lop], ten: LOP[b.lop], gap: !!q,
+        poly: b.polyN.map((pn) => { const r = apH(Hm, pn); return [r[0] + dx, r[1] + dy]; }),
+        lo: q && it.placePose ? IDX[b.lop] : null });
+    }
+    const lo = demo.state.items.map((it, i) => {
+      if (!it.placePose) return null;
+      const k = it.id, n = SO_CANH[k] || 0, p = fk(it.placePose), th = rad(p.th);
+      return { i, lop: k, mau: MAU[k], ten: LOP[k] || it.name, x: p.u * Math.cos(th), y: p.u * Math.sin(th), th: p.th, u: p.u,
+        n, goc: Number.isFinite(it.holeAng) ? it.holeAng : null };
+    });
+    capNhatVat3D({ vat, lo });
   }
   function ve() {
     const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9;
@@ -3149,6 +3172,8 @@ const vision = (() => {
   $('vsBong').addEventListener('input', (e) => { cfg.bong = +e.target.value; luu(); ui(); });
   $('vsChiGiay').checked = cfg.chiGiay !== false;
   $('vsChiGiay').addEventListener('change', (e) => { cfg.chiGiay = e.target.checked; luu(); });
+  $('vs3D').checked = cfg.hien3D !== false;
+  $('vs3D').addEventListener('change', (e) => { cfg.hien3D = e.target.checked; luu(); guiLen3D(); });
   $('vsJ5Dao').addEventListener('change', (e) => { cfg.j5dao = e.target.checked; luu(); tinhLai(); });
   uiCam(); thamDo(); setInterval(() => { thamDo(); sanSang(); }, 2000);
   thongBao(cfg.tuBat ? 'Đang nối camera A03s…' : 'Bấm Bật camera khi chấm trạng thái xanh.');
@@ -3280,6 +3305,61 @@ if (renderer) {
     // nghiêng: v tăng b mm mỗi mm theo x (x cánh tay = trục X 3D?) → bỏ qua độ nghiêng nhỏ khi vẽ
   };
   capNhatBan3D();
+
+  // ---- vật camera thấy + lỗ khuôn: hệ cánh tay (x tới, y trái, mm) → cảnh (X = −x, Z = y, m).
+  // Mặt phẳng tay lệch Z0 sang bên trục đế (khâu 05/06) nên cộng thêm Z0 quay theo góc đế, như mô hình tay.
+  const Z0 = -0.0169, CAO_VAT = 0.025;
+  const vat3D = new THREE.Group(); scene.add(vat3D);
+  const raVe = (x, y, th, h) => { const t = rad(th); return new THREE.Vector3(-x / 1000 + Z0 * Math.sin(t), h, y / 1000 + Z0 * Math.cos(t)); };
+  const nhan3D = (text, mau) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 40px system-ui, sans-serif';
+    const w = Math.ceil(g.measureText(text).width) + 24; c.width = w; c.height = 56;
+    g.font = 'bold 40px system-ui, sans-serif'; g.fillStyle = 'rgba(20,24,30,.8)'; g.fillRect(0, 0, w, 56);
+    g.fillStyle = mau; g.fillRect(0, 0, 8, 56); g.fillStyle = '#fff'; g.fillText(text, 16, 42);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    sp.scale.set(0.012 * w / 56, 0.012, 1); sp.renderOrder = 10; return sp;
+  };
+  const xoaVat3D = () => { for (const o of [...vat3D.children]) { vat3D.remove(o); o.traverse((m) => { m.geometry?.dispose(); if (m.material) { m.material.map?.dispose(); m.material.dispose(); } }); } };
+  capNhatVat3D = (d) => {
+    xoaVat3D();
+    if (!d) return;
+    const tam = {};
+    for (const h of d.lo) {                             // lỗ khuôn: viền đúng hình, đúng hướng đã dạy
+      if (!h) continue;
+      const day = banV(h.th, h.u) / 1000 + 0.002, R = 0.016, pts = [];
+      const nn = h.n && h.goc != null ? h.n : 48, phi0 = h.n && h.goc != null ? h.goc - 90 - 180 / h.n : 0;
+      for (let k = 0; k <= nn; k++) { const a = rad(phi0 + k * 360 / nn); pts.push(raVe(h.x + R * 1000 * Math.cos(a), h.y + R * 1000 * Math.sin(a), h.th, day)); }
+      const vien = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineDashedMaterial({ color: h.mau, dashSize: 0.004, gapSize: h.n && h.goc == null ? 0.003 : 0.0001 }));
+      vien.computeLineDistances(); vat3D.add(vien);
+      const dia = new THREE.Mesh(new THREE.CircleGeometry(R * 0.98, nn).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: h.mau, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+      dia.position.copy(raVe(h.x, h.y, h.th, day - 0.0005));
+      if (h.n && h.goc != null) dia.rotation.y = Math.PI + rad(phi0) - 0;   // đỉnh đầu tiên của đa giác theo phi0
+      vat3D.add(dia);
+      const nh = nhan3D(`Lỗ ${h.ten}${h.n && h.goc == null ? ' (chưa dạy hướng)' : ''}`, h.mau);
+      nh.position.copy(raVe(h.x, h.y, h.th, day + 0.008)); vat3D.add(nh);
+      tam[h.i] = raVe(h.x, h.y, h.th, day + 0.004);
+    }
+    for (const v of d.vat) {                            // vật: khối đúng viền camera thấy, cao 25 mm
+      const cx = v.poly.reduce((s, p) => s + p[0], 0) / v.poly.length, cy = v.poly.reduce((s, p) => s + p[1], 0) / v.poly.length;
+      const th = dg(Math.atan2(cy, cx)), u = Math.hypot(cx, cy), day = banV(th, u) / 1000;
+      const P = v.poly.map((p) => raVe(p[0], p[1], th, 0));
+      const sh = new THREE.Shape(P.map((p) => new THREE.Vector2(p.x, -p.z)));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: CAO_VAT, bevelEnabled: false }).rotateX(-Math.PI / 2);
+      const khoi = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: v.mau, roughness: 0.55, transparent: !v.gap, opacity: v.gap ? 1 : 0.45 }));
+      khoi.position.y = day; vat3D.add(khoi);
+      khoi.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.5 })));
+      const top = raVe(cx, cy, th, day + CAO_VAT + 0.012);
+      const nh = nhan3D(v.ten + (v.gap ? '' : ' · ngoài tầm'), v.mau); nh.position.copy(top); vat3D.add(nh);
+      if (v.lo != null && tam[v.lo]) {                  // đường vật → lỗ khuôn của nó
+        const a = raVe(cx, cy, th, day + CAO_VAT + 0.002), b = tam[v.lo], m = a.clone().lerp(b, 0.5); m.y += 0.08;
+        const cong = new THREE.QuadraticBezierCurve3(a, m, b).getPoints(32);
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cong), new THREE.LineDashedMaterial({ color: v.mau, dashSize: 0.008, gapSize: 0.005 }));
+        ln.computeLineDistances(); vat3D.add(ln);
+      }
+    }
+  };
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.005, 20);
   camera.position.set(0.75, 0.6, 1.0);
