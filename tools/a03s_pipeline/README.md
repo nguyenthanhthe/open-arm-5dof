@@ -119,7 +119,7 @@ tcp:8123` rồi mở `http://localhost:8123/` trên điện thoại.
    thì bấm **Cho phép**. Từ lần sau trang tự bật camera khi relay chạy.
 
 Relay tự nối lại khi điện thoại chưa cắm, bị rút cáp hay camera đang bị app khác
-giữ; trước mỗi lần mở nó tắt DroidCam / Iriun trên điện thoại qua adb (bỏ bằng
+giữ; trước mỗi lần mở nó tắt DroidCam / Iriun / app Camera Samsung trên điện thoại qua adb (bỏ bằng
 `--keep-apps`). Lý do lỗi hiện ở `http://localhost:8123/status` và trên trang web.
 
 **Cáp USB chập chờn** (Windows kêu "tinh tinh", relay báo `Device disconnected`): `start_a03s.bat`

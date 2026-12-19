@@ -54,7 +54,8 @@ _state = {"error": None, "restarts": 0, "w": 0, "h": 0, "fps": 0.0, "since": tim
 
 # app webcam trên điện thoại hay giữ camera sau → scrcpy báo CAMERA_IN_USE
 WEBCAM_APPS = ("com.dev47apps.obsdroidcam", "com.dev47apps.droidcam",
-               "com.jacksoftw.webcam", "com.jacksoftw.webcampro")
+               "com.jacksoftw.webcam", "com.jacksoftw.webcampro",
+               "com.sec.android.app.camera")   # app Camera Samsung mở sẵn cũng giữ camera
 
 PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
