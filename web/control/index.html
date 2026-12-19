@@ -1932,8 +1932,17 @@ const vision = (() => {
   // ---------------------------------------------------------------- nhận dạng
   // Đặc trưng hình để so mẫu đã dạy (mỗi đặc trưng chia cho độ lệch tự nhiên của nó)
   const dacTrung = (b) => [b.lech / 0.025, b.day / 0.05, b.tron / 0.05, b.vom / 8, b.gat / 2.5, b.tl / 0.12];
+  // Mẫu sẵn của bộ 5 vật trắng (đo trên camera A03s gắn chân đế, 19/12): dùng khi cảnh "vật trắng" chưa dạy mẫu nào
+  const MAU_TRANG = [
+    { lop: 'egg', a: 959, f: [1.62, 16.02, 19.67, 0.89, 1.10, 8.33] }, { lop: 'egg', a: 956, f: [1.48, 16.0, 19.8, 0.75, 1.04, 9.42] },
+    { lop: 'prism', a: 751, f: [8.6, 14.82, 15.25, 1.01, 3.92, 14.24] }, { lop: 'prism', a: 715, f: [9.0, 15.0, 14.8, -0.75, 3.64, 15.92] },
+    { lop: 'penta', a: 908, f: [5.69, 16.03, 18.27, 2.76, 2.32, 10.92] },
+    { lop: 'cube', a: 1038, f: [3.6, 18.4, 17.96, 2.88, 1.78, 8.91] },
+    { lop: 'cyl', a: 759, f: [2.51, 15.88, 19.55, 1.5, 0.65, 9.15] },
+  ];
+  const dsMau = () => (cfg.mauHinh || []).length ? cfg.mauHinh : (cfg.canh === 'sang' ? MAU_TRANG : []);
   function phanLoaiMau(f) {
-    const ds = cfg.mauHinh || []; if (!ds.length) return null;
+    const ds = dsMau(); if (!ds.length) return null;
     const kc = ds.map((m) => ({ lop: m.lop, d: Math.hypot(...m.f.map((v, i) => v - f[i])) })).sort((a, b) => a.d - b.d);
     const k = kc.slice(0, Math.min(3, kc.length)), phieu = {};
     for (const x of k) phieu[x.lop] = (phieu[x.lop] || 0) + 1 / (0.3 + x.d);
@@ -2103,7 +2112,7 @@ const vision = (() => {
       const hoc = phanLoaiMau(b.dt);                     // đã dạy mẫu → so với mẫu gần nhất
       if (hoc) {
         // đã dạy mẫu: chỉ nhận thứ giống mẫu cả hình lẫn cỡ (bỏ đĩa đế, chân đế, khuôn, dây…)
-        const ca = (cfg.mauHinh || []).map((m) => m.a).filter(Boolean);
+        const ca = dsMau().map((m) => m.a).filter(Boolean);
         if (ca.length && (px.length < 0.45 * Math.min(...ca) || px.length > 2.2 * Math.max(...ca))) { dbg.push(`cỡ khác mẫu ${px.length}`); continue; }
         if (hoc.kc > cfg.hocXa) { dbg.push(`không giống mẫu ${hoc.kc.toFixed(1)}`); continue; }
         b.lop = hoc.lop; b.hoc = hoc.kc;
@@ -2633,8 +2642,12 @@ const vision = (() => {
     for (let i = 0; i < 6; i++) { if (!(await teach.waitMs(130))) return []; ds.push(phanTichLoc().blobs); }
     const goc = ds[ds.length - 1];
     return goc.filter((b) => {
-      const cung = ds.map((bs) => bs.find((c) => c.lop === b.lop && Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)).filter(Boolean);
+      // cùng chỗ (không cần cùng hình), rồi lấy hình được nhận nhiều lần nhất: một khung đoán nhầm không làm mất vật
+      const cung = ds.map((bs) => bs.find((c) => Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)).filter(Boolean);
       if (cung.length < 4) return false;
+      const dem = {}; for (const c of cung) dem[c.lop] = (dem[c.lop] || 0) + 1;
+      const lop = Object.keys(dem).sort((x, y) => dem[y] - dem[x])[0];
+      if (lop !== b.lop) { const m = cung.filter((c) => c.lop === lop).pop(); Object.assign(b, { lop, poly: m.poly, polyN: m.polyN, ang: m.ang, n2: m.n2, dai: m.dai, tiLe: m.tiLe }); }
       b.n = [cung.reduce((s, c) => s + c.n[0], 0) / cung.length, cung.reduce((s, c) => s + c.n[1], 0) / cung.length];
       return true;
     });
@@ -3019,14 +3032,15 @@ const vision = (() => {
     const ds = cfg.mauHinh || [], dem = {};
     for (const m of ds) dem[m.lop] = (dem[m.lop] || 0) + 1;
     $('vsMauTxt').textContent = ds.length ? 'Mẫu đã dạy: ' + Object.keys(LOP).map((k) => `${LOP[k]} ${dem[k] || 0}`).join(' · ')
-      : 'Chưa dạy mẫu: đang đoán hình theo luật. Vật trắng / đèn lệch hay đoán sai → chọn "Dạy: …" rồi bấm vào vật.';
+      : cfg.canh === 'sang' ? 'Đang dùng mẫu sẵn của bộ 5 vật trắng. Vật khác / camera dời chỗ mà nhận sai → chọn "Dạy: …" rồi bấm vào vật.'
+      : 'Chưa dạy mẫu: đang đoán hình theo luật. Nhận sai hoặc nhận cả đồ khác → chọn "Dạy: …" rồi bấm vào từng vật.';
     $('vsDaGiac').value = String(+cfg.daGiac === 5 ? 5 : 6);
   }
   $('vsMauClr').addEventListener('click', () => { cfg.mauHinh = []; luu(); uiMau(); thongBao('Đã xoá mẫu hình.'); });
   $('vsDaGiac').addEventListener('change', (e) => { cfg.daGiac = +e.target.value; apDaGiac(); luu(); uiMau(); });
   $('vsDayHinh').addEventListener('change', (e) => { if (e.target.value) thongBao(`Bấm vào từng vật ${LOP[e.target.value]} trên hình (2–3 lần, mỗi lần xoay vật một chút). Xong chọn "Tắt".`); });
   apDaGiac(); uiMau();
-  $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiCanh(); });
+  $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiCanh(); uiMau(); });
   uiCanh();
   function uiRoi() { $('vsRoiClr').hidden = !cfg.roi; }
   $('vsRoiClr').addEventListener('click', () => { cfg.roi = null; luu(); uiRoi(); thongBao('Đã bỏ khung vàng: nhận dạng trên toàn hình.'); });
