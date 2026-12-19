@@ -300,8 +300,8 @@
         <div id="vsSanSang" class="demo-pose ss-row" title="✓ đã dạy chỗ thả và hướng lỗ · ½ có chỗ thả, chưa dạy hướng lỗ · ✗ chưa dạy"></div>
         <label class="dock-opt"><input type="checkbox" id="vsDay"> <span>Dạy lỗ khuôn: bấm vào vật → tay gắp lên rồi dừng → đưa vào lỗ → <b>Lưu Thả</b> (tab Dạy)</span></label>
         <label class="dock-opt"><input type="checkbox" id="vs3D" checked> <span>Hiện vật camera thấy và lỗ khuôn đã dạy lên mô phỏng 3D</span></label>
-        <label class="field">Đế 3D (chân + giá camera)
-          <select id="vsGia"><option value="auto">Tự xoay theo chỗ camera (từ hiệu chỉnh)</option><option value="0">Giữ như CAD</option></select></label>
+        <label class="field">Giá camera A03s trong 3D
+          <select id="vsGia"><option value="rieng">Giá camera đứng riêng: đặt đúng chỗ tính từ hiệu chỉnh</option><option value="auto">Giá kẹp vào chân đế: xoay đế theo chỗ camera</option><option value="0">Giữ như CAD</option></select></label>
         <label class="field">Xoay đế thêm (°, + = ngược kim đồng hồ nhìn từ trên)
           <input type="number" id="vsGiaLech" step="5" value="0" style="width:80px"></label>
         <div class="hint" id="vsGiaTxt"></div>
@@ -2334,15 +2334,18 @@ const vision = (() => {
     const r1 = a.map((v) => v * lam), r2 = b.map((v) => v * lam), tv = tt.map((v) => v * lam);
     const cx = -(r1[0] * tv[0] + r1[1] * tv[1] + r1[2] * tv[2]), cy = -(r2[0] * tv[0] + r2[1] * tv[1] + r2[2] * tv[2]);
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
-    return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy) };
+    const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]];
+    const cz = Math.abs(r3[0] * tv[0] + r3[1] * tv[1] + r3[2] * tv[2]);
+    return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() {
-    const v = cfg.gia === '0' ? '0' : 'auto'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
-    const c = v === 'auto' ? choCamera() : null;
-    const d = datGiaCam({ huong: c ? c.huong : null, them: +cfg.giaLech || 0 });
-    $('vsGiaTxt').textContent = v !== 'auto' ? `Đế như CAD, xoay thêm ${d}.` : !Hm ? 'Chưa hiệu chỉnh: đế để như CAD.'
-      : c == null ? 'Không tính được chỗ camera (camera nhìn gần thẳng xuống): chỉnh tay ô Xoay đế thêm.'
-      : `Camera ở hướng ${c.huong.toFixed(0)}°, cách trục đế ${c.xa.toFixed(0)} mm → xoay đế ${d} cho giá camera tới đó.`;
+    const v = ['rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'rieng'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
+    const c = v === '0' ? null : choCamera();
+    const d = datGiaCam({ cheDo: v, cam: c, them: +cfg.giaLech || 0 });
+    $('vsGiaTxt').textContent = v === '0' ? `Như CAD, đế xoay thêm ${d}.` : !Hm ? 'Chưa hiệu chỉnh: giá camera để như CAD.'
+      : c == null ? 'Không tính được chỗ camera (camera nhìn gần thẳng xuống): giá để như CAD.'
+      : `Camera tính từ hiệu chỉnh: hướng ${c.huong.toFixed(0)}°, cách trục đế ${c.xa.toFixed(0)} mm, cao ${c.cao.toFixed(0)} mm` +
+        (v === 'auto' ? ` → xoay đế ${d}.` : '. So với thước đo thật: lệch nhiều thì hiệu chỉnh lại.');
   }
   function tinhLai() {
     Hm = null; rms = null;
@@ -3347,17 +3350,25 @@ if (renderer) {
   // ---- vật camera thấy + lỗ khuôn: hệ cánh tay (x tới, y trái, mm) → cảnh (X = −x, Z = y, m).
   // Mặt phẳng tay lệch Z0 sang bên trục đế (khâu 05/06) nên cộng thêm Z0 quay theo góc đế, như mô hình tay.
   const Z0 = -0.0169, CAO_VAT = 0.025;
-  // Đế (chân, tháp, giá A03s…) xoay quanh trục J1 cho giá camera nằm đúng hướng điện thoại tính từ hiệu chỉnh:
-  // servo J1 lắp thật có thể lệch góc so với chân đế của CAD. Vật, lỗ khuôn, cánh tay giữ nguyên hệ cánh tay.
-  const giaQuay = new THREE.Matrix4(); let giaAz0 = null, giaCho = null;
-  datGiaCam = (c) => {
-    giaCho = c;
-    let d = rad(c.them || 0);
-    if (c.huong != null && giaAz0 != null) {            // hệ cánh tay (x tới, y trái) → cảnh: X = −x, Z = y → az = atan2(−Z, X)
-      const t = rad(c.huong); d += Math.atan2(-Math.sin(t), -Math.cos(t)) - giaAz0;
+  // Giá A03s trong 3D. 'rieng': giá đứng riêng, điện thoại đặt đúng tâm camera tách ra từ hiệu chỉnh, tay đòn
+  // hướng về chỗ camera nhìn. 'auto': giá kẹp chân đế, cả đế xoay quanh J1 cho giá tới hướng camera
+  // (servo J1 lắp thật có thể lệch so với chân CAD). Vật, lỗ khuôn, cánh tay luôn ở hệ cánh tay.
+  const deQuay = new THREE.Matrix4(), giaMat = new THREE.Matrix4(); let giaC0 = null, giaB0 = null, giaCho = null;
+  const raCanh = (x, y) => [-x / 1000, y / 1000];
+  datGiaCam = (o) => {
+    giaCho = o;
+    let d = rad(o.them || 0);
+    const c = o.cam;
+    if (o.cheDo === 'auto' && c && giaC0) {
+      const [X, Z] = raCanh(c.x, c.y); d += Math.atan2(-Z, X) - Math.atan2(-giaC0[1], giaC0[0]);
     }
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    giaQuay.makeRotationY(d);
+    deQuay.makeRotationY(d); giaMat.copy(deQuay);
+    if (o.cheDo === 'rieng' && c && giaC0 && giaB0) {
+      const [X, Z] = raCanh(c.x, c.y), [LX, LZ] = raCanh(c.nhin[0], c.nhin[1]);
+      const phi = Math.atan2(-(LZ - Z), LX - X) - Math.atan2(-(giaC0[1] - giaB0[1]), giaC0[0] - giaB0[0]);
+      giaMat.makeTranslation(X, 0, Z).multiply(new THREE.Matrix4().makeRotationY(phi)).multiply(new THREE.Matrix4().makeTranslation(-giaC0[0], 0, -giaC0[1]));
+    }
     return `${dg(d).toFixed(0)}°`;
   };
   const vat3D = new THREE.Group(); scene.add(vat3D);
@@ -3456,11 +3467,18 @@ if (renderer) {
         const edge = new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.45 });
         obj.traverse((o) => { if (o.isMesh) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edge)); });
       }
-      nodes.push({ obj, link: info.link, gia: info.link === 'base' });
+      nodes.push({ obj, link: info.link, de: info.link === 'base', gia: /^pa03s_stand/.test(id) });
     }
     // hướng 4 chân đế và chân đang mang giá A03s (theo hộp bao trong mô hình, đế đứng yên nên hệ = hệ cảnh)
-    const g0 = root.getObjectByName('pa03s_stand_cradle_boom') || root.getObjectByName('pa03s_stand_base');
-    if (g0) { g0.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(g0).getCenter(new THREE.Vector3()); giaAz0 = Math.atan2(-c.z, c.x); }
+    const tam = (n) => { const o = root.getObjectByName(n); if (!o) return null; o.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); return [c.x, c.z]; };
+    giaB0 = tam('pa03s_stand_base');
+    {                                                   // chỗ điện thoại = phần tay đòn xa chân giá nhất (25 % đỉnh xa nhất)
+      const o = root.getObjectByName('pa03s_stand_cradle_boom'), ds = [], v = new THREE.Vector3();
+      if (o && giaB0) o.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position;
+        for (let i = 0; i < P.count; i += 3) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); ds.push([Math.hypot(v.x - giaB0[0], v.z - giaB0[1]), v.x, v.z]); } });
+      if (ds.length) { ds.sort((a, b) => b[0] - a[0]); const k = ds.slice(0, Math.max(1, ds.length >> 2)); giaC0 = [k.reduce((t, d) => t + d[1], 0) / k.length, k.reduce((t, d) => t + d[2], 0) / k.length]; }
+      else giaC0 = tam('pa03s_stand_cradle_boom');
+    }
     if (giaCho) datGiaCam(giaCho);
     dispatchEvent(new Event('oa-mohinh'));             // mô hình đã có: phần camera ghi lại chân giá
     gripper = v2 ? useV2Parts(v2.scene, V2_LINK) : buildSlideGripper();
@@ -3589,7 +3607,7 @@ if (renderer) {
     }
     if (nodes.length) {
       const W = linkMatrices(qShown());
-      for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); if (n.gia) n.obj.matrix.premultiply(giaQuay); n.obj.matrixWorldNeedsUpdate = true; }
+      for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); if (n.gia) n.obj.matrix.premultiply(giaMat); else if (n.de) n.obj.matrix.premultiply(deQuay); n.obj.matrixWorldNeedsUpdate = true; }
       if (gripper) {
         gripper.root.matrix.copy(W.hand);
         gripper.root.matrixWorldNeedsUpdate = true;
