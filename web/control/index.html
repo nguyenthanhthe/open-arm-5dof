@@ -300,6 +300,9 @@
         <div id="vsSanSang" class="demo-pose ss-row" title="✓ đã dạy chỗ thả và hướng lỗ · ½ có chỗ thả, chưa dạy hướng lỗ · ✗ chưa dạy"></div>
         <label class="dock-opt"><input type="checkbox" id="vsDay"> <span>Dạy lỗ khuôn: bấm vào vật → tay gắp lên rồi dừng → đưa vào lỗ → <b>Lưu Thả</b> (tab Dạy)</span></label>
         <label class="dock-opt"><input type="checkbox" id="vs3D" checked> <span>Hiện vật camera thấy và lỗ khuôn đã dạy lên mô phỏng 3D</span></label>
+        <label class="field">Giá camera A03s kẹp ở chân đế
+          <select id="vsGia"><option value="auto">Tự đoán theo hiệu chỉnh</option><option value="1">Chân 1</option><option value="2">Chân 2</option><option value="3">Chân 3</option><option value="4">Chân 4</option></select></label>
+        <div class="hint" id="vsGiaTxt"></div>
         <div class="sub" style="margin-top:14px">Phân loại vào ô</div>
         <div id="vsZones" class="zones"></div>
         <div class="row2" style="margin-top:6px">
@@ -949,7 +952,8 @@ try { BAN = { ...BAN, ...JSON.parse(localStorage.getItem('oa_mat_ban') || '{}') 
 // Mô hình lệch: v_bàn = a + k·(u − 170) + c·y. k bù lệch theo tầm với (servo vai/khuỷu lệch, võng), c bù nghiêng trái/phải.
 const banV = (th, u) => { const t = th * Math.PI / 180, d = u - 170; return BAN.a + (BAN.k || 0) * d + (BAN.q || 0) * d * d / 100 + (BAN.c || 0) * u * Math.sin(t) + (BAN.b || 0) * u * Math.cos(t); };
 let capNhatBan3D = () => {};
-let capNhatVat3D = () => {};          // vật camera thấy + lỗ khuôn đã dạy → cảnh 3D (gán ở phần 3D)
+let capNhatVat3D = () => {};
+let datGiaCam = () => '';            // (chân 1…4 | hướng camera trong hệ cánh tay, độ) → đặt giá A03s lên chân đó; trả về chân đã chọn          // vật camera thấy + lỗ khuôn đã dạy → cảnh 3D (gán ở phần 3D)
 
 function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
   const a2 = rad(q[1]), a23 = rad(q[1] + q[2]), a = rad(q[1] + q[2] + q[3]);
@@ -2310,6 +2314,33 @@ const vision = (() => {
   }
 
   // ---------------------------------------------------------------- hiệu chỉnh
+  // Chỗ đặt camera (hệ cánh tay): tách phép chiếu bàn → ảnh G = K·[r1 r2 t] (tâm ảnh ở giữa khung,
+  // điểm ảnh vuông, tiêu cự f chưa biết: r1 ⟂ r2 cho f), rồi tâm camera C = −Rᵀt. Trả về hướng (độ) và khoảng cách (mm).
+  function choCamera() {
+    if (cfg.pts.length < 4) return null;
+    const G = homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img));
+    if (!G) return null;
+    const asp = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 16 / 9;
+    // về toạ độ ảnh lấy tâm khung, đơn vị = chiều cao khung
+    const M = [asp * G[0] - asp * 0.5 * G[6], asp * G[1] - asp * 0.5 * G[7], asp * G[2] - asp * 0.5 * G[8],
+      G[3] - 0.5 * G[6], G[4] - 0.5 * G[7], G[5] - 0.5 * G[8], G[6], G[7], G[8]];
+    const g1 = [M[0], M[3], M[6]], g2 = [M[1], M[4], M[7]], t = [M[2], M[5], M[8]];
+    const f2 = -(g1[0] * g2[0] + g1[1] * g2[1]) / (g1[2] * g2[2]);
+    if (!(f2 > 0.05 && f2 < 100)) return null;           // gần như nhìn thẳng xuống: không tách được
+    const f = Math.sqrt(f2), k = (v) => [v[0] / f, v[1] / f, v[2]];
+    const a = k(g1), b = k(g2), tt = k(t), lam = 2 / (Math.hypot(...a) + Math.hypot(...b));
+    const r1 = a.map((v) => v * lam), r2 = b.map((v) => v * lam), tv = tt.map((v) => v * lam);
+    const cx = -(r1[0] * tv[0] + r1[1] * tv[1] + r1[2] * tv[2]), cy = -(r2[0] * tv[0] + r2[1] * tv[1] + r2[2] * tv[2]);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+    return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy) };
+  }
+  function uiGia() {
+    const v = cfg.gia || 'auto'; $('vsGia').value = v;
+    const c = v === 'auto' ? choCamera() : null, h = c && c.huong;
+    const chan = datGiaCam(v === 'auto' ? (c == null ? 4 : { huong: h }) : +v);
+    $('vsGiaTxt').textContent = v !== 'auto' ? '' : !Hm ? 'Chưa hiệu chỉnh: tạm để ở chân 4.'
+      : c == null ? 'Không đoán được (camera nhìn gần thẳng xuống): chọn chân bằng tay.' : `Tính từ hiệu chỉnh: camera ở hướng ${h.toFixed(0)}°, cách trục đế ${c.xa.toFixed(0)} mm → ${chan}. Sai thì chọn chân bằng tay.`;
+  }
   function tinhLai() {
     Hm = null; rms = null;
     if (cfg.pts.length >= 4) {
@@ -2554,8 +2585,9 @@ const vision = (() => {
     if (now - luc3D > 250) { luc3D = now; guiLen3D(); }
   }
   // ---- mô phỏng 3D: vật (đúng viền, đúng hướng, qua hiệu chỉnh) và lỗ khuôn đã dạy, hệ cánh tay (mm) ----
-  let luc3D = 0;
+  let luc3D = 0, hmGia;
   function guiLen3D() {
+    if (Hm !== hmGia) { hmGia = Hm; uiGia(); }        // hiệu chỉnh đổi → đoán lại chân giá camera
     if (cfg.hien3D === false || !Hm) { capNhatVat3D(null); return; }
     const vat = [];
     for (const b of kq.blobs) {
@@ -3172,6 +3204,8 @@ const vision = (() => {
   $('vsBong').addEventListener('input', (e) => { cfg.bong = +e.target.value; luu(); ui(); });
   $('vsChiGiay').checked = cfg.chiGiay !== false;
   $('vsChiGiay').addEventListener('change', (e) => { cfg.chiGiay = e.target.checked; luu(); });
+  $('vsGia').addEventListener('change', (e) => { cfg.gia = e.target.value; luu(); uiGia(); });
+  setTimeout(uiGia, 0); addEventListener('oa-mohinh', uiGia);
   $('vs3D').checked = cfg.hien3D !== false;
   $('vs3D').addEventListener('change', (e) => { cfg.hien3D = e.target.checked; luu(); guiLen3D(); });
   $('vsJ5Dao').addEventListener('change', (e) => { cfg.j5dao = e.target.checked; luu(); tinhLai(); });
@@ -3309,6 +3343,19 @@ if (renderer) {
   // ---- vật camera thấy + lỗ khuôn: hệ cánh tay (x tới, y trái, mm) → cảnh (X = −x, Z = y, m).
   // Mặt phẳng tay lệch Z0 sang bên trục đế (khâu 05/06) nên cộng thêm Z0 quay theo góc đế, như mô hình tay.
   const Z0 = -0.0169, CAO_VAT = 0.025;
+  // giá A03s: xoay quanh trục đế sang chân đã chọn (hoặc chân gần hướng camera đoán từ hiệu chỉnh)
+  const chanAz = {}, giaQuay = new THREE.Matrix4(); let giaAz0 = null, giaCho = 4;
+  datGiaCam = (c) => {
+    giaCho = c;
+    if (giaAz0 == null || !chanAz[1]) return `chân ${typeof c === 'number' ? c : '?'}`;
+    let k = typeof c === 'number' ? c : 4;
+    if (c && c.huong != null) {                      // hướng hệ cánh tay (x tới, y trái) → cảnh: X = −x, Z = y → az = atan2(−Z, X)
+      const t = rad(c.huong), a = Math.atan2(-Math.sin(t), -Math.cos(t));
+      let best = 9; for (const j of [1, 2, 3, 4]) { const d = Math.abs(Math.atan2(Math.sin(chanAz[j] - a), Math.cos(chanAz[j] - a))); if (d < best) { best = d; k = j; } }
+    }
+    giaQuay.makeRotationY(chanAz[k] - giaAz0);
+    return `chân ${k}`;
+  };
   const vat3D = new THREE.Group(); scene.add(vat3D);
   const raVe = (x, y, th, h) => { const t = rad(th); return new THREE.Vector3(-x / 1000 + Z0 * Math.sin(t), h, y / 1000 + Z0 * Math.cos(t)); };
   const nhan3D = (text, mau) => {
@@ -3405,8 +3452,14 @@ if (renderer) {
         const edge = new THREE.LineBasicMaterial({ color: 0x1b1f24, transparent: true, opacity: 0.45 });
         obj.traverse((o) => { if (o.isMesh) o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), edge)); });
       }
-      nodes.push({ obj, link: info.link });
+      nodes.push({ obj, link: info.link, gia: /^pa03s_stand/.test(id) });
     }
+    // hướng 4 chân đế và chân đang mang giá A03s (theo hộp bao trong mô hình, đế đứng yên nên hệ = hệ cảnh)
+    const az = (o) => { o.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); return Math.atan2(-c.z, c.x); };
+    for (let k = 1; k <= 4; k++) { const o = root.getObjectByName(`p01_base_leg_${k}`); if (o) chanAz[k] = az(o); }
+    const g0 = root.getObjectByName('pa03s_stand_base'); if (g0) giaAz0 = az(g0);
+    if (giaCho) datGiaCam(giaCho);
+    dispatchEvent(new Event('oa-mohinh'));             // mô hình đã có: phần camera ghi lại chân giá
     gripper = v2 ? useV2Parts(v2.scene, V2_LINK) : buildSlideGripper();
     scene.add(gripper.root);
     $('loading').classList.add('done');
@@ -3533,7 +3586,7 @@ if (renderer) {
     }
     if (nodes.length) {
       const W = linkMatrices(qShown());
-      for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); n.obj.matrixWorldNeedsUpdate = true; }
+      for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); if (n.gia) n.obj.matrix.premultiply(giaQuay); n.obj.matrixWorldNeedsUpdate = true; }
       if (gripper) {
         gripper.root.matrix.copy(W.hand);
         gripper.root.matrixWorldNeedsUpdate = true;
@@ -3544,7 +3597,7 @@ if (renderer) {
     controls.update();
     renderer.render(scene, camera);
   });
-  window.__oa = { vision, target, shown, linkMatrices, camera, controls, teach, demo, get move() { return move; } };
+  window.__oa = { vision, target, shown, linkMatrices, camera, controls, scene, teach, demo, get move() { return move; } };
 }
 log(hasSerial ? 'Sẵn sàng. Bấm "Kết nối USB" để điều khiển tay thật.' : 'Trình duyệt không có Web Serial: chỉ mô phỏng.');
 </script>
