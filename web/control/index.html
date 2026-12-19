@@ -309,6 +309,13 @@
           <div class="hint">Kẹp dừng trên vật, chưa chạm → tăng <b>Độ sâu</b> 5 mm mỗi lần. Kẹp xuống trượt khỏi vật → xem nó lệch về phía nào rồi bù ngược lại.
             Lệch nhiều (&gt; 15 mm) hoặc mỗi chỗ lệch một kiểu → làm lại <b>🤖 Tự hiệu chỉnh</b> và <b>Mặt bàn thật</b>.</div>
         </details>
+        <label class="opts" style="display:block;margin-top:8px">Cảnh:
+          <select id="vsCanh" style="width:100%">
+            <option value="toi">Vật xám / tối trên bàn trắng</option>
+            <option value="sang">Vật trắng trên sàn gỗ / nền tối</option>
+            <option value="nen">Trừ ảnh nền (cảnh nào cũng được)</option>
+          </select></label>
+        <div class="hint" id="vsCanhTxt" style="margin:2px 0 0"></div>
         <div class="row2" style="margin-top:8px">
           <button id="vsNen" title="Dọn hết vật khỏi bàn rồi bấm">📷 Chụp nền (bàn trống)</button>
           <button id="vsNenClr" hidden>Xoá nền</button>
@@ -1803,7 +1810,8 @@ const vision = (() => {
   const CHU_KY = { egg: 0, cyl: 0, cube: 90, prism: 60, penta: 36 };   // kẹp khép theo pháp tuyến cạnh: lặp lại sau ... độ
   const MAU = { egg: '#e8702a', prism: '#d81b60', cube: '#1e88e5', cyl: '#43a047', penta: '#8e24aa' };
   const PW = 640;                       // vùng nhận dạng xử lý ở 640 px chiều ngang
-  let cfg = { bong: 0.45, roi: null, pts: [], j5off: 0, j5dao: false, nguong: 0, trung: 14, relay: 'http://localhost:8123', tuBat: false };
+  let anhCuoi = null, nenAnh = null;                    // khung vừa phân tích · ảnh nền (chế độ trừ nền)
+  let cfg = { canh: 'toi', satMax: 45, nenNguong: 35, bong: 0.45, roi: null, pts: [], j5off: 0, j5dao: false, nguong: 0, trung: 14, relay: 'http://localhost:8123', tuBat: false };
   try { cfg = { ...cfg, ...JSON.parse(localStorage.getItem(VKEY) || '{}') }; } catch {}
   const luu = () => { try { localStorage.setItem(VKEY, JSON.stringify(cfg)); } catch {} };
   const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true;
@@ -1915,12 +1923,14 @@ const vision = (() => {
     if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
     wctx.drawImage(src, r[0] * sw, r[1] * sh, rw, rh, 0, 0, W, H);
     const d = wctx.getImageData(0, 0, W, H).data, N = W * H;
-    const gray = new Uint8Array(N), mau = new Uint8Array(N), hist = new Uint32Array(256);
+    anhCuoi = { W, H, d };
+    const canh = cfg.canh || 'toi';
+    const gray = new Uint8Array(N), mau = new Uint8Array(N), sat = new Uint8Array(N), hist = new Uint32Array(256);
     let tong = 0;
     for (let i = 0; i < N; i++) {
       const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2];
       const g = (R + G + B) / 3 | 0, s = Math.max(R, G, B) - Math.min(R, G, B);
-      gray[i] = g;
+      gray[i] = g; sat[i] = s;
       hist[g]++; tong++;
       if (s > 55) mau[i] = 1;                             // có màu rõ (tím, đỏ, xanh…): giấy trắng thì gần như không màu
     }
@@ -1940,9 +1950,48 @@ const vision = (() => {
     // làm mốc: vật = tối hẳn (≤ cfg.bong × giấy, mặc định 0.45) HOẶC có màu rõ. Bóng xám nhạt, không màu → bỏ.
     let giayV = 0;
     for (let g = 0, c = 0; g < 256; g++) { c += hist[g]; if (c >= tong * 0.7) { giayV = g; break; } }
-    const Tv = cfg.bong > 0 ? Math.min(T, Math.round(giayV * cfg.bong)) : T;
+    const Tv = T;
     const m = new Uint8Array(N);
-    for (let i = 0; i < N; i++) if (gray[i] <= Tv || mau[i]) m[i] = 1;   // Otsu: lớp tối gồm cả giá trị T
+    const dbg = [];
+    if (canh === 'sang') {
+      // vật trắng trên nền gỗ / tối: vật = sáng hơn ngưỡng Otsu VÀ gần như không màu (gỗ có màu nâu → bỏ)
+      for (let i = 0; i < N; i++) if (gray[i] > T && sat[i] <= cfg.satMax) m[i] = 1;
+    } else if (canh === 'nen') {
+      // trừ ảnh nền chụp lúc bàn trống: vật = điểm khác nền rõ. Bóng (tối đi nhưng giữ màu nền) → bỏ
+      const bg = nenAnh && nenAnh.W === W && nenAnh.H === H ? nenAnh.d : null;
+      if (!bg) dbg.push('chưa chụp ảnh nền (bấm 📷 Chụp nền khi bàn trống)');
+      else for (let i = 0; i < N; i++) {
+        const R = d[i * 4], G = d[i * 4 + 1], B = d[i * 4 + 2], r0 = bg[i * 3], g0 = bg[i * 3 + 1], b0 = bg[i * 3 + 2];
+        const kc = Math.max(Math.abs(R - r0), Math.abs(G - g0), Math.abs(B - b0));
+        if (kc <= cfg.nenNguong) continue;
+        const sc = R + G + B + 1, sb = r0 + g0 + b0 + 1, k = sc / sb;
+        const lechMau = Math.abs(R / sc - r0 / sb) + Math.abs(G / sc - g0 / sb) + Math.abs(B / sc - b0 / sb);
+        if (cfg.bong > 0 && k < 1 && k > cfg.bong && lechMau < 0.06) continue;   // bóng đổ
+        m[i] = 1;
+      }
+    } else {
+      for (let i = 0; i < N; i++) if (gray[i] <= T || mau[i]) m[i] = 1;   // Otsu: lớp tối gồm cả giá trị T
+      // Lọc bóng theo từng vật: lõi vật = phân vị 20 % độ sáng của mảng; điểm sáng hơn lõi + bong·(giấy − lõi)
+      // là bóng / viền nhoè → bỏ. Vật đen hay vật xám đều giữ được thân (ngưỡng cố định cũ bỏ mất vật xám).
+      if (cfg.bong > 0) {
+        const lb = new Int32Array(N), stk = [], hh = new Uint32Array(256); let nl = 0;
+        for (let s0 = 0; s0 < N; s0++) {
+          if (!m[s0] || lb[s0]) continue;
+          lb[s0] = ++nl; stk.length = 0; stk.push(s0); const ds = [];
+          while (stk.length) {
+            const i = stk.pop(); ds.push(i); const xx = i % W;
+            if (xx > 0 && m[i - 1] && !lb[i - 1]) { lb[i - 1] = nl; stk.push(i - 1); }
+            if (xx < W - 1 && m[i + 1] && !lb[i + 1]) { lb[i + 1] = nl; stk.push(i + 1); }
+            if (i >= W && m[i - W] && !lb[i - W]) { lb[i - W] = nl; stk.push(i - W); }
+            if (i < N - W && m[i + W] && !lb[i + W]) { lb[i + W] = nl; stk.push(i + W); }
+          }
+          hh.fill(0); for (const i of ds) hh[gray[i]]++;
+          let loi = 0; for (let g = 0, c = 0; g < 256; g++) { c += hh[g]; if (c >= ds.length * 0.2) { loi = g; break; } }
+          const cat = loi + cfg.bong * Math.max(0, giayV - loi);
+          for (const i of ds) if (gray[i] > cat && !mau[i]) m[i] = 0;
+        }
+      }
+    }
     const co = new Uint8Array(N), mo = new Uint8Array(N);   // mở ảnh 3×3: bỏ hạt nhiễu, viền mảnh
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; co[i] = m[i] & m[i - 1] & m[i + 1] & m[i - W] & m[i + W]; }
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; mo[i] = co[i] | co[i - 1] | co[i + 1] | co[i - W] | co[i + W]; }
@@ -1967,7 +2016,7 @@ const vision = (() => {
       }
       if (dem > giayMax) { giayMax = dem; giayLon = ng; }
     }
-    const coGiay = cfg.chiGiay !== false && giayMax > N * 0.08;   // có tờ giấy đủ lớn trong hình
+    const coGiay = canh === 'toi' && cfg.chiGiay !== false && giayMax > N * 0.08;   // có tờ giấy đủ lớn trong hình
     const quanhLaGiay = (x0, y0, x1, y1) => {          // tỉ lệ điểm giấy trên viền khung bao (nới rộng) của vật
       let c = 0, t = 0;
       const xa = Math.max(0, x0), xb = Math.min(W - 1, x1), ya = Math.max(0, y0), yb = Math.min(H - 1, y1);
@@ -1976,7 +2025,7 @@ const vision = (() => {
       for (let y = ya; y <= yb; y += 2) { thu(xa, y); thu(xb, y); }
       return t ? c / t : 0;
     };
-    let n = 0; const dbg = [];
+    let n = 0;
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const s0 = y * W + x;
       if (!mo[s0] || lab[s0]) continue;
@@ -2498,11 +2547,36 @@ const vision = (() => {
   function chupNen() {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
     const r = phanTich(vid, vid.videoWidth, vid.videoHeight);
+    if ((cfg.canh || 'toi') === 'nen') {                // chế độ trừ nền: giữ ảnh bàn trống từng điểm
+      const { W, H, d } = anhCuoi, bg = new Uint8Array(W * H * 3);
+      for (let i = 0; i < W * H; i++) { bg[i * 3] = d[i * 4]; bg[i * 3 + 1] = d[i * 4 + 1]; bg[i * 3 + 2] = d[i * 4 + 2]; }
+      nenAnh = { W, H, d: bg }; luuNenAnh();
+      cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiNen();
+      thongBao('Đã chụp ảnh nền bàn trống. Giờ đặt vật lên: chỗ nào khác ảnh nền là vật.'); return;
+    }
     cfg.nen = r.blobs.map((b) => b.polyN.map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
     cfg.boQua = []; chonVat = null; luu(); uiNen();
     thongBao(`Đã chụp nền: ${cfg.nen.length} thứ cố định sẽ luôn bị bỏ qua. Giờ đặt vật lên bàn.`);
   }
-  function uiNen() { const n = (cfg.nen || []).length; $('vsNenTxt').textContent = n ? `Nền: ${n} thứ bỏ qua` : 'Chưa chụp nền'; $('vsNenClr').hidden = !n; }
+  function uiNen() {
+    if ((cfg.canh || 'toi') === 'nen') { $('vsNenTxt').textContent = nenAnh ? 'Đã có ảnh nền bàn trống' : 'Chưa chụp ảnh nền: dọn bàn rồi bấm 📷'; $('vsNenClr').hidden = !nenAnh; return; }
+    const n = (cfg.nen || []).length; $('vsNenTxt').textContent = n ? `Nền: ${n} thứ bỏ qua` : 'Chưa chụp nền'; $('vsNenClr').hidden = !n;
+  }
+  const NKEY = VKEY + '.nenAnh';
+  function luuNenAnh() {
+    try {
+      if (!nenAnh) { localStorage.removeItem(NKEY); return; }
+      let b = ''; for (let i = 0; i < nenAnh.d.length; i += 8192) b += String.fromCharCode.apply(null, nenAnh.d.subarray(i, i + 8192));
+      localStorage.setItem(NKEY, JSON.stringify({ W: nenAnh.W, H: nenAnh.H, d: btoa(b) }));
+    } catch {}
+  }
+  try { const o = JSON.parse(localStorage.getItem(NKEY) || 'null'); if (o) { const b = atob(o.d), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); nenAnh = { W: o.W, H: o.H, d: a }; } } catch {}
+  const CANH_TXT = {
+    toi: 'Vật tối hơn bàn. Dùng khi thi: vật xám trên bàn trắng.',
+    sang: 'Vật trắng, không màu, sáng hơn sàn. Khay trắng cũng sẽ bị nhận là vật: bấm 📷 Chụp nền khi chỉ có khay để bỏ qua nó.',
+    nen: 'Dọn hết vật (để khay), bấm 📷 Chụp nền, rồi đặt vật. Không dịch camera hay khay sau khi chụp.',
+  };
+  function uiCanh() { const c = cfg.canh || 'toi'; $('vsCanh').value = c; $('vsCanhTxt').textContent = CANH_TXT[c]; uiNen(); }
   window.__oaPhanTich = phanTich;                       // để kiểm thử nhận dạng trên ảnh dựng sẵn
   function phanTichLoc() {
     const r = phanTich(vid, vid.videoWidth, vid.videoHeight);
@@ -2889,7 +2963,9 @@ const vision = (() => {
   }
   veDsO(); uiEp(); uiNen();
   $('vsNen').addEventListener('click', chupNen);
-  $('vsNenClr').addEventListener('click', () => { cfg.nen = []; luu(); uiNen(); thongBao('Đã xoá nền.'); });
+  $('vsNenClr').addEventListener('click', () => { cfg.nen = []; nenAnh = null; luuNenAnh(); luu(); uiNen(); thongBao('Đã xoá nền.'); });
+  $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiCanh(); });
+  uiCanh();
   function uiRoi() { $('vsRoiClr').hidden = !cfg.roi; }
   $('vsRoiClr').addEventListener('click', () => { cfg.roi = null; luu(); uiRoi(); thongBao('Đã bỏ khung vàng: nhận dạng trên toàn hình.'); });
   uiRoi();
@@ -2914,7 +2990,7 @@ const vision = (() => {
     sanSang();
     $('vsNguong').value = cfg.nguong; $('vsNguongTxt').textContent = cfg.nguong ? cfg.nguong : 'tự động';
     $('vsTrung').value = cfg.trung; $('vsTrungTxt').textContent = cfg.trung;
-    $('vsBong').value = cfg.bong; $('vsBongTxt').textContent = cfg.bong > 0 ? `tối < ${Math.round(cfg.bong * 100)} % giấy` : 'tắt';
+    $('vsBong').value = cfg.bong; $('vsBongTxt').textContent = cfg.bong > 0 ? `giữ ${Math.round(cfg.bong * 100)} % từ vật tới giấy` : 'tắt';
     $('vsJ5Dao').checked = cfg.j5dao;
   }
   $('vsCamBtn').addEventListener('click', batCam);
