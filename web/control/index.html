@@ -150,6 +150,26 @@
   #camTxt { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; font-size: 12px; color: #fff;
     background: rgba(0,0,0,.55); font-variant-numeric: tabular-nums; }
   #camTxt.bad { background: rgba(198,40,40,.85); }
+  /* ---- bố cục: thanh kết nối cố định + 4 tab ---- */
+  #app.wide { grid-template-columns: minmax(0, 1fr) 540px; }
+  #dock { position: sticky; top: 0; z-index: 6; background: var(--panel); border-bottom: 1px solid var(--line); padding: 10px 18px 0; }
+  .dock-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+  .dock-row #status { margin: 0; min-width: 0; }
+  .dock-row #statusText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-opt { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  #tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 10px -18px 0; padding: 0 12px; }
+  #tabs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 9px 2px; font-size: 13px; font-weight: 600; color: var(--muted); box-shadow: none; }
+  #tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .tabpane[hidden] { display: none !important; }
+  .step { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+  .step > span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; }
+  summary .step { margin: 0; }
+  details.demo-sec > summary .step { text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .field { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+  .field select, #vsDaGiac { width: 100%; }
+  button.big { font-size: 16px; padding: 12px; }
+  section.more details.demo-sec + details.demo-sec { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+  @media (max-width: 1199px) { #app.wide { grid-template-columns: minmax(0, 1fr) 440px; } }
   @media (max-width: 899px) {
     #camBox { width: 150px; }
     body { overflow: auto; }
@@ -176,22 +196,174 @@
   <aside id="panel">
     <header>
       <svg class="logo" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="10" fill="#2f6db5"/><path d="M11 33h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M21 33V24l7-8" stroke="#e8702a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="21" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="16" r="2.6" fill="#fff"/><path d="M28 16l4-4M28 16l5 1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <div><h1>open_arm_5dof · Điều khiển từng khớp</h1><p>Kéo thanh trượt: mô hình và tay thật chạy theo</p></div>
+      <div><h1>open_arm_5dof</h1><p>Cánh tay 5 bậc · điều khiển, camera gắp, dạy</p></div>
     </header>
 
-    <section>
-      <div class="sub">Kết nối tay thật</div>
-      <div id="status"><span id="dot"></span><span id="statusText">Chưa kết nối: đang mô phỏng</span></div>
-      <div class="row2">
+    <div id="dock">
+      <div class="dock-row">
+        <div id="status"><span id="dot"></span><span id="statusText">Chưa kết nối: đang mô phỏng</span></div>
         <button id="connect" class="primary">Kết nối USB</button>
         <button id="stop" class="stop" title="Space / Esc">DỪNG</button>
       </div>
-      <div class="opts"><label><input type="checkbox" id="mirror" checked> Tay thật chạy theo mô hình (bỏ chọn: chỉ chạy mô phỏng)</label></div>
-      <div id="nosupport" hidden>Trình duyệt này không có Web Serial. Mở bằng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính để điều khiển tay thật. Ở đây vẫn kéo thử mô hình được.</div>
-    </section>
+      <label class="dock-opt"><input type="checkbox" id="mirror" checked> Tay thật chạy theo mô hình</label>
+            <div id="nosupport" hidden>Trình duyệt này không có Web Serial. Mở bằng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính để điều khiển tay thật. Ở đây vẫn kéo thử mô hình được.</div>
+      <nav id="tabs" role="tablist">
+        <button role="tab" data-tab="cam">📷 Camera</button>
+        <button role="tab" data-tab="tay">🦾 Khớp</button>
+        <button role="tab" data-tab="day">✋ Dạy</button>
+        <button role="tab" data-tab="log">📋 Nhật ký</button>
+      </nav>
+    </div>
 
-    <section>
-      <div class="sub">Khớp</div>
+    <div class="tabpane" data-pane="cam" id="vision">
+      <section>
+        <div class="cam-bar">
+          <span id="vsDot" class="cam-dot"></span><span id="vsStat">Đang tìm relay camera…</span>
+          <button id="vsCfg" class="icon" title="Địa chỉ relay camera" aria-label="Địa chỉ relay camera">⚙</button>
+        </div>
+        <div id="vsCfgBox" class="cam-cfg" hidden>
+          <input id="vsRelay" type="url" spellcheck="false" aria-label="Địa chỉ relay camera">
+          <button id="vsRelayOk">Lưu</button>
+        </div>
+        <button id="vsCamBtn" class="primary" style="width:100%">Bật camera</button>
+        <div id="vsStage">
+          <canvas id="vsView" width="360" height="203"></canvas>
+        <div id="hud">
+          <div class="hud-top"><b>open_arm_5dof</b> · camera tự gắp
+            <span class="hud-btns"><button id="hudStop" class="stop">DỪNG</button><button id="hudExit">✕</button></span></div>
+          <div class="hud-step" id="hudStep"></div>
+          <div class="hud-voice" id="hudVoice"></div>
+          <div class="hud-stats"><div><span id="hudCount">0</span>vật đã gắp</div><div><span id="hudTime">—</span>lần gần nhất</div><div><span id="hudAvg">—</span>trung bình</div></div>
+        </div>
+      </div>
+        <div id="vsInfo" class="demo-pose"></div>
+        <div class="hint" style="margin-top:4px"><b>Bấm vào vật</b> rồi <b>bấm chỗ muốn đặt</b>. <b>Chuột phải</b> lên thứ bị nhận nhầm để bỏ qua.</div>
+      </section>
+
+      <section>
+        <div class="step"><span>1</span>Nhận vật</div>
+        <label class="field">Cảnh
+          <select id="vsCanh">
+            <option value="toi">Vật xám / tối trên bàn trắng</option>
+            <option value="sang">Vật trắng trên sàn gỗ / nền tối</option>
+            <option value="nen">Trừ ảnh nền (cảnh nào cũng được)</option>
+          </select></label>
+        <div class="hint" id="vsCanhTxt"></div>
+        <div class="row2" style="margin-top:8px">
+          <button id="vsNen" title="Dọn hết vật khỏi bàn rồi bấm">📷 Chụp nền (bàn trống)</button>
+          <button id="vsNenClr" hidden>Xoá nền</button>
+        </div>
+        <div class="hint" id="vsNenTxt"></div>
+        <label class="field" style="margin-top:10px">Dạy hình (chọn hình rồi bấm vào vật trên hình)
+          <select id="vsDayHinh">
+            <option value="">— Tắt: bấm vào vật để gắp —</option>
+            <option value="egg">Dạy: Cầu / trứng</option>
+            <option value="prism">Dạy: Tam giác</option>
+            <option value="cube">Dạy: Vuông</option>
+            <option value="cyl">Dạy: Trụ tròn</option>
+            <option value="penta">Dạy: Lục / ngũ giác</option>
+          </select></label>
+        <div class="row2" style="margin-top:6px">
+          <select id="vsDaGiac"><option value="6">Nhiều cạnh: lục giác</option><option value="5">Nhiều cạnh: ngũ giác</option></select>
+          <button id="vsMauClr">Xoá mẫu hình</button>
+        </div>
+        <div class="hint" id="vsMauTxt"></div>
+        <button id="vsRoiClr" style="width:100%;margin-top:6px" hidden>↺ Nhận dạng toàn hình (bỏ khung vàng)</button>
+      </section>
+
+      <section>
+        <details class="demo-sec">
+          <summary><span class="step"><span>2</span>Hiệu chỉnh camera ↔ tay</span></summary>
+          <button id="vsTuHC" class="primary" style="width:100%;margin:8px 0">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
+          <div class="row3">
+            <button id="vsCap1">① Chụp vật</button>
+            <button id="vsCap2" disabled>② Lưu tư thế kẹp</button>
+            <button id="vsClr">Xoá</button>
+          </div>
+          <details class="sub-sec demo-sec">
+            <summary>Mặt bàn thật</summary>
+          <div class="row2">
+            <button id="banAdd" title="Đầu ngón kẹp đang chạm nhẹ mặt bàn">Đầu ngón chạm bàn → Lưu</button>
+            <button id="banClr">Xoá</button>
+          </div>
+          <div id="banTxt" class="demo-pose"></div>
+          <div class="hint">Cho kẹp <b>chúc thẳng xuống</b>, hạ từ từ tới khi <b>đầu ngón vừa chạm giấy</b> rồi bấm Lưu. Làm ở 3–5 chỗ (gần đế, xa đế, trái, phải).
+            Web sẽ biết bàn cao bao nhiêu và nghiêng thế nào (bù cả servo lệch, cánh tay võng): hạ tay không cắm xuống bàn, "Gắp tại chỗ" tính độ cao từ mặt bàn thật.</div>
+          </details>
+        </details>
+        <div id="vsCalTxt" class="demo-pose"></div>
+      </section>
+
+      <section>
+        <div class="step"><span>3</span>Chạy</div>
+        <button id="vsAuto" class="primary big" style="width:100%">▶ Gắp tự động vào khuôn</button>
+        <div id="vsSanSang" class="demo-pose ss-row" title="✓ đã dạy chỗ thả và hướng lỗ · ½ có chỗ thả, chưa dạy hướng lỗ · ✗ chưa dạy"></div>
+        <label class="dock-opt"><input type="checkbox" id="vsDay"> <span>Dạy lỗ khuôn: bấm vào vật → tay gắp lên rồi dừng → đưa vào lỗ → <b>Lưu Thả</b> (tab Dạy)</span></label>
+        <div class="sub" style="margin-top:14px">Phân loại vào ô</div>
+        <div id="vsZones" class="zones"></div>
+        <div class="row2" style="margin-top:6px">
+          <button id="vsZoneAdd">＋ Vẽ ô đích</button>
+          <button id="vsSort" class="primary">▶ Phân loại vào ô</button>
+        </div>
+      </section>
+
+      <section class="more">
+        <details class="demo-sec">
+          <summary>Chỉnh gắp (lực kẹp, độ sâu, lệch)</summary>
+        <label class="opts" style="margin:8px 0 0;display:block">Lực kẹp: <b id="vsEpTxt"></b>
+          <input type="range" id="vsEp" min="5" max="40" step="1" style="width:100%">
+          <span class="hint" style="margin:0">Kẹp khép sâu hơn bề rộng camera đo được bấy nhiêu mm. Vật tuột → kéo sang phải; servo kẹp kêu rít / nóng → kéo sang trái.</span></label>
+          <label class="opts" style="display:block;margin:6px 0 0">Độ sâu: <b id="vsSauTxt"></b>
+            <input type="range" id="vsSau" min="-10" max="30" step="1" style="width:100%"></label>
+          <label class="opts" style="display:block;margin:6px 0 0">Xa / gần đế: <b id="vsBuRTxt"></b>
+            <input type="range" id="vsBuR" min="-30" max="30" step="1" style="width:100%"></label>
+          <label class="opts" style="display:block;margin:6px 0 0">Trái / phải (đứng sau đế nhìn ra): <b id="vsBuTTxt"></b>
+            <input type="range" id="vsBuT" min="-30" max="30" step="1" style="width:100%"></label>
+          <div class="hint">Kẹp dừng trên vật, chưa chạm → tăng <b>Độ sâu</b> 5 mm mỗi lần. Kẹp xuống trượt khỏi vật → xem nó lệch về phía nào rồi bù ngược lại.
+            Lệch nhiều (&gt; 15 mm) hoặc mỗi chỗ lệch một kiểu → làm lại <b>🤖 Tự hiệu chỉnh</b> và <b>Mặt bàn thật</b>.</div>
+        </details>
+        <details class="demo-sec">
+          <summary>Giọng nói · chỉ tay · trình diễn</summary>
+          <div class="row2" style="margin-top:8px">
+            <button id="vsMic">🎤 Giọng nói</button>
+            <button id="vsPoint">☝ Chỉ tay</button>
+          </div>
+          <button id="vsShowBtn" style="width:100%;margin-top:6px">🖥 Chế độ trình diễn</button>
+          <label class="dock-opt"><input type="checkbox" id="vsNoi" checked> Cánh tay nói (đọc to việc đang làm)</label>
+        </details>
+        <details class="demo-sec">
+          <summary>Tuỳ chọn nhận dạng nâng cao</summary>
+          <div class="opts">
+            <label>Ngưỡng tối <input type="range" id="vsNguong" min="0" max="230" step="5"> <span id="vsNguongTxt"></span></label>
+            <label>Lọc bóng <input type="range" id="vsBong" min="0" max="0.9" step="0.05"> <span id="vsBongTxt"></span></label>
+            <label>Trứng / trụ (độ vòm) <input type="range" id="vsTrung" min="2" max="60" step="1"> <span id="vsTrungTxt"></span></label>
+            <label><input type="checkbox" id="vsJ5Dao"> Đảo chiều xoay kẹp J5</label>
+            <label><input type="checkbox" id="vsChiGiay" checked> Chỉ nhận vật nằm trên tờ giấy trắng (cảnh vật xám)</label>
+          </div>
+        </details>
+        <details class="demo-sec">
+          <summary>Hướng dẫn</summary>
+        <div class="hint">A03s gắn cao, nhìn thẳng xuống vùng để vật. <b>Kéo chuột</b> trên hình để khoanh vùng gắp (không khoanh khuôn thả).
+          <b>Tự hiệu chỉnh</b> (nên dùng): điều khiển cánh tay kẹp khối vuông (kẹp chúc xuống, sát bàn, ở giữa vùng gắp) → bấm 🤖. Cánh tay tự đặt khối ở ~8 chỗ, camera tự ghi.
+          Hoặc làm tay: đặt 1 vật, cánh tay đứng thẳng → ① → cho cánh tay kẹp đúng vật đó → ②; lặp ở 4 chỗ khác nhau (ít nhất 1 lần dùng khối vuông).
+          <b>Dạy lỗ khuôn</b> (mỗi vật 1 lần): tích "Dạy lỗ khuôn", bấm vào vật trên hình → cánh tay gắp lên rồi dừng → đưa vật vào đúng lỗ, xoay Q/E cho khớp cạnh → bấm <b>Lưu Thả</b>.
+          Từ đó mỗi lần gắp, web tự tính góc xoay lúc thả để vật khớp lỗ dù vật nằm lệch thế nào. <b>Bấm vào một vật</b> trên hình để gắp riêng vật đó.</div>
+          <div class="hint">Phân loại: vẽ 2–5 ô trên hình (chỗ trống trong tầm với), chọn hình cho mỗi ô; ô "Mọi vật" nhận vật chưa có ô riêng.</div>
+        </details>
+      </section>
+    </div>
+
+    <div class="tabpane" data-pane="tay" hidden>
+      <section>
+        <div class="sub">Tư thế nhanh</div>
+      <div class="row3">
+        <button data-pose="home">Đứng thẳng</button>
+        <button data-pose="pick">Cúi gắp</button>
+        <button data-pose="carry">Nhấc lên</button>
+      </div>
+      </section>
+      <section>
+        <div class="sub">Khớp</div>
       <div class="finger-bar">
         <span>Chế độ hiển thị ngón</span>
         <select id="fingerMode" aria-label="Chế độ hiển thị ngón kẹp">
@@ -200,18 +372,11 @@
         </select>
       </div>
       <div id="joints"></div>
-    </section>
+      </section>
+    </div>
 
-    <section>
-      <div class="sub">Tư thế nhanh</div>
-      <div class="row3">
-        <button data-pose="home">Đứng thẳng</button>
-        <button data-pose="pick">Cúi gắp</button>
-        <button data-pose="carry">Nhấc lên</button>
-      </div>
-    </section>
-
-    <section>
+    <div class="tabpane" data-pane="day" hidden>
+      <section>
       <details class="demo-sec" id="demoSec" open>
         <summary>Demo 5 Vật &amp; Bù Lệch Khay</summary>
         <div class="demo-tabs" id="demoTabs"></div>
@@ -257,137 +422,9 @@
           <div class="hint">Đưa kẹp về điểm mốc trên khay đã dịch chuyển rồi bấm <b>Áp dụng bù</b> để tính lại các điểm gắp/thả bằng IK (tự kiểm tra tầm với trước khi lưu).</div>
         </details>
       </details>
-    </section>
-
-    <section id="vision">
-      <div class="sub">Camera gắp tự động (A03s nhìn từ trên xuống)</div>
-      <div class="cam-bar">
-        <span id="vsDot" class="cam-dot"></span><span id="vsStat">Đang tìm relay camera…</span>
-        <button id="vsCfg" class="icon" title="Địa chỉ relay camera" aria-label="Địa chỉ relay camera">⚙</button>
-      </div>
-      <div id="vsCfgBox" class="cam-cfg" hidden>
-        <input id="vsRelay" type="url" spellcheck="false" aria-label="Địa chỉ relay camera">
-        <button id="vsRelayOk">Lưu</button>
-      </div>
-      <button id="vsCamBtn" class="primary" style="width:100%">Bật camera</button>
-      <div id="vsStage">
-        <canvas id="vsView" width="360" height="203"></canvas>
-        <div id="hud">
-          <div class="hud-top"><b>open_arm_5dof</b> · camera tự gắp
-            <span class="hud-btns"><button id="hudStop" class="stop">DỪNG</button><button id="hudExit">✕</button></span></div>
-          <div class="hud-step" id="hudStep"></div>
-          <div class="hud-voice" id="hudVoice"></div>
-          <div class="hud-stats"><div><span id="hudCount">0</span>vật đã gắp</div><div><span id="hudTime">—</span>lần gần nhất</div><div><span id="hudAvg">—</span>trung bình</div></div>
-        </div>
-      </div>
-      <div id="vsInfo" class="demo-pose"></div>
-      <div class="hint" style="margin-top:4px"><b>Bấm vào vật</b> rồi <b>bấm chỗ muốn đặt</b>: cánh tay gắp tới đúng chỗ đó. Nhận nhầm chân đế, dây… → dọn vật khỏi bàn, bấm <b>📷 Chụp nền</b> (hoặc <b>chuột phải</b> lên thứ bị nhận nhầm).</div>
-      <div class="row2" style="margin-top:6px">
-        <button id="vsMic">🎤 Ra lệnh giọng nói</button>
-        <button id="vsPoint">☝ Ra lệnh bằng chỉ tay</button>
-      </div>
-      <button id="vsShowBtn" style="width:100%;margin-top:6px">🖥 Chế độ trình diễn</button>
-      <label class="opts" style="margin:6px 0 0"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vsNoi" checked> Cánh tay nói (đọc to việc đang làm)</span></label>
-
-      <details class="demo-sec sub-sec" open>
-        <summary>Phân loại theo hình vào ô</summary>
-        <div id="vsZones" class="zones"></div>
-        <div class="row2" style="margin-top:6px">
-          <button id="vsZoneAdd">＋ Vẽ ô đích</button>
-          <button id="vsSort" class="primary">▶ Phân loại tự động vào các ô</button>
-        </div>
-        <label class="opts" style="margin:8px 0 0;display:block">Lực kẹp: <b id="vsEpTxt"></b>
-          <input type="range" id="vsEp" min="5" max="40" step="1" style="width:100%">
-          <span class="hint" style="margin:0">Kẹp khép sâu hơn bề rộng camera đo được bấy nhiêu mm. Vật tuột → kéo sang phải; servo kẹp kêu rít / nóng → kéo sang trái.</span></label>
-        <details class="sub-sec" style="margin-top:8px"><summary>Chỉnh gắp (kẹp chưa chạm vật / gắp lệch)</summary>
-          <label class="opts" style="display:block;margin:6px 0 0">Độ sâu: <b id="vsSauTxt"></b>
-            <input type="range" id="vsSau" min="-10" max="30" step="1" style="width:100%"></label>
-          <label class="opts" style="display:block;margin:6px 0 0">Xa / gần đế: <b id="vsBuRTxt"></b>
-            <input type="range" id="vsBuR" min="-30" max="30" step="1" style="width:100%"></label>
-          <label class="opts" style="display:block;margin:6px 0 0">Trái / phải (đứng sau đế nhìn ra): <b id="vsBuTTxt"></b>
-            <input type="range" id="vsBuT" min="-30" max="30" step="1" style="width:100%"></label>
-          <div class="hint">Kẹp dừng trên vật, chưa chạm → tăng <b>Độ sâu</b> 5 mm mỗi lần. Kẹp xuống trượt khỏi vật → xem nó lệch về phía nào rồi bù ngược lại.
-            Lệch nhiều (&gt; 15 mm) hoặc mỗi chỗ lệch một kiểu → làm lại <b>🤖 Tự hiệu chỉnh</b> và <b>Mặt bàn thật</b>.</div>
-        </details>
-        <label class="opts" style="display:block;margin-top:8px">Cảnh:
-          <select id="vsCanh" style="width:100%">
-            <option value="toi">Vật xám / tối trên bàn trắng</option>
-            <option value="sang">Vật trắng trên sàn gỗ / nền tối</option>
-            <option value="nen">Trừ ảnh nền (cảnh nào cũng được)</option>
-          </select></label>
-        <div class="hint" id="vsCanhTxt" style="margin:2px 0 0"></div>
-        <label class="opts" style="display:block;margin-top:6px">Dạy hình (bấm vào vật trên hình để gán):
-          <select id="vsDayHinh" style="width:100%">
-            <option value="">— Tắt: bấm vào vật để gắp —</option>
-            <option value="egg">Dạy: Cầu / trứng</option>
-            <option value="prism">Dạy: Tam giác</option>
-            <option value="cube">Dạy: Vuông</option>
-            <option value="cyl">Dạy: Trụ tròn</option>
-            <option value="penta">Dạy: Lục / ngũ giác</option>
-          </select></label>
-        <div class="row2" style="margin-top:4px">
-          <select id="vsDaGiac"><option value="6">Khối nhiều cạnh: lục giác</option><option value="5">Khối nhiều cạnh: ngũ giác</option></select>
-          <button id="vsMauClr">Xoá mẫu hình</button>
-        </div>
-        <div class="hint" id="vsMauTxt" style="margin:2px 0 0"></div>
-        <div class="row2" style="margin-top:8px">
-          <button id="vsNen" title="Dọn hết vật khỏi bàn rồi bấm">📷 Chụp nền (bàn trống)</button>
-          <button id="vsNenClr" hidden>Xoá nền</button>
-        </div>
-        <div class="hint" id="vsNenTxt" style="margin:2px 0 0"></div>
-        <button id="vsRoiClr" style="width:100%;margin-top:6px" hidden>↺ Nhận dạng toàn hình (bỏ khung vàng)</button>
-        <div class="hint">Vẽ 2–5 ô trên hình (chỗ trống trên bàn, trong tầm với), chọn hình cho mỗi ô. Cánh tay tự nhận từng vật và xếp vào ô đúng hình; ô "Mọi vật" nhận vật chưa có ô riêng.</div>
-      </details>
-      <details class="demo-sec sub-sec">
-        <summary>Gắp vào khuôn (đã dạy lỗ khuôn)</summary>
-        <button id="vsAuto" class="primary" style="width:100%;margin-top:8px">▶ Gắp tự động vào khuôn</button>
-        <div id="vsSanSang" class="demo-pose ss-row" title="✓ đã dạy chỗ thả và hướng lỗ · ½ có chỗ thả, chưa dạy hướng lỗ · ✗ chưa dạy"></div>
-        <div class="hint">Cần dạy lỗ khuôn từng hình trước (Tuỳ chọn nhận dạng → Dạy lỗ khuôn).</div>
-      </details>
-
-      <details class="demo-sec sub-sec" open>
-        <summary>Hiệu chỉnh (1 lần, ≥ 4 điểm)</summary>
-        <button id="vsTuHC" class="primary" style="width:100%;margin:8px 0">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
-        <div class="row3">
-          <button id="vsCap1">① Chụp vật</button>
-          <button id="vsCap2" disabled>② Lưu tư thế kẹp</button>
-          <button id="vsClr">Xoá</button>
-        </div>
-        <div id="vsCalTxt" class="demo-pose"></div>
-      </details>
-      <details class="demo-sec sub-sec">
-        <summary>Mặt bàn thật</summary>
-          <div class="row2">
-            <button id="banAdd" title="Đầu ngón kẹp đang chạm nhẹ mặt bàn">Đầu ngón chạm bàn → Lưu</button>
-            <button id="banClr">Xoá</button>
-          </div>
-          <div id="banTxt" class="demo-pose"></div>
-          <div class="hint">Cho kẹp <b>chúc thẳng xuống</b>, hạ từ từ tới khi <b>đầu ngón vừa chạm giấy</b> rồi bấm Lưu. Làm ở 3–5 chỗ (gần đế, xa đế, trái, phải).
-            Web sẽ biết bàn cao bao nhiêu và nghiêng thế nào (bù cả servo lệch, cánh tay võng): hạ tay không cắm xuống bàn, "Gắp tại chỗ" tính độ cao từ mặt bàn thật.</div>
-      </details>
-      <details class="demo-sec sub-sec">
-        <summary>Tuỳ chọn nhận dạng</summary>
-        <div class="opts">
-          <label>Ngưỡng tối <input type="range" id="vsNguong" min="0" max="230" step="5"> <span id="vsNguongTxt"></span></label>
-          <label>Lọc bóng <input type="range" id="vsBong" min="0" max="0.9" step="0.05"> <span id="vsBongTxt"></span></label>
-          <label>Trứng / trụ (độ vòm) <input type="range" id="vsTrung" min="2" max="60" step="1"> <span id="vsTrungTxt"></span></label>
-          <label><input type="checkbox" id="vsJ5Dao"> Đảo chiều xoay kẹp J5</label>
-          <label><input type="checkbox" id="vsChiGiay" checked> Chỉ nhận vật nằm trên tờ giấy trắng (bỏ gạch, hộp, sàn…)</label>
-          <label><input type="checkbox" id="vsDay"> Dạy lỗ khuôn: bấm vào vật → chỉ gắp lên rồi dừng</label>
-        </div>
-      </details>
-      <details class="demo-sec sub-sec">
-        <summary>Hướng dẫn</summary>
-        <div class="hint">A03s gắn cao, nhìn thẳng xuống vùng để vật. <b>Kéo chuột</b> trên hình để khoanh vùng gắp (không khoanh khuôn thả).
-          <b>Tự hiệu chỉnh</b> (nên dùng): điều khiển cánh tay kẹp khối vuông (kẹp chúc xuống, sát bàn, ở giữa vùng gắp) → bấm 🤖. Cánh tay tự đặt khối ở ~8 chỗ, camera tự ghi.
-          Hoặc làm tay: đặt 1 vật, cánh tay đứng thẳng → ① → cho cánh tay kẹp đúng vật đó → ②; lặp ở 4 chỗ khác nhau (ít nhất 1 lần dùng khối vuông).
-          <b>Dạy lỗ khuôn</b> (mỗi vật 1 lần): tích "Dạy lỗ khuôn", bấm vào vật trên hình → cánh tay gắp lên rồi dừng → đưa vật vào đúng lỗ, xoay Q/E cho khớp cạnh → bấm <b>Lưu Thả</b>.
-          Từ đó mỗi lần gắp, web tự tính góc xoay lúc thả để vật khớp lỗ dù vật nằm lệch thế nào. <b>Bấm vào một vật</b> trên hình để gắp riêng vật đó.</div>
-      </details>
-    </section>
-
-    <section id="teach">
-      <div class="sub">Dạy bằng tay (webcam laptop)</div>
+      </section>
+      <section id="teach">
+        <div class="sub">Dạy bằng tay (webcam laptop)</div>
       <div class="row2">
         <button id="camBtn" class="primary">Bật camera</button>
         <button id="camRef" disabled>Lấy mốc (C)</button>
@@ -451,15 +488,35 @@
       </div>
       <div id="recInfo" class="hint">Chưa có bài dạy.</div>
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
-    </section>
+      </section>
+    </div>
 
-    <section>
-      <div class="sub">Nhật ký</div>
-      <pre id="log"></pre>
-    </section>
-    <footer>Cần nạp <b>firmware/open_arm_5dof</b> bản có lệnh M vào Arduino Uno. Thanh trượt: tay chạy tối đa 67,5 °/s. Tư thế nhanh: mọi khớp đi cùng lúc, tăng tốc và giảm tốc êm (quỹ đạo bậc 5). Mô hình chạy y hệt tay thật, kẹp ngón trượt 0–45 mm.
-      Dạy bằng camera: bàn tay → mô hình → tay thật; bài dạy chạy lại bằng lệnh M.</footer>
+    <div class="tabpane" data-pane="log" hidden>
+      <section>
+        <div class="sub">Nhật ký</div>
+        <pre id="log"></pre>
+      </section>
+      <footer>Cần nạp <b>firmware/open_arm_5dof</b> bản có lệnh M vào Arduino Uno. Thanh trượt: tay chạy tối đa 67,5 °/s. Tư thế nhanh: mọi khớp đi cùng lúc, tăng tốc và giảm tốc êm (quỹ đạo bậc 5). Mô hình chạy y hệt tay thật, kẹp ngón trượt 0–45 mm.
+        Dạy bằng camera: bàn tay → mô hình → tay thật; bài dạy chạy lại bằng lệnh M.</footer>
+    </div>
   </aside>
+  <script>
+  (() => {                                              // tab của bảng bên phải
+    const app = document.getElementById('app'), tabs = [...document.querySelectorAll('#tabs [data-tab]')];
+    const panes = [...document.querySelectorAll('.tabpane')];
+    const chon = (t) => {
+      tabs.forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t));
+      panes.forEach((p) => { p.hidden = p.dataset.pane !== t; });
+      app.classList.toggle('wide', t === 'cam');
+      try { localStorage.setItem('oa_tab', t); } catch {}
+      requestAnimationFrame(() => dispatchEvent(new Event('resize')));
+    };
+    tabs.forEach((b) => b.addEventListener('click', () => chon(b.dataset.tab)));
+    let t = 'cam'; try { t = localStorage.getItem('oa_tab') || 'cam'; } catch {}
+    chon(tabs.some((b) => b.dataset.tab === t) ? t : 'cam');
+    window.oaTab = chon;
+  })();
+  </script>
 </div>
 <script type="module">
 import * as THREE from 'three';
