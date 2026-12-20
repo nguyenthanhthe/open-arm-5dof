@@ -2666,7 +2666,7 @@ const vision = (() => {
     return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() {
-    if (!(cfg.giaMig >= 2)) { cfg.gia = 'chan'; cfg.giaChan = 1; cfg.giaLech = -92; cfg.giaMig = 2; luu(); }   // 20/12: giá A03s ở chân 1; tay đứng thẳng thật: chân 1 ở vạch 131°
+    if (!(cfg.giaMig >= 3)) { cfg.gia = 'chan'; cfg.giaChan = 1; cfg.giaLech = 88; cfg.giaMig = 3; luu(); }   // 20/12: giá A03s ở chân 1; vai 30° chúi về giữa chân 1–2 → chân 1 ở vạch 311°, chân 2 ở 45°
     const v = ['chan', 'rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'chan'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
     const chan = Math.min(4, Math.max(1, +cfg.giaChan || 1)); $('vsGiaChan').value = String(chan);
     $('vsGiaChan').disabled = v !== 'chan';
