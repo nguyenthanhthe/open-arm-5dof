@@ -2051,6 +2051,48 @@ const vision = (() => {
     // chưa chắc: gần hình khác gần bằng hình được chọn, hoặc xa mọi mẫu → hiện "?" để người dùng dạy thêm
     return { lop, kc: d1, mo: d1 > 2.4 || (khac && khac.d - d1 < 0.35) };
   }
+  // Tách các vật đứng chạm nhau: watershed trên khoảng cách tới mép mảng. Mỗi "đỉnh" (tâm một vật) giữ riêng nếu
+  // chỗ nối với đỉnh khác hẹp hơn hẳn (thấp hơn đỉnh ≥ max(2, 0,3 × đỉnh)); rồi cắt một vệt 2 điểm ảnh giữa các vật.
+  function tachVatDinh(m, W, H) {
+    const N = W * H, d = new Uint16Array(N), BIG = 60000;
+    for (let i = 0; i < N; i++) d[i] = m[i] ? BIG : 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x; if (!d[i]) continue;
+      let v = d[i];
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) v = 2;
+      else v = Math.min(v, d[i - 1] + 2, d[i - W] + 2, d[i - W - 1] + 3, d[i - W + 1] + 3);
+      d[i] = v;
+    }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x; if (!d[i] || x === 0 || y === 0 || x === W - 1 || y === H - 1) continue;
+      d[i] = Math.min(d[i], d[i + 1] + 2, d[i + W] + 2, d[i + W + 1] + 3, d[i + W - 1] + 3);
+    }
+    let maxd = 0; for (let i = 0; i < N; i++) if (d[i] > maxd) maxd = d[i];
+    if (!maxd) return;
+    const cnt = new Uint32Array(maxd + 2); for (let i = 0; i < N; i++) if (d[i]) cnt[d[i]]++;
+    const start = new Uint32Array(maxd + 2); for (let v = maxd - 1; v >= 1; v--) start[v] = start[v + 1] + cnt[v + 1];
+    const ord = new Int32Array(start[1] + cnt[1]), pos = start.slice();
+    for (let i = 0; i < N; i++) if (d[i]) ord[pos[d[i]]++] = i;
+    const lab = new Int32Array(N), par = [0], peak = [0];
+    const goc = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (const p of ord) {
+      const dp = d[p], x = p % W, rs = [];
+      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+        if (q < 0 || q >= N || !lab[q]) continue; const r0 = goc(lab[q]); if (!rs.includes(r0)) rs.push(r0);
+      }
+      if (!rs.length) { const L = par.length; par.push(L); peak.push(dp); lab[p] = L; continue; }
+      rs.sort((u, v) => peak[v] - peak[u]);
+      const sau = (r0) => peak[r0] - dp >= Math.max(4, 0.3 * peak[r0]);
+      lab[p] = rs[0];
+      for (let k = 1; k < rs.length; k++) if (!(sau(rs[0]) && sau(rs[k]))) par[rs[k]] = rs[0];
+    }
+    const cut = [];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x; if (!lab[i]) continue; const a = goc(lab[i]);
+      for (const q of [i - 1, i + 1, i - W, i + W]) if (lab[q] && goc(lab[q]) !== a) { cut.push(i); break; }
+    }
+    for (const i of cut) m[i] = 0;
+  }
   function phanTich(src, sw, sh) {
     const r = cfg.roi || [0, 0, 1, 1];
     const rw = Math.max(1, (r[2] - r[0]) * sw), rh = Math.max(1, (r[3] - r[1]) * sh);
@@ -2113,6 +2155,7 @@ const vision = (() => {
         const cat = Math.max(sm, (cfg.loiMau ?? 0.6) * loi);
         for (const i of ds) if (sat[i] <= cat) m[i] = 0;
       }
+      tachVatDinh(m, W, H);
     } else if (canh === 'nen') {
       // trừ ảnh nền chụp lúc bàn trống: vật = điểm khác nền rõ. Bóng (tối đi nhưng giữ màu nền) → bỏ
       const bg = nenAnh && nenAnh.W === W && nenAnh.H === H ? nenAnh.d : null;
@@ -2177,7 +2220,7 @@ const vision = (() => {
     const quanhLaGiay = (x0, y0, x1, y1) => {          // tỉ lệ điểm giấy trên viền khung bao (nới rộng) của vật
       let c = 0, t = 0;
       const xa = Math.max(0, x0), xb = Math.min(W - 1, x1), ya = Math.max(0, y0), yb = Math.min(H - 1, y1);
-      const thu = (x, y) => { t++; if (nhan[y * W + x] === giayLon) c++; };
+      const thu = (x, y) => { const k = y * W + x; if (canh === 'mau' && mo[k]) return; t++; if (nhan[k] === giayLon) c++; };   // vật màu: vật bên cạnh không tính là ngoài giấy
       for (let x = xa; x <= xb; x += 2) { thu(x, ya); thu(x, yb); }
       for (let y = ya; y <= yb; y += 2) { thu(xa, y); thu(xb, y); }
       return t ? c / t : 0;
