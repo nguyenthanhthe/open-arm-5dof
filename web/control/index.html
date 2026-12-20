@@ -2049,14 +2049,76 @@ const vision = (() => {
     { lop: 'prism', a: 716, r: [0.23, 0.786, 0.794, -1.834, 14.324, 1.946] },
     { lop: 'penta', a: 797, r: [0.182, 0.828, 0.883, -10.987, 11.684, 1.625] },
     { lop: 'cube', a: 723, r: [0.095, 0.952, 0.871, -7.876, 6.083, 1.0] },
-    { lop: 'cyl', a: 865, r: [0.143, 0.782, 0.932, -4.253, 8.123, 1.412] }
+    { lop: 'cyl', a: 865, r: [0.143, 0.782, 0.932, -4.253, 8.123, 1.412] },
+    // 59 mẫu chọn từ 375 mẫu ghi trên camera thật (20/12: vật xoay, dời, camera dịch)
+    { lop: 'egg', a: 999, r: [0.072, 0.7829, 0.9727, -11.59, 12.4636, 1.2188] },
+    { lop: 'egg', a: 1035, r: [0.2182, 0.7001, 0.8177, -14.6892, 11.3925, 1.4588] },
+    { lop: 'egg', a: 1055, r: [0.1504, 0.7613, 0.8849, -13.094, 14.4833, 1.2178] },
+    { lop: 'egg', a: 997, r: [0.0938, 0.8052, 0.9211, -13.1235, 11.4871, 1.0196] },
+    { lop: 'egg', a: 1086, r: [0.1967, 0.7248, 0.8427, -15.9296, 14.9196, 1.3913] },
+    { lop: 'egg', a: 1014, r: [0.1282, 0.7656, 0.8973, -10.2871, 10.9561, 1.0917] },
+    { lop: 'egg', a: 1015, r: [0.0892, 0.8065, 0.941, -7.7304, 13.8659, 1.0833] },
+    { lop: 'egg', a: 998, r: [0.0658, 0.8201, 0.9714, -11.2438, 14.2187, 1.1563] },
+    { lop: 'egg', a: 1039, r: [0.1157, 0.7905, 0.9049, -8.6363, 13.1878, 1.1458] },
+    { lop: 'egg', a: 1065, r: [0.1751, 0.767, 0.8643, -12.5887, 13.313, 1.3404] },
+    { lop: 'egg', a: 1085, r: [0.1966, 0.7163, 0.8316, -16.1271, 14.4261, 1.6452] },
+    { lop: 'egg', a: 984, r: [0.0656, 0.8108, 0.9665, -8.4783, 12.0859, 1.0208] },
+    { lop: 'prism', a: 510, r: [0.2741, 0.8037, 0.7576, -2.8086, 9.2396, 2.1765] },
+    { lop: 'prism', a: 643, r: [0.2523, 0.7466, 0.7674, -9.8253, 15.1819, 1.9449] },
+    { lop: 'prism', a: 599, r: [0.2409, 0.795, 0.8106, -8.4694, 11.5831, 1.9545] },
+    { lop: 'prism', a: 608, r: [0.2729, 0.79, 0.7089, -3.0697, 6.387, 2.2778] },
+    { lop: 'prism', a: 454, r: [0.3094, 0.8022, 0.7279, -2.6643, 9.2612, 2.5076] },
+    { lop: 'prism', a: 403, r: [0.2857, 0.8605, 0.7525, -6.8689, 8.8311, 2.2857] },
+    { lop: 'prism', a: 452, r: [0.2883, 0.7587, 0.7429, -1.917, 9.5808, 2.3483] },
+    { lop: 'prism', a: 490, r: [0.2667, 0.7719, 0.7692, -5.576, 12.2658, 2.1765] },
+    { lop: 'prism', a: 420, r: [0.2527, 0.7983, 0.7918, -7.1103, 9.058, 2.0597] },
+    { lop: 'prism', a: 614, r: [0.2686, 0.8208, 0.7291, -3.4826, 6.8647, 2.2222] },
+    { lop: 'prism', a: 582, r: [0.2709, 0.7868, 0.7273, -3.2216, 8.8021, 2.2222] },
+    { lop: 'prism', a: 452, r: [0.2961, 0.7871, 0.7448, -5.2614, 10.6546, 2.3055] },
+    { lop: 'penta', a: 755, r: [0.1787, 0.7614, 0.8859, -8.1363, 11.6744, 1.4231] },
+    { lop: 'penta', a: 800, r: [0.1899, 0.8435, 0.8795, -7.7841, 9.8334, 1.7391] },
+    { lop: 'penta', a: 601, r: [0.1257, 0.7843, 0.9252, -8.598, 8.3857, 1.2917] },
+    { lop: 'penta', a: 608, r: [0.2009, 0.7232, 0.85, -9.1164, 9.6563, 1.3615] },
+    { lop: 'penta', a: 737, r: [0.1936, 0.7864, 0.8701, -8.9232, 10.1851, 1.7391] },
+    { lop: 'penta', a: 602, r: [0.1592, 0.74, 0.8826, -7.5397, 8.3017, 1.3692] },
+    { lop: 'penta', a: 663, r: [0.2111, 0.7772, 0.8685, -12.9869, 12.7632, 1.5] },
+    { lop: 'penta', a: 647, r: [0.199, 0.727, 0.8528, -13.2351, 12.0051, 1.5833] },
+    { lop: 'penta', a: 761, r: [0.1882, 0.8061, 0.8838, -13.3817, 12.2063, 1.6327] },
+    { lop: 'penta', a: 617, r: [0.1875, 0.7407, 0.8751, -11.3734, 10.2117, 1.5] },
+    { lop: 'penta', a: 706, r: [0.1912, 0.8278, 0.8723, -12.7739, 10.7789, 1.6087] },
+    { lop: 'penta', a: 640, r: [0.1882, 0.7887, 0.8927, -11.8244, 11.7352, 1.4583] },
+    { lop: 'cube', a: 758, r: [0.1157, 0.8679, 0.8711, -6.6453, 7.3955, 1.2676] },
+    { lop: 'cube', a: 685, r: [0.0996, 0.9579, 0.8669, -3.5218, 3.3036, 1.008] },
+    { lop: 'cube', a: 868, r: [0.1269, 0.9466, 0.8559, -9.7131, 8.8597, 1.2593] },
+    { lop: 'cube', a: 735, r: [0.0823, 0.9315, 0.9163, -6.0733, 6.9166, 1.0465] },
+    { lop: 'cube', a: 719, r: [0.0953, 0.9475, 0.8764, -8.7136, 6.427, 1.0488] },
+    { lop: 'cube', a: 720, r: [0.0892, 0.9449, 0.9121, -3.4071, 4.0372, 1.0116] },
+    { lop: 'cube', a: 808, r: [0.1447, 0.866, 0.8587, -7.9073, 6.6859, 1.2725] },
+    { lop: 'cube', a: 696, r: [0.0891, 0.9545, 0.9007, -5.3345, 6.0585, 1.0119] },
+    { lop: 'cube', a: 672, r: [0.0915, 0.9455, 0.8881, -4.9818, 4.0585, 1.0064] },
+    { lop: 'cube', a: 707, r: [0.0958, 0.9658, 0.8783, -6.1782, 5.355, 1.0385] },
+    { lop: 'cube', a: 685, r: [0.0809, 0.9217, 0.9034, -6.9565, 5.611, 1.0283] },
+    { lop: 'cube', a: 685, r: [0.1008, 0.9416, 0.8662, -6.4124, 5.0718, 1.0385] },
+    { lop: 'cyl', a: 872, r: [0.1709, 0.7678, 0.8977, -7.8082, 11.3889, 1.5] },
+    { lop: 'cyl', a: 622, r: [0.048, 0.854, 0.9569, 0.2845, 5.3462, 1.0385] },
+    { lop: 'cyl', a: 745, r: [0.1127, 0.8406, 0.9412, 2.8641, 7.6513, 1.36] },
+    { lop: 'cyl', a: 674, r: [0.0544, 0.782, 0.9772, -8.4294, 6.4444, 1.1481] },
+    { lop: 'cyl', a: 640, r: [0.0431, 0.842, 0.9682, -8.663, 10.8329, 1.0769] },
+    { lop: 'cyl', a: 913, r: [0.1625, 0.8203, 0.9177, -7.4638, 7.0665, 1.4913] },
+    { lop: 'cyl', a: 915, r: [0.1553, 0.8005, 0.918, -3.6115, 11.498, 1.4532] },
+    { lop: 'cyl', a: 707, r: [0.0651, 0.8118, 0.9688, -4.1987, 4.6773, 1.1481] },
+    { lop: 'cyl', a: 642, r: [0.0462, 0.8434, 0.9717, -4.0786, 7.1584, 1.0769] },
+    { lop: 'cyl', a: 673, r: [0.0661, 0.7802, 0.9759, -4.021, 4.2804, 1.1481] },
+    { lop: 'cyl', a: 924, r: [0.1579, 0.7941, 0.9122, -4.0421, 7.0652, 1.4769] }
   ];
   const dangDay = () => !!(document.getElementById('vsDayHinh') || {}).value;
   const dsMau = () => (cfg.mauHinh || []).length ? cfg.mauHinh : (cfg.canh === 'sang' ? MAU_TRANG : cfg.canh === 'mau' ? MAU_XANH : []);
-  function phanLoaiMau(f) {
+  function phanLoaiMau(f, a) {
     const ds = dsMau(); if (!ds.length) return null;
-    // mỗi hình lấy mẫu gần nhất của nó (không đếm phiếu: hình có nhiều mẫu không được lợi)
-    const kc = ds.map((m) => ({ lop: m.lop, d: Math.hypot(...tho(m).map((v, i) => (v - f[i]) / THANG[i])) })).sort((a, b) => a.d - b.d);
+    // mỗi hình lấy mẫu gần nhất của nó (không đếm phiếu: hình có nhiều mẫu không được lợi). Cảnh vật màu: cỡ vật
+    // (diện tích, quy về cả khung hình) cũng tính: cầu to gấp đôi lăng trụ tam giác dù hình bao có lúc giống nhau
+    const coCo = cfg.canh === 'mau' && a > 0;
+    const kc = ds.map((m) => ({ lop: m.lop, d: Math.hypot(...tho(m).map((v, i) => (v - f[i]) / THANG[i]), coCo && m.a ? Math.log(a / m.a) / 0.3 : 0) })).sort((a, b) => a.d - b.d);
     const lop = kc[0].lop, d1 = kc[0].d, khac = kc.find((x) => x.lop !== lop);
     // chưa chắc: gần hình khác gần bằng hình được chọn, hoặc xa mọi mẫu → hiện "?" để người dùng dạy thêm
     return { lop, kc: d1, mo: d1 > 2.4 || (khac && khac.d - d1 < 0.35) };
@@ -2136,7 +2198,8 @@ const vision = (() => {
     for (const i of cut) m[i] = 0;
   }
   function phanTich(src, sw, sh) {
-    const r = cfg.roi || [0, 0, 1, 1];
+    // vật màu: luôn phân tích cả khung (cỡ, độ phân giải giống lúc đo mẫu), khung vàng chỉ lọc tâm vật ở phanTichLoc
+    const r = cfg.canh === 'mau' ? [0, 0, 1, 1] : cfg.roi || [0, 0, 1, 1];
     const rw = Math.max(1, (r[2] - r[0]) * sw), rh = Math.max(1, (r[3] - r[1]) * sh);
     const W = PW, H = Math.max(20, Math.min(1000, Math.round(PW * rh / rw)));
     if (work.width !== W || work.height !== H) { work.width = W; work.height = H; }
@@ -2325,7 +2388,8 @@ const vision = (() => {
       }
       b.gat = gn ? 100 * gs / Math.max(1, gm) : 0;
       b.dt = dacTrung(b);
-      const hoc = phanLoaiMau(b.dt);                     // đã dạy mẫu → so với mẫu gần nhất
+      b.aN = Math.round(px.length * (r[2] - r[0]) * (r[2] - r[0]) * (PW / sw) ** 2 * (sw / PW) ** 2);   // diện tích quy về khung không cắt
+      const hoc = phanLoaiMau(b.dt, b.aN);                     // đã dạy mẫu → so với mẫu gần nhất
       if (hoc && dangDay()) { b.lop = hoc.lop; b.hoc = hoc.kc; b.mo = hoc.kc > HOC_XA || hoc.mo; b.la = hoc.kc > HOC_XA; }   // đang dạy: giữ cả vật lạ để bấm dạy
       else if (hoc) {
         // đã dạy mẫu: chỉ nhận thứ giống mẫu cả hình lẫn cỡ (bỏ đĩa đế, chân đế, khuôn, dây…)
@@ -2502,7 +2566,8 @@ const vision = (() => {
     const tongG = hg.reduce((a, b) => a + b, 0);
     const trungVi = (h) => { for (let v = 0, c = 0; v < 256; v++) { c += h[v]; if (c >= tongG / 2) return v; } return 128; };
     const gm = trungVi(hg), sm = trungVi(hs), dG = Math.max(18, gm * 0.1);
-    // khuôn có màu rõ (xanh…): mặt khuôn = điểm còn màu (> 45 % độ màu giữa khuôn, kể cả chỗ loá nhạt); lỗ = giấy gần như không màu
+    // khuôn có màu rõ (xanh…): mặt khuôn = điểm còn màu (> 45 % độ màu giữa khuôn, kể cả chỗ loá nhạt) để lấy bao khuôn;
+    // lỗ = nhạt màu (< 62 %: giấy) hoặc sáng hẳn (thành lỗ nhìn xiên, lỗ tam giác gần như chỉ thấy thành)
     const mauK = sm > 60, sT = Math.max(40, 0.45 * sm);
     // Lỗ nông nhìn xiên chỉ tối hơn mặt khuôn 10–40 (thành gần còn sáng): so với độ sáng mặt khuôn NGAY QUANH điểm
     // đó (trung bình các điểm mặt khuôn trong cửa sổ ±10 % khung, tích phân ảnh), không so với một ngưỡng chung.
@@ -2516,7 +2581,7 @@ const vision = (() => {
       const xa = Math.max(0, x - Rb), xb = Math.min(W, x + Rb + 1), ya = Math.max(0, y - Rb), yb = Math.min(H, y + Rb + 1);
       const c = Sc[yb * W1 + xb] - Sc[ya * W1 + xb] - Sc[yb * W1 + xa] + Sc[ya * W1 + xa];
       const bg = c > 20 ? (Ss[yb * W1 + xb] - Ss[ya * W1 + xb] - Ss[yb * W1 + xa] + Ss[ya * W1 + xa]) / c : gm, i = y * W + x;
-      if (mauK ? s[i] <= sT : (bg - g[i] > Math.max(9, bg * 0.05) || Math.abs(s[i] - sm) > 45)) m[i] = 1;
+      if (mauK ? (s[i] <= 0.62 * sm || g[i] > gm + 0.45 * (255 - gm)) : (bg - g[i] > Math.max(9, bg * 0.05) || Math.abs(s[i] - sm) > 45)) m[i] = 1;
     }
     // Thân khuôn = mảng "mặt khuôn" lớn nhất; chỉ tìm lỗ bên trong bao lồi của nó (thu vào một chút). Giấy trắng
     // quanh khuôn màu cũng khác mặt khuôn: không giới hạn thì lỗ sát mép (mép khuôn mỏng, bị loá) dính ra ngoài và bị bỏ.
@@ -2650,10 +2715,15 @@ const vision = (() => {
     // Xếp cả bộ một lúc: khuôn có 2 lỗ tròn + tam giác + vuông + lục (ngũ) giác. Lỗ nhìn xiên bị khuyết một phía
     // (thành gần sáng) nên hoạ âm lẫn: chọn cách gán có tổng "độ lệch khỏi hình chuẩn" nhỏ nhất, lỗ thừa bỏ qua.
     const np = SO_CANH.penta, khe = [0, 0, 3, 4, np];
+    const Ds = ls.map((h) => h.D).sort((a, b) => a - b), Dmed = Ds[Ds.length >> 1] || 0;
     const gia = (h, k) => {
       if (!h.hv) return h.n === k ? 0 : 3;
       if (!k) return (Math.max(...Object.values(h.hv)) / 0.03) ** 2;
-      return (1 - Math.min((h.hv[k] || 0) / BIEN[k], 1.3)) ** 2;
+      // tam giác cũng có hoạ âm bậc 6 (bậc 2 của 3): lục / ngũ giác mà hoạ âm 3 mạnh thì là tam giác, phạt thêm
+      const phat = k !== 3 ? 2 * Math.max(0, (h.hv[3] || 0) / BIEN[3] - 0.4) ** 2 : 0;
+      // lỗ to hẳn các lỗ khác là lỗ cầu / trứng (vật to nhất), không phải đa giác
+      const to = Dmed && h.D > 1.35 * Dmed ? 0.8 : 0;
+      return (1 - Math.min((h.hv[k] || 0) / BIEN[k], 1.3)) ** 2 + phat + to;
     };
     const ds7 = ls.slice().sort((a, b) => b.D - a.D).slice(0, 7);
     let tot = null;
@@ -3355,7 +3425,7 @@ const vision = (() => {
     const r = phanTich(vid, vid.videoWidth, vid.videoHeight);
     khuonTuDong();
     r.bo = r.blobs.filter((b) => (b.boVi = laChanDe(b)));
-    r.blobs = r.blobs.filter((b) => !b.boVi && !(cfg.khuonRoi && trongHcn(b.n, cfg.khuonRoi)));   // lỗ / vật đã nằm trong khuôn: không gắp
+    r.blobs = r.blobs.filter((b) => !b.boVi && !(cfg.khuonRoi && trongHcn(b.n, cfg.khuonRoi)) && !(cfg.canh === 'mau' && cfg.roi && !trongHcn(b.n, cfg.roi)));   // lỗ / vật đã nằm trong khuôn: không gắp
     return r;
   }
   async function nhinOnDinh() {                         // gộp 6 khung hình: vật phải thấy ≥ 4 lần, lấy trung bình vị trí
@@ -3534,7 +3604,7 @@ const vision = (() => {
       if (!c) return;
       vt = c.n.slice();
       const gan = Math.min(...cfg.mauHinh.filter((m) => m.lop === lop).map((m) => Math.hypot(...tho(m).map((v, i) => (v - c.dt[i]) / THANG[i]))));
-      if (gan > 0.7) { cfg.mauHinh.push({ lop, a: c.area, r: c.dt.map((v) => +v.toFixed(4)) }); them++; if (cfg.mauHinh.length > 400) cfg.mauHinh.shift(); }
+      if (gan > 0.7) { cfg.mauHinh.push({ lop, a: c.aN || c.area, r: c.dt.map((v) => +v.toFixed(4)) }); them++; if (cfg.mauHinh.length > 400) cfg.mauHinh.shift(); }
       thongBao(`Đang dạy xoay ${LOP[lop]}: xoay vật từ từ… còn ${Math.ceil(con)} s · đã lưu ${them} mẫu`);
     }, 300);
   }
@@ -3546,7 +3616,7 @@ const vision = (() => {
     const day = $('vsDayHinh').value;
     if (day) {                                          // dạy hình: gán vật bấm vào là hình đang chọn
       if (!best) { thongBao('Bấm đúng vào một vật có viền.'); return; }
-      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, a: best.area, r: best.dt.map((v) => +v.toFixed(4)) });
+      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, a: best.aN || best.area, r: best.dt.map((v) => +v.toFixed(4)) });
       if (cfg.mauHinh.length > 400) cfg.mauHinh.shift();
       luu(); uiMau(); dayXoay(best, day); return;
     }
