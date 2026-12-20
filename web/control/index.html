@@ -314,7 +314,14 @@
         <label class="dock-opt"><input type="checkbox" id="vsDay"> <span>Dạy lỗ khuôn: bấm vào vật → tay gắp lên rồi dừng → đưa vào lỗ → <b>Lưu Thả</b> (tab Dạy)</span></label>
         <label class="dock-opt"><input type="checkbox" id="vs3D" checked> <span>Hiện vật camera thấy và lỗ khuôn đã dạy lên mô phỏng 3D</span></label>
         <label class="field">Giá camera A03s trong 3D
-          <select id="vsGia"><option value="rieng">Giá camera đứng riêng: đặt đúng chỗ tính từ hiệu chỉnh</option><option value="auto">Giá kẹp vào chân đế: xoay đế theo chỗ camera</option><option value="0">Giữ như CAD</option></select></label>
+          <select id="vsGia"><option value="chan">Giá cắm vào chân đế số… (chọn bên dưới)</option><option value="rieng">Giá camera đứng riêng: đặt đúng chỗ tính từ hiệu chỉnh</option><option value="auto">Giá kẹp vào chân đế: xoay đế theo chỗ camera</option><option value="0">Giữ như CAD</option></select></label>
+        <div class="hint" style="margin:4px 0 6px">Trong mô phỏng 3D: 4 chân đế có số <b>Chân 1…4</b>, quanh đế có <b>vòng chia độ</b> (0° = hướng cánh tay khi đứng thẳng, J1 = 0; số tăng ngược kim đồng hồ nhìn từ trên).</div>
+        <div class="row2">
+          <label class="field" style="margin:0">Giá camera cắm vào
+            <select id="vsGiaChan"><option value="1">Chân 1</option><option value="2">Chân 2</option><option value="3">Chân 3</option><option value="4">Chân 4</option></select></label>
+          <label class="field" style="margin:0">Chân 1 ngoài đời ở vạch (°)
+            <input type="number" id="vsChan1" step="5" style="width:80px"></label>
+        </div>
         <label class="field">Xoay đế thêm (°, + = ngược kim đồng hồ nhìn từ trên)
           <input type="number" id="vsGiaLech" step="5" value="0" style="width:80px"></label>
         <div class="hint" id="vsGiaTxt"></div>
@@ -968,6 +975,7 @@ try { BAN = { ...BAN, ...JSON.parse(localStorage.getItem('oa_mat_ban') || '{}') 
 const banV = (th, u) => { const t = th * Math.PI / 180, d = u - 170; return BAN.a + (BAN.k || 0) * d + (BAN.q || 0) * d * d / 100 + (BAN.c || 0) * u * Math.sin(t) + (BAN.b || 0) * u * Math.cos(t); };
 let capNhatBan3D = () => {};
 let capNhatVat3D = () => {};
+let gocChan = null;                   // góc 4 chân đế trong CAD (độ, hệ cánh tay, 0° = hướng tay J1 = 0, ngược kim đồng hồ)
 let datGiaCam = () => '';            // (chân 1…4 | hướng camera trong hệ cánh tay, độ) → đặt giá A03s lên chân đó; trả về chân đã chọn          // vật camera thấy + lỗ khuôn đã dạy → cảnh 3D (gán ở phần 3D)
 
 function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
@@ -2658,10 +2666,15 @@ const vision = (() => {
     return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() {
-    const v = ['rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'rieng'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
-    const c = v === '0' ? null : choCamera();
-    const d = datGiaCam({ cheDo: v, cam: c, them: +cfg.giaLech || 0 });
-    $('vsGiaTxt').textContent = v === '0' ? `Như CAD, đế xoay thêm ${d}.` : !Hm ? 'Chưa hiệu chỉnh: giá camera để như CAD.'
+    const v = ['chan', 'rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'rieng'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
+    const chan = Math.min(4, Math.max(1, +cfg.giaChan || 1)); $('vsGiaChan').value = String(chan);
+    $('vsGiaChan').disabled = v !== 'chan';
+    $('vsChan1').value = gocChan ? Math.round(((gocChan[0] + (+cfg.giaLech || 0)) % 360 + 360) % 360) : '';
+    const c = v === '0' || v === 'chan' ? null : choCamera();
+    const d = datGiaCam({ cheDo: v, cam: c, them: +cfg.giaLech || 0, chan });
+    const vach = gocChan ? ' Chân bây giờ ở vạch: ' + gocChan.map((g, i) => `${i + 1} → ${Math.round(((g + (+cfg.giaLech || 0)) % 360 + 360) % 360)}°`).join(', ') + '.' : '';
+    $('vsGiaTxt').textContent = v === 'chan' ? `Giá camera trên chân ${chan}, đế xoay thêm ${d}.${vach}`
+      : v === '0' ? `Như CAD, đế xoay thêm ${d}.${vach}` : !Hm ? 'Chưa hiệu chỉnh: giá camera để như CAD.'
       : c == null ? 'Không tính được chỗ camera (camera nhìn gần thẳng xuống): giá để như CAD.'
       : `Camera tính từ hiệu chỉnh: hướng ${c.huong.toFixed(0)}°, cách trục đế ${c.xa.toFixed(0)} mm, cao ${c.cao.toFixed(0)} mm` +
         (v === 'auto' ? ` → xoay đế ${d}.` : '. So với thước đo thật: lệch nhiều thì hiệu chỉnh lại.');
@@ -3631,6 +3644,12 @@ const vision = (() => {
   $('vsChiGiay').addEventListener('change', (e) => { cfg.chiGiay = e.target.checked; luu(); });
   $('vsGia').addEventListener('change', (e) => { cfg.gia = e.target.value; luu(); uiGia(); });
   $('vsGiaLech').addEventListener('change', (e) => { cfg.giaLech = +e.target.value || 0; luu(); uiGia(); });
+  $('vsGiaChan').addEventListener('change', (e) => { cfg.giaChan = +e.target.value; luu(); uiGia(); });
+  $('vsChan1').addEventListener('change', (e) => {     // chân 1 ngoài đời ở vạch X° → đế xoay thêm X − góc chân 1 trong CAD
+    if (!gocChan || e.target.value === '') return;
+    let d = +e.target.value - gocChan[0]; d = ((d + 180) % 360 + 360) % 360 - 180;
+    cfg.giaLech = Math.round(d); luu(); uiGia();
+  });
   setTimeout(uiGia, 0); addEventListener('oa-mohinh', uiGia);
   $('vs3D').checked = cfg.hien3D !== false;
   $('vs3D').addEventListener('change', (e) => { cfg.hien3D = e.target.checked; luu(); guiLen3D(); });
@@ -3772,7 +3791,32 @@ if (renderer) {
   // Giá A03s trong 3D. 'rieng': giá đứng riêng, điện thoại đặt đúng tâm camera tách ra từ hiệu chỉnh, tay đòn
   // hướng về chỗ camera nhìn. 'auto': giá kẹp chân đế, cả đế xoay quanh J1 cho giá tới hướng camera
   // (servo J1 lắp thật có thể lệch so với chân CAD). Vật, lỗ khuôn, cánh tay luôn ở hệ cánh tay.
-  const deQuay = new THREE.Matrix4(), giaMat = new THREE.Matrix4(); let giaC0 = null, giaB0 = null, giaCho = null;
+  const deQuay = new THREE.Matrix4(), giaMat = new THREE.Matrix4(); let giaC0 = null, giaB0 = null, giaCho = null, chanGia0 = 0;
+  // vòng chia độ quanh đế (đứng yên, hệ cánh tay): 0° = hướng tay khi J1 = 0, +ngược kim đồng hồ nhìn từ trên
+  const vongDo = new THREE.Group(), soChan = new THREE.Group(); scene.add(vongDo); scene.add(soChan);
+  soChan.matrixAutoUpdate = false;
+  const nhanNho = (text, nen, chu, cao = 0.011) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 40px system-ui, sans-serif';
+    const w = Math.ceil(g.measureText(text).width) + 20; c.width = w; c.height = 54;
+    g.font = 'bold 40px system-ui, sans-serif'; g.fillStyle = nen; g.fillRect(0, 0, w, 54); g.fillStyle = chu; g.fillText(text, 10, 41);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+    sp.scale.set(cao * w / 54, cao, 1); sp.renderOrder = 11; return sp;
+  };
+  {
+    const R = 0.255, vach = [];
+    for (let a = 0; a < 360; a += 5) {
+      const t = rad(a), L = a % 30 ? 0.006 : 0.014;
+      vach.push(new THREE.Vector3(-Math.cos(t) * R, 0, Math.sin(t) * R), new THREE.Vector3(-Math.cos(t) * (R + L), 0, Math.sin(t) * (R + L)));
+      if (a % 30 === 0) {
+        const sp = nhanNho(a === 0 ? '0° tay thẳng' : `${a}°`, a === 0 ? 'rgba(232,112,42,.9)' : 'rgba(255,255,255,.85)', a === 0 ? '#fff' : '#263238', 0.017);
+        const r2 = R + 0.04 + (a === 0 ? 0.045 : 0); sp.position.set(-Math.cos(t) * r2, 0.004, Math.sin(t) * r2); vongDo.add(sp);
+      }
+    }
+    const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(vach), new THREE.LineBasicMaterial({ color: 0x546e7a }));
+    vongDo.add(ls);
+    const tron = new THREE.Mesh(new THREE.RingGeometry(R - 0.0008, R + 0.0008, 128), new THREE.MeshBasicMaterial({ color: 0x546e7a, side: THREE.DoubleSide }));
+    tron.rotation.x = -Math.PI / 2; vongDo.add(tron);
+  }
   const raCanh = (x, y) => [-x / 1000, y / 1000];
   datGiaCam = (o) => {
     giaCho = o;
@@ -3783,6 +3827,9 @@ if (renderer) {
     }
     d = Math.atan2(Math.sin(d), Math.cos(d));
     deQuay.makeRotationY(d); giaMat.copy(deQuay);
+    if (o.cheDo === 'chan' && gocChan && chanGia0) {      // giá cắm vào chân o.chan: quay giá quanh trục J1 từ chân CAD sang chân đó
+      giaMat.multiply(new THREE.Matrix4().makeRotationY(rad(gocChan[o.chan - 1] - gocChan[chanGia0 - 1])));
+    }
     if (o.cheDo === 'rieng' && c && giaC0 && giaB0) {
       const [X, Z] = raCanh(c.x, c.y), [LX, LZ] = raCanh(c.nhin[0], c.nhin[1]);
       const phi = Math.atan2(-(LZ - Z), LX - X) - Math.atan2(-(giaC0[1] - giaB0[1]), giaC0[0] - giaB0[0]);
@@ -3891,6 +3938,26 @@ if (renderer) {
     // hướng 4 chân đế và chân đang mang giá A03s (theo hộp bao trong mô hình, đế đứng yên nên hệ = hệ cảnh)
     const tam = (n) => { const o = root.getObjectByName(n); if (!o) return null; o.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); return [c.x, c.z]; };
     giaB0 = tam('pa03s_stand_base');
+    {                                                   // đầu 4 chân đế: đỉnh xa trục J1 nhất → góc (hệ cánh tay) + nhãn "Chân k"
+      const v = new THREE.Vector3(), dau = [];
+      for (let k = 1; k <= 4; k++) {
+        const o = root.getObjectByName('p01_base_leg_' + k); let best = null;
+        if (o) o.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position;
+          for (let i = 0; i < P.count; i += 2) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const r = Math.hypot(v.x, v.z); if (!best || r > best[0]) best = [r, v.x, v.z]; } });
+        dau.push(best);
+      }
+      if (dau.every(Boolean)) {
+        gocChan = dau.map((b) => ((dg(Math.atan2(b[2], -b[1])) % 360) + 360) % 360);
+        dau.forEach((b, i) => {
+          const sp = nhanNho(`Chân ${i + 1}`, 'rgba(25,118,210,.92)', '#fff', 0.024), k = (b[0] + 0.03) / b[0];
+          sp.position.set(b[1] * k, 0.03, b[2] * k); soChan.add(sp);
+        });
+        if (giaB0) {                                    // chân đang mang giá trong CAD = chân gần chân giá nhất
+          const gB = ((dg(Math.atan2(giaB0[1], -giaB0[0])) % 360) + 360) % 360;
+          chanGia0 = 1 + gocChan.map((g) => Math.abs(((g - gB + 540) % 360) - 180)).reduce((bi, d, i, a) => (d < a[bi] ? i : bi), 0);
+        }
+      }
+    }
     {                                                   // chỗ điện thoại = phần tay đòn xa chân giá nhất (25 % đỉnh xa nhất)
       const o = root.getObjectByName('pa03s_stand_cradle_boom'), ds = [], v = new THREE.Vector3();
       if (o && giaB0) o.traverse((m) => { if (!m.isMesh) return; const P = m.geometry.attributes.position;
@@ -4027,6 +4094,7 @@ if (renderer) {
     if (nodes.length) {
       const W = linkMatrices(qShown());
       for (const n of nodes) { n.obj.matrix.copy(W[n.link] || new THREE.Matrix4()); if (n.gia) n.obj.matrix.premultiply(giaMat); else if (n.de) n.obj.matrix.premultiply(deQuay); n.obj.matrixWorldNeedsUpdate = true; }
+      soChan.matrix.copy(deQuay); soChan.matrixWorldNeedsUpdate = true; vongDo.position.y = BAN.a / 1000 + 0.002;
       if (gripper) {
         gripper.root.matrix.copy(W.hand);
         gripper.root.matrixWorldNeedsUpdate = true;
