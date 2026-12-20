@@ -2602,7 +2602,7 @@ const vision = (() => {
           <select data-i="${i}">${['', ...Object.keys(IDX)].map((k) => `<option value="${k}"${k === (h.lop || '') ? ' selected' : ''}>${k ? LOP[k] : '— bỏ qua —'}</option>`).join('')}</select>
           <span class="hint" style="margin:0">${h.n ? h.n + ' cạnh' : 'tròn'} · Ø${h.D} mm${h.n ? ` · xoay ${Math.round(h.ang)}°` : ''}${h.trung ? ' · trùng hình lỗ khác' : h.loi ? ' · ⚠ ' + h.loi : h.lop ? ' · ✓' : ''}</span></div>`).join('');
   }
-  function veKhuon(W, H) {
+  function veKhuon(W, H, nhan) {
     const r = cfg.khuonRoi; if (!r) return;
     vctx.strokeStyle = '#ff9800'; vctx.setLineDash([8, 4]); vctx.lineWidth = 2;
     vctx.strokeRect(r[0] * W, r[1] * H, (r[2] - r[0]) * W, (r[3] - r[1]) * H); vctx.setLineDash([]);
@@ -2613,9 +2613,8 @@ const vision = (() => {
       h.polyN.forEach((p, k) => (k ? vctx.lineTo(p[0] * W, p[1] * H) : vctx.moveTo(p[0] * W, p[1] * H)));
       vctx.closePath(); vctx.stroke(); vctx.setLineDash([]);
       const cx = h.polyN.reduce((s, p) => s + p[0], 0) / h.polyN.length * W, cy = h.polyN.reduce((s, p) => s + p[1], 0) / h.polyN.length * H;
-      const t = `Lỗ ${i + 1} ${h.lop ? LOP[h.lop] : '?'}`, w = vctx.measureText(t).width + 8;
-      vctx.fillStyle = 'rgba(0,0,0,.65)'; vctx.fillRect(cx - w / 2, cy - 8, w, 15);
-      vctx.fillStyle = '#fff'; vctx.fillText(t, cx - w / 2 + 4, cy + 3);
+      const R = Math.max(6, ...h.polyN.map((p) => Math.hypot(p[0] * W - cx, p[1] * H - cy)));
+      nhan.push({ X: cx, Y: cy, R, mau: c, t1: `Lỗ ${h.lop ? LOP[h.lop] : '?'}`, t2: '' });
     });
   }
   $('vsKhuonVe').addEventListener('click', () => {
@@ -2990,33 +2989,60 @@ const vision = (() => {
       vctx.fillStyle = 'rgba(0,0,0,.45)'; const t = `${b.boVi} (bỏ qua)`, w = vctx.measureText(t).width + 8;
       vctx.fillRect(b.n[0] * W - w / 2, b.n[1] * H - 8, w, 16); vctx.fillStyle = '#ccc'; vctx.fillText(t, b.n[0] * W - w / 2 + 4, b.n[1] * H + 4);
     }
-    const nhanDat = [];                                  // nhãn đã vẽ: nhãn sau đẩy lên / xuống cho khỏi chồng
+    const nhan = [];                                     // nhãn vật + lỗ: vẽ viền trước, đặt nhãn sau cho khỏi chồng
+    const banKinh = (P) => { const cx = P.reduce((s, p) => s + p[0], 0) / P.length * W, cy = P.reduce((s, p) => s + p[1], 0) / P.length * H;
+      return Math.max(6, ...P.map((p) => Math.hypot(p[0] * W - cx, p[1] * H - cy))); };
+    const ngan = (t, n) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
     for (const b of kq.blobs) {
       vctx.strokeStyle = MAU[b.lop]; vctx.lineWidth = 3; vctx.beginPath();
       b.polyN.forEach((p, i) => (i ? vctx.lineTo(p[0] * W, p[1] * H) : vctx.moveTo(p[0] * W, p[1] * H)));
       vctx.closePath(); vctx.stroke();
       const X = b.n[0] * W, Y = b.n[1] * H;
       if (b.n2) { vctx.beginPath(); vctx.moveTo(X, Y); vctx.lineTo(X + (b.n2[0] - b.n[0]) * W * 3, Y + (b.n2[1] - b.n[1]) * H * 3); vctx.stroke(); }
-      let t = b.la ? `chưa rõ (giống ${LOP[b.lop]}?) · bấm để dạy` : (b.lop === 'cube' && b.dai ? 'Hộp chữ nhật' : LOP[b.lop]) + (b.mo ? ' ?' : '');
-      if (b.lop === 'egg' || b.lop === 'cyl') t += ` (vòm ${b.vom.toFixed(0)})`;
-      if (Hm) {
+      const t1 = b.la ? 'Chưa rõ · bấm để dạy' : (b.lop === 'cube' && b.dai ? 'Hộp chữ nhật' : LOP[b.lop]) + (b.mo ? ' ?' : '');
+      let t2 = b.la ? `giống ${LOP[b.lop]}?` : '';
+      if (Hm && !b.la) {
         const q = poseGap(b);
-        t += q ? ` · J5 ${q[4].toFixed(0)}°${q.j5Tha != null ? `→${q.j5Tha.toFixed(0)}°` : ''}` : ` · ${b.lyDo}`;
-        if (q && !demo.state.items[IDX[b.lop]].placePose) t += ' · chưa dạy khuôn';
+        t2 = q ? `J5 ${q[4].toFixed(0)}°${q.j5Tha != null ? ` → ${q.j5Tha.toFixed(0)}°` : ''}${demo.state.items[IDX[b.lop]].placePose ? '' : ' · chưa có lỗ'}` : '⚠ ' + ngan(b.lyDo || '', 30);
       }
-      vctx.font = 'bold 11px system-ui, sans-serif';
-      const w = vctx.measureText(t).width + 8, x0 = Math.max(0, Math.min(W - w, X - w / 2));
-      let y0 = Y - 26;
-      const cham = (y) => nhanDat.some((r) => x0 < r[0] + r[2] && r[0] < x0 + w && y < r[1] + 16 && r[1] < y + 16);
-      for (let k = 1; cham(y0) && k < 12; k++) y0 = Y - 26 + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 17 + (k % 2 ? 0 : 30);
-      nhanDat.push([x0, y0, w]);
-      if (Math.abs(y0 - (Y - 26)) > 1) { vctx.strokeStyle = MAU[b.lop]; vctx.lineWidth = 1; vctx.beginPath(); vctx.moveTo(X, Y); vctx.lineTo(X, y0 + 8); vctx.stroke(); }
-      vctx.fillStyle = 'rgba(0,0,0,.7)'; vctx.fillRect(x0, y0, w, 16);
-      vctx.fillStyle = MAU[b.lop]; vctx.fillRect(x0, y0, 3, 16); vctx.fillStyle = '#fff'; vctx.fillText(t, x0 + 5, y0 + 12);
-      vctx.font = 'bold 12px system-ui, sans-serif';
+      nhan.push({ X, Y, R: banKinh(b.polyN), mau: MAU[b.lop], t1, t2 });
     }
     veThem(W, H);
-    veKhuon(W, H);
+    veKhuon(W, H, nhan);
+    // Đặt nhãn: thử quanh vật (trên, dưới, trái, phải, chéo; xa dần), bỏ chỗ chồng nhãn đã đặt, che tâm vật khác
+    // hoặc ra ngoài khung. Nhãn rời xa vật thì có vạch nối.
+    const dat = cfg.khuonRoi ? [[cfg.khuonRoi[0] * W, cfg.khuonRoi[1] * H, 52, 17]] : [], tam = nhan.map((o) => [o.X, o.Y]);   // chừa chữ KHUÔN
+    nhan.sort((a, b) => a.Y - b.Y);
+    for (const o of nhan) {
+      vctx.font = 'bold 11px system-ui, sans-serif'; const w1 = vctx.measureText(o.t1).width;
+      vctx.font = '10px system-ui, sans-serif'; const w2 = o.t2 ? vctx.measureText(o.t2).width : 0;
+      const w = Math.max(w1, w2) + 10, h = o.t2 ? 27 : 15, M = 3;
+      const hong = (x, y) => x < 0 || y < 0 || x + w > W || y + h > H
+        || dat.some((r) => x < r[0] + r[2] + M && r[0] < x + w + M && y < r[1] + r[3] + M && r[1] < y + h + M)
+        || tam.some(([cx, cy]) => (cx !== o.X || cy !== o.Y) && cx > x - 4 && cx < x + w + 4 && cy > y - 4 && cy < y + h + 4);
+      let cho = null;
+      for (const k of [1, 1.7, 2.5, 3.5]) {
+        const d = o.R * k + 4;
+        for (const [ux, uy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [0.8, -0.8], [-0.8, -0.8], [0.8, 0.8], [-0.8, 0.8]]) {
+          const x = o.X + ux * d - (ux > 0.1 ? 0 : ux < -0.1 ? w : w / 2), y = o.Y + uy * d - (uy > 0.1 ? 0 : uy < -0.1 ? h : h / 2);
+          if (!hong(x, y)) { cho = [x, y, k]; break; }
+        }
+        if (cho) break;
+      }
+      if (!cho) cho = [Math.max(0, Math.min(W - w, o.X - w / 2)), Math.max(0, Math.min(H - h, o.Y - o.R - h - 4)), 1];
+      const [x, y, k] = cho;
+      dat.push([x, y, w, h]);
+      if (k > 1) {                                       // vạch nối từ mép vật tới nhãn
+        const lx = Math.max(x, Math.min(x + w, o.X)), ly = Math.max(y, Math.min(y + h, o.Y)), L = Math.hypot(lx - o.X, ly - o.Y) || 1;
+        vctx.strokeStyle = o.mau; vctx.lineWidth = 1.2; vctx.beginPath();
+        vctx.moveTo(o.X + (lx - o.X) * o.R * 0.8 / L, o.Y + (ly - o.Y) * o.R * 0.8 / L); vctx.lineTo(lx, ly); vctx.stroke();
+      }
+      vctx.fillStyle = 'rgba(0,0,0,.72)'; vctx.fillRect(x, y, w, h);
+      vctx.fillStyle = o.mau; vctx.fillRect(x, y, 3, h);
+      vctx.fillStyle = '#fff'; vctx.font = 'bold 11px system-ui, sans-serif'; vctx.fillText(o.t1, x + 6, y + 11);
+      if (o.t2) { vctx.fillStyle = '#cfd8dc'; vctx.font = '10px system-ui, sans-serif'; vctx.fillText(o.t2, x + 6, y + 23); }
+    }
+    vctx.font = 'bold 12px system-ui, sans-serif';
     for (const p of cfg.pts) { const X = p.img[0] * W, Y = p.img[1] * H; vctx.strokeStyle = '#00e5ff'; vctx.lineWidth = 2; vctx.beginPath(); vctx.moveTo(X - 6, Y); vctx.lineTo(X + 6, Y); vctx.moveTo(X, Y - 6); vctx.lineTo(X, Y + 6); vctx.stroke(); }
   }
   // kéo chuột = khoanh vùng nhận dạng; bấm vào một vật = gắp riêng vật đó
