@@ -2112,7 +2112,13 @@ const vision = (() => {
     { lop: 'cyl', a: 924, r: [0.1579, 0.7941, 0.9122, -4.0421, 7.0652, 1.4769] }
   ];
   const dangDay = () => !!(document.getElementById('vsDayHinh') || {}).value;
-  const dsMau = () => (cfg.mauHinh || []).length ? cfg.mauHinh : (cfg.canh === 'sang' ? MAU_TRANG : cfg.canh === 'mau' ? MAU_XANH : []);
+  // mẫu tự dạy chỉ dùng ở đúng cảnh đã dạy (mẫu vật trắng cũ không làm sai vật xanh). Cảnh vật màu: mẫu dạy thêm
+  // được cộng vào bộ mẫu có sẵn chứ không thay nó
+  const dsMau = () => {
+    const day = (cfg.mauHinh || []).filter((m) => m.canh ? m.canh === cfg.canh : cfg.canh !== 'mau');
+    const goc = cfg.canh === 'sang' ? MAU_TRANG : cfg.canh === 'mau' ? MAU_XANH : [];
+    return cfg.canh === 'mau' ? goc.concat(day) : day.length ? day : goc;
+  };
   function phanLoaiMau(f, a) {
     const ds = dsMau(); if (!ds.length) return null;
     // mỗi hình lấy mẫu gần nhất của nó (không đếm phiếu: hình có nhiều mẫu không được lợi). Cảnh vật màu: cỡ vật
@@ -3666,7 +3672,7 @@ const vision = (() => {
       if (!c) return;
       vt = c.n.slice();
       const gan = Math.min(...cfg.mauHinh.filter((m) => m.lop === lop).map((m) => Math.hypot(...tho(m).map((v, i) => (v - c.dt[i]) / THANG[i]))));
-      if (gan > 0.7) { cfg.mauHinh.push({ lop, a: c.aN || c.area, r: c.dt.map((v) => +v.toFixed(4)) }); them++; if (cfg.mauHinh.length > 400) cfg.mauHinh.shift(); }
+      if (gan > 0.7) { cfg.mauHinh.push({ lop, canh: cfg.canh, a: c.aN || c.area, r: c.dt.map((v) => +v.toFixed(4)) }); them++; if (cfg.mauHinh.length > 400) cfg.mauHinh.shift(); }
       thongBao(`Đang dạy xoay ${LOP[lop]}: xoay vật từ từ… còn ${Math.ceil(con)} s · đã lưu ${them} mẫu`);
     }, 300);
   }
@@ -3678,7 +3684,7 @@ const vision = (() => {
     const day = $('vsDayHinh').value;
     if (day) {                                          // dạy hình: gán vật bấm vào là hình đang chọn
       if (!best) { thongBao('Bấm đúng vào một vật có viền.'); return; }
-      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, a: best.aN || best.area, r: best.dt.map((v) => +v.toFixed(4)) });
+      cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, canh: cfg.canh, a: best.aN || best.area, r: best.dt.map((v) => +v.toFixed(4)) });
       if (cfg.mauHinh.length > 400) cfg.mauHinh.shift();
       luu(); uiMau(); dayXoay(best, day); return;
     }
@@ -3905,9 +3911,9 @@ const vision = (() => {
   $('vsNen').addEventListener('click', chupNen);
   $('vsNenClr').addEventListener('click', () => { cfg.nen = []; cfg.nenLuc = 0; nenAnh = null; luuNenAnh(); luu(); uiNen(); thongBao('Đã xoá nền.'); });
   function uiMau() {
-    const ds = cfg.mauHinh || [], dem = {};
+    const ds = (cfg.mauHinh || []).filter((m) => m.canh ? m.canh === cfg.canh : cfg.canh !== 'mau'), dem = {};
     for (const m of ds) dem[m.lop] = (dem[m.lop] || 0) + 1;
-    $('vsMauTxt').textContent = ds.length ? 'Mẫu đã dạy: ' + Object.keys(LOP).map((k) => `${LOP[k]} ${dem[k] || 0}`).join(' · ')
+    $('vsMauTxt').textContent = ds.length ? (cfg.canh === 'mau' ? 'Mẫu sẵn bộ vật xanh + mẫu dạy thêm: ' : 'Mẫu đã dạy: ') + Object.keys(LOP).map((k) => `${LOP[k]} ${dem[k] || 0}`).join(' · ')
       : cfg.canh === 'mau' ? 'Đang dùng mẫu sẵn của bộ 5 vật xanh. Nhận sai → chọn "Dạy: …" rồi bấm vào vật (xoay vật vài vòng).'
       : cfg.canh === 'sang' ? 'Đang dùng mẫu sẵn của bộ 5 vật trắng. Vật khác / camera dời chỗ mà nhận sai → chọn "Dạy: …" rồi bấm vào vật.'
       : 'Chưa dạy mẫu: đang đoán hình theo luật. Nhận sai hoặc nhận cả đồ khác → chọn "Dạy: …" rồi bấm vào từng vật.';
