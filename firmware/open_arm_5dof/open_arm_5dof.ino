@@ -59,7 +59,7 @@ const float CHIEU[SO_TRUC]    = { 1, -1, -1, -1,  1, -1};   // vai (05/12), khu�
 // Khuỷu J3: CAD cho tới -135° nhưng servo chỉ quay 180° quanh vị trí giữa, nên chỉ tới -90°.
 const float KHOP_NHO_NHAT[SO_KHOP] = {-90, -30, -80, -85, -28};   // khuỷu -80° = servo 174,5°, cổ tay -85° = servo 176,8°; J5 chạm cơ khí ở 800 µs (-34°), dừng ở -28°
 // Vai J2: đã lắp lại đĩa servo (09/12/2026), đứng thẳng ở 1560 µs: cúi trước tới 90° (servo còn 5,4°).
-const float KHOP_LON_NHAT[SO_KHOP] = { 90,  90,  90,  90,  90};   // khuỷu gập trước tới 90° (09/12/2026, servo còn 4,5°)
+const float KHOP_LON_NHAT[SO_KHOP] = { 90,  90,  90,  90, 115};   // khuỷu gập trước tới 90° (09/12/2026, servo còn 4,5°); J5 115° = servo 176,2° (20/12/2026)
 
 // Tay kẹp ngón trượt (bánh răng – thanh răng): độ mở tỉ lệ thuận với góc servo.
 // Đo 05/12/2026: 2144 µs hai ngón chạm nhau (0 mm), 600 µs mở hết 45 mm.

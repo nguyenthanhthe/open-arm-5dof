@@ -558,7 +558,7 @@ const JOINTS = [
   { key: 'J2', name: 'J2 · Vai',            min: -30, max: 90 },
   { key: 'J3', name: 'J3 · Khuỷu',          min: -80, max: 90 },
   { key: 'J4', name: 'J4 · Gập cổ tay',     min: -85, max: 90 },
-  { key: 'J5', name: 'J5 · Xoay bàn tay',   min: -28, max: 90 },
+  { key: 'J5', name: 'J5 · Xoay bàn tay',   min: -28, max: 115 },   // 115° = servo 176° (giữa 61,2°): hết hành trình servo
   { key: 'W',  name: 'Kẹp · độ mở',          min: 0,   max: 45, unit: 'mm' },
 ];
 const SPEED = 67.5;                 // °/s, firmware: 15 µs mỗi 20 ms
@@ -2332,7 +2332,7 @@ const vision = (() => {
     }
     if (!q) return khong(coIk ? 'không hạ thẳng xuống vật được (đưa vật gần / xa đế hơn)' : `không với tới (cách đế ${u.toFixed(0)} mm)`);
     const c = chonJ5(b, th, it);
-    if (c.j5 == null) return khong(Number.isFinite(it.holeAng) ? 'J5 không xoay đủ để khớp lỗ khuôn' : 'J5 không xoay đủ (−28…90°)');
+    if (c.j5 == null) return khong(Number.isFinite(it.holeAng) ? 'J5 không xoay đủ để khớp lỗ khuôn' : 'J5 không xoay đủ (−28…115°)');
     const out = [...q.slice(0, 4), c.j5].map((v) => Math.round(v * 10) / 10);
     out.rho = c.rho; out.j5Tha = c.j5Tha == null ? null : Math.round(c.j5Tha * 10) / 10;
     return out;
@@ -2666,7 +2666,7 @@ const vision = (() => {
     return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() {
-    if (cfg.giaMig !== 1) { cfg.gia = 'chan'; cfg.giaChan = 1; cfg.giaMig = 1; luu(); }   // 20/12: giá A03s cắm vào chân 1
+    if (!(cfg.giaMig >= 2)) { cfg.gia = 'chan'; cfg.giaChan = 1; cfg.giaLech = -92; cfg.giaMig = 2; luu(); }   // 20/12: giá A03s ở chân 1; tay đứng thẳng thật: chân 1 ở vạch 131°
     const v = ['chan', 'rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'chan'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
     const chan = Math.min(4, Math.max(1, +cfg.giaChan || 1)); $('vsGiaChan').value = String(chan);
     $('vsGiaChan').disabled = v !== 'chan';
@@ -4060,7 +4060,9 @@ if (renderer) {
     new THREE.MeshBasicMaterial({ color: 0x1f8a4c, transparent: true, opacity: 0.55, depthTest: false }));
   goal.renderOrder = 10; goal.visible = false;
   scene.add(goal);
-  const qShown = () => ({ J1: shown[0], J2: shown[1], J3: shown[2], J4: shown[3], J5: shown[4] });
+  // J5 thật = 0 trông như mô hình CAD ở 90° (ảnh tư thế đứng thẳng 20/12): cổ tay 3D vẽ lệch thêm 90°
+  const J5_3D_LECH = 90;
+  const qShown = () => ({ J1: shown[0], J2: shown[1], J3: shown[2], J4: shown[3], J5: shown[4] + J5_3D_LECH });
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
