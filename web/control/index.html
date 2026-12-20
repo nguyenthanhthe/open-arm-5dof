@@ -2666,7 +2666,8 @@ const vision = (() => {
     return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() {
-    const v = ['chan', 'rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'rieng'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
+    if (cfg.giaMig !== 1) { cfg.gia = 'chan'; cfg.giaChan = 1; cfg.giaMig = 1; luu(); }   // 20/12: giá A03s cắm vào chân 1
+    const v = ['chan', 'rieng', 'auto', '0'].includes(cfg.gia) ? cfg.gia : 'chan'; $('vsGia').value = v; $('vsGiaLech').value = cfg.giaLech || 0;
     const chan = Math.min(4, Math.max(1, +cfg.giaChan || 1)); $('vsGiaChan').value = String(chan);
     $('vsGiaChan').disabled = v !== 'chan';
     $('vsChan1').value = gocChan ? Math.round(((gocChan[0] + (+cfg.giaLech || 0)) % 360 + 360) % 360) : '';
