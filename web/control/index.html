@@ -3211,12 +3211,12 @@ const vision = (() => {
       thongBao('Đã chụp ảnh nền bàn trống. Giờ đặt vật lên: chỗ nào khác ảnh nền là vật.'); return;
     }
     cfg.nen = r.blobs.map((b) => b.polyN.map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]));
-    cfg.boQua = []; chonVat = null; luu(); uiNen();
+    cfg.nenLuc = Date.now(); cfg.boQua = []; chonVat = null; luu(); uiNen();
     thongBao(`Đã chụp nền: ${cfg.nen.length} thứ cố định sẽ luôn bị bỏ qua. Giờ đặt vật lên bàn.`);
   }
   function uiNen() {
     if ((cfg.canh || 'toi') === 'nen') { $('vsNenTxt').textContent = nenAnh ? 'Đã có ảnh nền bàn trống' : 'Chưa chụp ảnh nền: dọn bàn rồi bấm 📷'; $('vsNenClr').hidden = !nenAnh; return; }
-    const n = (cfg.nen || []).length; $('vsNenTxt').textContent = n ? `Nền: ${n} thứ bỏ qua` : 'Chưa chụp nền'; $('vsNenClr').hidden = !n;
+    const n = (cfg.nen || []).length; $('vsNenTxt').textContent = n ? `Đã chụp nền: ${n} thứ cố định luôn bỏ qua` : cfg.nenLuc ? 'Đã chụp nền: bàn trống không có gì giống vật, không cần bỏ qua gì (bình thường với vật màu)' : 'Chưa chụp nền'; $('vsNenClr').hidden = !n;
   }
   const NKEY = VKEY + '.nenAnh';
   function luuNenAnh() {
@@ -3654,7 +3654,7 @@ const vision = (() => {
   }
   veDsO(); uiEp(); uiNen();
   $('vsNen').addEventListener('click', chupNen);
-  $('vsNenClr').addEventListener('click', () => { cfg.nen = []; nenAnh = null; luuNenAnh(); luu(); uiNen(); thongBao('Đã xoá nền.'); });
+  $('vsNenClr').addEventListener('click', () => { cfg.nen = []; cfg.nenLuc = 0; nenAnh = null; luuNenAnh(); luu(); uiNen(); thongBao('Đã xoá nền.'); });
   function uiMau() {
     const ds = cfg.mauHinh || [], dem = {};
     for (const m of ds) dem[m.lop] = (dem[m.lop] || 0) + 1;
@@ -3668,7 +3668,7 @@ const vision = (() => {
   $('vsDaGiac').addEventListener('change', (e) => { cfg.daGiac = +e.target.value; apDaGiac(); luu(); uiMau(); });
   $('vsDayHinh').addEventListener('change', (e) => { if (e.target.value) thongBao(`Bấm vào vật ${LOP[e.target.value]} trên hình, rồi xoay nó từ từ tại chỗ 15 giây: trang tự lưu mẫu ở mọi góc. Xong chọn "Tắt".`); });
   apDaGiac(); uiMau();
-  $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiCanh(); uiMau(); });
+  $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.nenLuc = 0; cfg.boQua = []; chonVat = null; luu(); uiCanh(); uiMau(); });
   if (!(cfg.canhMig >= 1)) { cfg.canh = 'mau'; cfg.nen = []; cfg.boQua = []; cfg.canhMig = 1; luu(); }   // 20/12: đổi sang bộ vật + khuôn màu xanh
   uiCanh();
   function uiRoi() { $('vsRoiClr').hidden = !cfg.roi; }
