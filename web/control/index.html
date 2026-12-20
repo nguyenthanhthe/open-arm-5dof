@@ -2065,8 +2065,9 @@ const vision = (() => {
   // chỗ nối với đỉnh khác hẹp hơn hẳn (thấp hơn đỉnh ≥ max(2, 0,3 × đỉnh)); rồi cắt một vệt 2 điểm ảnh giữa các vật.
   // Khuôn cùng màu với vật: mảng to hẳn (> 3 % khung) hoặc có lỗ thủng bên trong (giấy lọt qua lỗ khuôn) → bỏ cả mảng
   // TRƯỚC khi tách vật, kẻo tách khuôn thành từng miếng giữa các lỗ rồi nhận nhầm là vật.
+  let khuonMang = [], khuonThay = null, khuonDem = 0, khuonLuc = 0;                                  // mảng khuôn tìm thấy ở khung vừa rồi (toạ độ ảnh làm việc)
   function boKhuonMau(m, W, H) {
-    const N = W * H, lb = new Int32Array(N), st = [];
+    const N = W * H, lb = new Int32Array(N), st = []; khuonMang = [];
     let nl = 0;
     for (let s0 = 0; s0 < N; s0++) {
       if (!m[s0] || lb[s0]) continue;
@@ -2080,18 +2081,18 @@ const vision = (() => {
         if (i >= W && m[i - W] && !lb[i - W]) { lb[i - W] = nl; st.push(i - W); }
         if (i < N - W && m[i + W] && !lb[i + W]) { lb[i + W] = nl; st.push(i + W); }
       }
-      let bo = ds.length > N * 0.03;
-      if (!bo && ds.length > N * 0.004) {               // đếm lỗ thủng: ô trong khung bao không ra được mép mà không qua mảng
+      let bo = ds.length > N * 0.03, thung = 0;
+      if (ds.length > N * 0.004) {               // đếm lỗ thủng: ô trong khung bao không ra được mép mà không qua mảng
         const bw = x1 - x0 + 3, bh = y1 - y0 + 3, ng = new Uint8Array(bw * bh), q = [];
         const la = (bx, by) => { const X = x0 - 1 + bx, Y = y0 - 1 + by; return X >= 0 && Y >= 0 && X < W && Y < H && lb[Y * W + X] === nl; };
         const day = (bx, by) => { const k = by * bw + bx; if (!ng[k] && !la(bx, by)) { ng[k] = 1; q.push(k); } };
         for (let bx = 0; bx < bw; bx++) { day(bx, 0); day(bx, bh - 1); }
         for (let by = 0; by < bh; by++) { day(0, by); day(bw - 1, by); }
         while (q.length) { const k = q.pop(), bx = k % bw, by = (k / bw) | 0; if (bx > 0) day(bx - 1, by); if (bx < bw - 1) day(bx + 1, by); if (by > 0) day(bx, by - 1); if (by < bh - 1) day(bx, by + 1); }
-        let thung = 0; for (let by = 1; by < bh - 1; by++) for (let bx = 1; bx < bw - 1; bx++) if (!ng[by * bw + bx] && !la(bx, by)) thung++;
-        bo = thung > ds.length * 0.08;
+        for (let by = 1; by < bh - 1; by++) for (let bx = 1; bx < bw - 1; bx++) if (!ng[by * bw + bx] && !la(bx, by)) thung++;
+        if (thung > ds.length * 0.08) bo = true;
       }
-      if (bo) for (const i of ds) m[i] = 0;
+      if (bo) { for (const i of ds) m[i] = 0; if (thung > ds.length * 0.05) khuonMang.push({ x0, y0, x1, y1, a: ds.length, thung, W, H }); }
     }
   }
   function tachVatDinh(m, W, H) {
@@ -2197,6 +2198,12 @@ const vision = (() => {
         for (const i of ds) if (sat[i] <= cat) m[i] = 0;
       }
       boKhuonMau(m, W, H);
+      const kb = khuonMang.sort((u, v) => v.a - u.a)[0];
+      if (kb) {
+        const mx = 0.06 * (kb.x1 - kb.x0) + 3, my = 0.06 * (kb.y1 - kb.y0) + 3;
+        const fx = (x) => clamp(r[0] + x / W * (r[2] - r[0]), 0, 1), fy = (y) => clamp(r[1] + y / H * (r[3] - r[1]), 0, 1);
+        khuonThay = [fx(kb.x0 - mx), fy(kb.y0 - my), fx(kb.x1 + mx), fy(kb.y1 + my)];
+      } else khuonThay = null;
       tachVatDinh(m, W, H);
     } else if (canh === 'nen') {
       // trừ ảnh nền chụp lúc bàn trống: vật = điểm khác nền rõ. Bóng (tối đi nhưng giữ màu nền) → bỏ
@@ -2495,6 +2502,8 @@ const vision = (() => {
     const tongG = hg.reduce((a, b) => a + b, 0);
     const trungVi = (h) => { for (let v = 0, c = 0; v < 256; v++) { c += h[v]; if (c >= tongG / 2) return v; } return 128; };
     const gm = trungVi(hg), sm = trungVi(hs), dG = Math.max(18, gm * 0.1);
+    // khuôn có màu rõ (xanh…): mặt khuôn = điểm còn màu (> 45 % độ màu giữa khuôn, kể cả chỗ loá nhạt); lỗ = giấy gần như không màu
+    const mauK = sm > 60, sT = Math.max(40, 0.45 * sm);
     // Lỗ nông nhìn xiên chỉ tối hơn mặt khuôn 10–40 (thành gần còn sáng): so với độ sáng mặt khuôn NGAY QUANH điểm
     // đó (trung bình các điểm mặt khuôn trong cửa sổ ±10 % khung, tích phân ảnh), không so với một ngưỡng chung.
     const W1 = W + 1, Ss = new Float64Array(W1 * (H + 1)), Sc = new Float64Array(W1 * (H + 1));
@@ -2507,13 +2516,13 @@ const vision = (() => {
       const xa = Math.max(0, x - Rb), xb = Math.min(W, x + Rb + 1), ya = Math.max(0, y - Rb), yb = Math.min(H, y + Rb + 1);
       const c = Sc[yb * W1 + xb] - Sc[ya * W1 + xb] - Sc[yb * W1 + xa] + Sc[ya * W1 + xa];
       const bg = c > 20 ? (Ss[yb * W1 + xb] - Ss[ya * W1 + xb] - Ss[yb * W1 + xa] + Ss[ya * W1 + xa]) / c : gm, i = y * W + x;
-      if (bg - g[i] > Math.max(9, bg * 0.05) || Math.abs(s[i] - sm) > 45) m[i] = 1;
+      if (mauK ? s[i] <= sT : (bg - g[i] > Math.max(9, bg * 0.05) || Math.abs(s[i] - sm) > 45)) m[i] = 1;
     }
     // Thân khuôn = mảng "mặt khuôn" lớn nhất; chỉ tìm lỗ bên trong bao lồi của nó (thu vào một chút). Giấy trắng
     // quanh khuôn màu cũng khác mặt khuôn: không giới hạn thì lỗ sát mép (mép khuôn mỏng, bị loá) dính ra ngoài và bị bỏ.
     {
       const sf = new Uint8Array(N), lb = new Int32Array(N), stk = [];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sf[i] = Math.abs(g[i] - gm) <= dG && Math.abs(s[i] - sm) <= 45 ? 1 : 0; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sf[i] = (mauK ? s[i] > sT : Math.abs(g[i] - gm) <= dG && Math.abs(s[i] - sm) <= 45) ? 1 : 0; }
       let best = 0, bestN = 0, nl = 0;
       for (let s0 = 0; s0 < N; s0++) {
         if (!sf[s0] || lb[s0]) continue;
@@ -2602,7 +2611,15 @@ const vision = (() => {
         const p = hm[k], t = hm[(k + 1) % hm.length], L = Math.hypot(t[0] - p[0], t[1] - p[1]);
         for (let u = 0; u < L; u += buoc) mau.push([p[0] + (t[0] - p[0]) * u / L, p[1] + (t[1] - p[1]) * u / L]);
       }
-      let rTb = 0; const rr = mau.map(([x, y]) => { const v = Math.hypot(x - cx, y - cy); rTb += v; return [v, Math.atan2(y - cy, x - cx)]; });
+      // làm "tròn" phân bố điểm (chuẩn hoá hiệp phương sai): bỏ méo afin do nhìn xiên / hiệu chỉnh chưa chuẩn.
+      // Đa giác đều không đổi hình khi chuẩn hoá nên số cạnh vẫn đọc đúng.
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const [x, y] of mau) { const u = x - cx, v = y - cy; sxx += u * u; syy += v * v; sxy += u * v; }
+      sxx /= mau.length; syy /= mau.length; sxy /= mau.length;
+      const tr = sxx + syy, de = Math.sqrt(Math.max(0, (sxx - syy) ** 2 / 4 + sxy * sxy)), l1 = tr / 2 + de, l2 = Math.max(1e-9, tr / 2 - de);
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ct = Math.cos(th), st2 = Math.sin(th), k1 = 1 / Math.sqrt(l1), k2 = 1 / Math.sqrt(l2);
+      const trang = ([x, y]) => { const u = x - cx, v = y - cy, a1 = (u * ct + v * st2) * k1, a2 = (-u * st2 + v * ct) * k2; return [a1, a2]; };
+      let rTb = 0; const rr = mau.map((pt) => { const [u, v] = trang(pt); const r0 = Math.hypot(u, v); rTb += r0; return [r0, Math.atan2(v, u)]; });
       rTb /= rr.length;
       const hoa = (k) => { let re = 0, im = 0; for (const [v, t] of rr) { re += (v - rTb) * Math.cos(k * t); im += (v - rTb) * Math.sin(k * t); } return Math.hypot(re, im) / rr.length / rTb; };
       // mỗi số cạnh: độ mạnh hoạ âm (hv) và hướng pháp tuyến mặt bên (như vật: trung bình vòng của k·góc trên các cạnh
@@ -2623,7 +2640,7 @@ const vision = (() => {
     }
     // vệt loá, vết xước trên mặt khuôn: nhỏ hơn hẳn các lỗ thật (vật ≥ 18 mm) → bỏ
     const Dmax = out.reduce((t, h) => Math.max(t, h.D), 0);
-    return out.filter((h) => h.D >= Math.max(12, 0.45 * Dmax));
+    return out.filter((h) => h.D >= Math.max(8, 0.3 * Dmax));   // lỗ tam giác nhìn xiên còn thấy thành lỗ: trông nhỏ hơn hẳn
   }
   // lỗ → hình: số cạnh cho ra tam giác / vuông / lục (ngũ) giác; hai lỗ tròn (trứng, trụ) chia theo cỡ vật đang thấy
   function ganLop(ls) {
@@ -2712,8 +2729,8 @@ const vision = (() => {
     return ghi;
   }
   let dangNhinKhuon = false;
-  async function nhanKhuon() {
-    if (dangNhinKhuon || !kiemTra()) return;
+  async function nhanKhuon(tu) {
+    if (dangNhinKhuon || (tu ? !(stream && Hm) : !kiemTra())) return;
     if (!cfg.khuonRoi) { thongBao('Bấm "📐 Khoanh khuôn" rồi kéo chuột quanh cái khuôn trên hình camera.'); return; }
     dangNhinKhuon = true; thongBao('Đang nhìn khuôn…');
     try {
@@ -2742,7 +2759,7 @@ const vision = (() => {
         ls.push({ n: nC, hv, angs, c: [tb((o) => o.c[0], cung), tb((o) => o.c[1], cung)], D: tb((o) => o.D, cung), ang, polyN: m[m.length - 1].polyN });
       }
       if (!ls.length) {
-        cfg.khuonLo = []; luu(); uiKhuon();
+        cfg.khuonLo = []; luu(); uiKhuon(); if (tu) return;
         thongBao('Không thấy lỗ nào trong khung khuôn. Khoanh sát khuôn hơn (chừa một chút mặt bàn quanh khuôn), bỏ vật ra khỏi lỗ, tránh bóng tay / bóng điện thoại đè lên khuôn.');
         return;
       }
@@ -3320,8 +3337,23 @@ const vision = (() => {
   };
   function uiCanh() { const c = cfg.canh || 'toi'; $('vsCanh').value = c; $('vsCanhTxt').textContent = CANH_TXT[c]; uiNen(); }
   window.__oaPhanTich = phanTich;                       // để kiểm thử nhận dạng trên ảnh dựng sẵn
+  // Khuôn tự tìm (cảnh vật màu): khuôn xuất hiện / dời chỗ ổn định 3 khung → đặt lại khung khuôn và nhận lỗ lại
+  const iou = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return 0; const I = w * h; return I / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - I); };
+  function khuonTuDong() {
+    if (cfg.canh !== 'mau' || cfg.khuonTu === false || chay || cheDo === 'khuon') return;
+    const now = performance.now();
+    if (khuonThay && (!cfg.khuonRoi || iou(khuonThay, cfg.khuonRoi) < 0.75)) {
+      if (++khuonDem >= 3) {
+        khuonDem = 0; cfg.khuonRoi = khuonThay.map((v) => +v.toFixed(4)); cfg.khuonLo = []; luu(); uiKhuon();
+        log('Khuôn: tự thấy khuôn ở chỗ mới, nhận lại lỗ.'); khuonLuc = 0;
+      }
+    } else khuonDem = 0;
+    // chưa có lỗ (hoặc vừa dời khuôn) → tự nhận lỗ, tối đa 1 lần / 4 s, cần đã hiệu chỉnh
+    if (cfg.khuonRoi && !(cfg.khuonLo || []).length && Hm && stream && !dangNhinKhuon && now - khuonLuc > 4000) { khuonLuc = now; nhanKhuon(true); }
+  }
   function phanTichLoc() {
     const r = phanTich(vid, vid.videoWidth, vid.videoHeight);
+    khuonTuDong();
     r.bo = r.blobs.filter((b) => (b.boVi = laChanDe(b)));
     r.blobs = r.blobs.filter((b) => !b.boVi && !(cfg.khuonRoi && trongHcn(b.n, cfg.khuonRoi)));   // lỗ / vật đã nằm trong khuôn: không gắp
     return r;
