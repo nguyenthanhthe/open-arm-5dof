@@ -2024,6 +2024,7 @@ const vision = (() => {
     { lop: 'cube', a: 1038, r: [0.09, 0.92, 0.898, 23.04, 4.45, 1.0692] },
     { lop: 'cyl', a: 759, r: [0.0628, 0.794, 0.9775, 12.0, 1.625, 1.098] }
   ];
+  const dangDay = () => !!(document.getElementById('vsDayHinh') || {}).value;
   const dsMau = () => (cfg.mauHinh || []).length ? cfg.mauHinh : (cfg.canh === 'sang' ? MAU_TRANG : []);
   function phanLoaiMau(f) {
     const ds = dsMau(); if (!ds.length) return null;
@@ -2194,7 +2195,8 @@ const vision = (() => {
       b.gat = gn ? 100 * gs / Math.max(1, gm) : 0;
       b.dt = dacTrung(b);
       const hoc = phanLoaiMau(b.dt);                     // đã dạy mẫu → so với mẫu gần nhất
-      if (hoc) {
+      if (hoc && dangDay()) { b.lop = hoc.lop; b.hoc = hoc.kc; b.mo = hoc.kc > HOC_XA || hoc.mo; b.la = hoc.kc > HOC_XA; }   // đang dạy: giữ cả vật lạ để bấm dạy
+      else if (hoc) {
         // đã dạy mẫu: chỉ nhận thứ giống mẫu cả hình lẫn cỡ (bỏ đĩa đế, chân đế, khuôn, dây…)
         const ca = dsMau().map((m) => m.a).filter(Boolean);
         if (ca.length && (px.length < 0.45 * Math.min(...ca) || px.length > 2.2 * Math.max(...ca))) { dbg.push(`cỡ khác mẫu ${px.length}`); continue; }
@@ -2342,6 +2344,13 @@ const vision = (() => {
     if (!c || !h || !(c.cao > h + 30)) return p;
     const k = h / c.cao; return [p[0] + (c.x - p[0]) * k, p[1] + (c.y - p[1]) * k];
   }
+  // biên độ hoạ âm của đa giác đều k cạnh (lấy mẫu đều trên chu vi, đo trên hình dựng): tam giác 0,13 · vuông 0,068 ·
+  // ngũ giác ≈ 0,04 · lục giác 0,025; tròn < 0,012
+  const BIEN = { 3: 0.13, 4: 0.068, 5: 0.04, 6: 0.025 };
+  function nTuHoa(hv) {
+    const ks = Object.keys(hv).map(Number), k = ks.sort((a, b) => hv[b] / BIEN[b] - hv[a] / BIEN[a])[0];
+    return Math.max(...ks.map((m) => hv[m])) < 0.012 ? 0 : k;
+  }
   function timLo(src, sw, sh) {
     const r = cfg.khuonRoi;
     if (!src) { src = vid; sw = vid.videoWidth; sh = vid.videoHeight; if (!stream) return []; }
@@ -2361,9 +2370,21 @@ const vision = (() => {
     }
     const tongG = hg.reduce((a, b) => a + b, 0);
     const trungVi = (h) => { for (let v = 0, c = 0; v < 256; v++) { c += h[v]; if (c >= tongG / 2) return v; } return 128; };
-    const gm = trungVi(hg), sm = trungVi(hs), dG = Math.max(22, gm * 0.18);
-    const m = new Uint8Array(N);
-    for (let i = 0; i < N; i++) if (Math.abs(g[i] - gm) > dG || Math.abs(s[i] - sm) > 45) m[i] = 1;
+    const gm = trungVi(hg), sm = trungVi(hs), dG = Math.max(18, gm * 0.1);
+    // Lỗ nông nhìn xiên chỉ tối hơn mặt khuôn 10–40 (thành gần còn sáng): so với độ sáng mặt khuôn NGAY QUANH điểm
+    // đó (trung bình các điểm mặt khuôn trong cửa sổ ±10 % khung, tích phân ảnh), không so với một ngưỡng chung.
+    const W1 = W + 1, Ss = new Float64Array(W1 * (H + 1)), Sc = new Float64Array(W1 * (H + 1));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, mk = Math.abs(g[i] - gm) <= dG && Math.abs(s[i] - sm) <= 45 ? 1 : 0, k = (y + 1) * W1 + x + 1;
+      Ss[k] = Ss[k - 1] + Ss[k - W1] - Ss[k - W1 - 1] + mk * g[i]; Sc[k] = Sc[k - 1] + Sc[k - W1] - Sc[k - W1 - 1] + mk;
+    }
+    const Rb = Math.max(8, Math.round(W * 0.1)), m = new Uint8Array(N);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const xa = Math.max(0, x - Rb), xb = Math.min(W, x + Rb + 1), ya = Math.max(0, y - Rb), yb = Math.min(H, y + Rb + 1);
+      const c = Sc[yb * W1 + xb] - Sc[ya * W1 + xb] - Sc[yb * W1 + xa] + Sc[ya * W1 + xa];
+      const bg = c > 20 ? (Ss[yb * W1 + xb] - Ss[ya * W1 + xb] - Ss[yb * W1 + xa] + Ss[ya * W1 + xa]) / c : gm, i = y * W + x;
+      if (bg - g[i] > Math.max(9, bg * 0.05) || Math.abs(s[i] - sm) > 45) m[i] = 1;
+    }
     const co = new Uint8Array(N), mo = new Uint8Array(N);   // mở ảnh 3×3: bỏ hạt nhiễu, vân mặt khuôn
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; co[i] = m[i] & m[i - 1] & m[i + 1] & m[i - W] & m[i + W]; }
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; mo[i] = co[i] | co[i - 1] | co[i + 1] | co[i - W] | co[i + W]; }
@@ -2403,7 +2424,7 @@ const vision = (() => {
       }
       if (A > N * 0.3 || bien.length < 12) continue;
       const hp = bao(bien), Ah = dienTich(hp);
-      if (Ah < 10 || A / Ah < 0.75) continue;            // lỗ là hình lồi đặc; vết bẩn, chữ, mép vỡ → bỏ
+      if (Ah < 10 || A / Ah < 0.65) continue;            // lỗ là hình lồi đặc; vết bẩn, chữ, mép vỡ → bỏ
       // đo trên mm, ở độ cao mặt khuôn
       const bm = bien.map(([x, y]) => diemKhuon(nz(x, y)));
       const hm = bao(bm), Am = dienTich(hm);
@@ -2415,24 +2436,30 @@ const vision = (() => {
       if (Math.abs(a6) < 1e-6) continue;
       cx /= 3 * a6; cy /= 3 * a6;
       // hoạ âm bán kính: đa giác đều n cạnh có r(θ) lặp n lần một vòng; tròn thì phẳng
-      let rTb = 0; const rr = bm.map(([x, y]) => { const v = Math.hypot(x - cx, y - cy); rTb += v; return [v, Math.atan2(y - cy, x - cx)]; });
+      // lấy mẫu đều trên chu vi BAO LỒI (không lấy viền thô): khuyết ở thành lỗ do bóng / ánh sáng không làm sai số cạnh
+      const mau = [], Pm = chuVi(hm), buoc = Pm / 180;
+      for (let k = 0; k < hm.length; k++) {
+        const p = hm[k], t = hm[(k + 1) % hm.length], L = Math.hypot(t[0] - p[0], t[1] - p[1]);
+        for (let u = 0; u < L; u += buoc) mau.push([p[0] + (t[0] - p[0]) * u / L, p[1] + (t[1] - p[1]) * u / L]);
+      }
+      let rTb = 0; const rr = mau.map(([x, y]) => { const v = Math.hypot(x - cx, y - cy); rTb += v; return [v, Math.atan2(y - cy, x - cx)]; });
       rTb /= rr.length;
       const hoa = (k) => { let re = 0, im = 0; for (const [v, t] of rr) { re += (v - rTb) * Math.cos(k * t); im += (v - rTb) * Math.sin(k * t); } return Math.hypot(re, im) / rr.length / rTb; };
-      const cand = [3, 4, np].map((k) => ({ k, c: hoa(k) })).sort((a, b) => b.c - a.c);
-      const nC = cand[0].c < 0.012 ? 0 : cand[0].k;
-      // hướng pháp tuyến mặt bên (như vật): trung bình vòng của n·góc trên mọi cạnh bao lồi, hệ cánh tay
-      let ang = null;
-      if (nC) {
+      // mỗi số cạnh: độ mạnh hoạ âm (hv) và hướng pháp tuyến mặt bên (như vật: trung bình vòng của k·góc trên các cạnh
+      // bao lồi, hệ cánh tay). Chốt hình sau, khi xếp cả bộ lỗ một lúc (ganLop).
+      const hv = {}, angs = {};
+      for (const kk of [3, 4, np]) {
+        hv[kk] = +hoa(kk).toFixed(4);
         let s1 = 0, s2 = 0;
         for (let k = 0; k < hm.length; k++) {
           const p = hm[k], t = hm[(k + 1) % hm.length], L = Math.hypot(t[0] - p[0], t[1] - p[1]);
           const ph = Math.atan2(t[1] - p[1], t[0] - p[0]) + Math.PI / 2;
-          s1 += L * Math.cos(nC * ph); s2 += L * Math.sin(nC * ph);
+          s1 += L * Math.cos(kk * ph); s2 += L * Math.sin(kk * ph);
         }
-        ang = modP(dg(Math.atan2(s2, s1) / nC), 360 / nC);
+        angs[kk] = modP(dg(Math.atan2(s2, s1) / kk), 360 / kk);
       }
-      const hpx = rdpKin(hp, 0.03 * chuVi(hp));
-      out.push({ n: nC, c: [cx, cy], D: 2 * Math.sqrt(Am / Math.PI), ang, hoa: cand[0].c, polyN: hpx.map(([x, y]) => nz(x, y)) });
+      const nC = nTuHoa(hv), hpx = rdpKin(hp, 0.03 * chuVi(hp));
+      out.push({ n: nC, hv, angs, c: [cx, cy], D: 2 * Math.sqrt(Am / Math.PI), ang: nC ? angs[nC] : null, hoa: nC ? hv[nC] : Math.max(...Object.values(hv)), polyN: hpx.map(([x, y]) => nz(x, y)) });
     }
     return out;
   }
@@ -2441,8 +2468,34 @@ const vision = (() => {
     const lopN = { 3: 'prism', 4: 'cube', [SO_CANH.penta]: 'penta' };
     const coVat = {};
     for (const b of kq.blobs) if (b.polyN && b.polyN.length > 2) coVat[b.lop] = 2 * Math.sqrt(dienTich(b.polyN.map((p) => apH(Hm, p))) / Math.PI);
-    for (const h of ls) { h.lop = h.n ? lopN[h.n] || null : null; h.trung = false; }
-    const tron = ls.filter((h) => !h.n).sort((a, b) => b.D - a.D);
+    // Xếp cả bộ một lúc: khuôn có 2 lỗ tròn + tam giác + vuông + lục (ngũ) giác. Lỗ nhìn xiên bị khuyết một phía
+    // (thành gần sáng) nên hoạ âm lẫn: chọn cách gán có tổng "độ lệch khỏi hình chuẩn" nhỏ nhất, lỗ thừa bỏ qua.
+    const np = SO_CANH.penta, khe = [0, 0, 3, 4, np];
+    const gia = (h, k) => {
+      if (!h.hv) return h.n === k ? 0 : 3;
+      if (!k) return (Math.max(...Object.values(h.hv)) / 0.03) ** 2;
+      return (1 - Math.min((h.hv[k] || 0) / BIEN[k], 1.3)) ** 2;
+    };
+    const ds7 = ls.slice().sort((a, b) => b.D - a.D).slice(0, 7);
+    let tot = null;
+    const thu = (i, con, tong, gan) => {
+      if (tot && tong >= tot.tong) return;
+      if (i === ds7.length) { tot = { tong, gan: gan.slice() }; return; }
+      gan.push(null); thu(i + 1, con, tong + 1.5, gan); gan.pop();
+      const da = new Set();
+      for (let j = 0; j < con.length; j++) {
+        if (da.has(con[j])) continue; da.add(con[j]);
+        gan.push(con[j]); thu(i + 1, con.slice(0, j).concat(con.slice(j + 1)), tong + gia(ds7[i], con[j]), gan); gan.pop();
+      }
+    };
+    thu(0, khe, 0, []);
+    for (const h of ls) { h.lop = null; h.trung = false; }
+    ds7.forEach((h, i) => {
+      const k = tot.gan[i];
+      if (k == null) return;
+      h.n = k; h.ang = k && h.angs ? h.angs[k] : k ? h.ang : null; h.lop = k ? lopN[k] : 'tron';
+    });
+    const tron = ls.filter((h) => h.lop === 'tron').sort((a, b) => b.D - a.D);
     if (tron.length >= 2) {
       const [a, b] = tron, e = coVat.egg, c = coVat.cyl;
       const doi = e && c && Math.abs(a.D - c) + Math.abs(b.D - e) < Math.abs(a.D - e) + Math.abs(b.D - c);
@@ -2453,7 +2506,7 @@ const vision = (() => {
     }
     for (const h of ls) {                                 // sửa tay trong danh sách: nhớ theo chỗ lỗ
       const o = (cfg.khuonSua || []).find((v) => Math.hypot(v.x - h.c[0], v.y - h.c[1]) < 15);
-      if (o) h.lop = o.lop || null;
+      if (o) { h.lop = o.lop || null; const k = SO_CANH[h.lop] || 0; h.n = k; h.ang = k && h.angs ? h.angs[k] : null; }
     }
     const da = {};
     for (const h of ls.slice().sort((a, b) => b.D - a.D)) { if (!h.lop) continue; if (da[h.lop]) h.trung = true; else da[h.lop] = h; }
@@ -2491,7 +2544,7 @@ const vision = (() => {
       it.khuonCam = true;
       ghi.push(LOP[h.lop]);
     }
-    cfg.khuonLo = ls.map((h) => ({ n: h.n, c: h.c.map((v) => Math.round(v * 10) / 10), D: Math.round(h.D), ang: h.ang == null ? null : Math.round(h.ang * 10) / 10,
+    cfg.khuonLo = ls.map((h) => ({ n: h.n, hv: h.hv, angs: h.angs, c: h.c.map((v) => Math.round(v * 10) / 10), D: Math.round(h.D), ang: h.ang == null ? null : Math.round(h.ang * 10) / 10,
       polyN: h.polyN.map((p) => [+p[0].toFixed(4), +p[1].toFixed(4)]), lop: h.lop, trung: h.trung, loi: h.loi }));
     luu(); demo.luu(); uiKhuon(); ui();
     return ghi;
@@ -2517,8 +2570,14 @@ const vision = (() => {
           for (const o of m) { a += Math.cos(2 * Math.PI * o.ang / P); b += Math.sin(2 * Math.PI * o.ang / P); }
           ang = modP(Math.atan2(b, a) * P / (2 * Math.PI), P);
         }
-        const tb = (f) => m.reduce((s, o) => s + f(o), 0) / m.length;
-        ls.push({ n: nC, c: [tb((o) => o.c[0]), tb((o) => o.c[1])], D: tb((o) => o.D), ang, polyN: m[m.length - 1].polyN });
+        const tb = (f, L = m) => L.reduce((s, o) => s + f(o), 0) / L.length, hv = {}, angs = {};
+        for (const k of Object.keys(h.hv)) {
+          hv[k] = tb((o) => o.hv[k], cung);
+          const P = 360 / k; let a = 0, b = 0;
+          for (const o of cung) { a += Math.cos(2 * Math.PI * o.angs[k] / P); b += Math.sin(2 * Math.PI * o.angs[k] / P); }
+          angs[k] = modP(Math.atan2(b, a) * P / (2 * Math.PI), P);
+        }
+        ls.push({ n: nC, hv, angs, c: [tb((o) => o.c[0], cung), tb((o) => o.c[1], cung)], D: tb((o) => o.D, cung), ang, polyN: m[m.length - 1].polyN });
       }
       if (!ls.length) {
         cfg.khuonLo = []; luu(); uiKhuon();
@@ -2938,7 +2997,7 @@ const vision = (() => {
       vctx.closePath(); vctx.stroke();
       const X = b.n[0] * W, Y = b.n[1] * H;
       if (b.n2) { vctx.beginPath(); vctx.moveTo(X, Y); vctx.lineTo(X + (b.n2[0] - b.n[0]) * W * 3, Y + (b.n2[1] - b.n[1]) * H * 3); vctx.stroke(); }
-      let t = (b.lop === 'cube' && b.dai ? 'Hộp chữ nhật' : LOP[b.lop]) + (b.mo ? ' ?' : '');
+      let t = b.la ? `chưa rõ (giống ${LOP[b.lop]}?) · bấm để dạy` : (b.lop === 'cube' && b.dai ? 'Hộp chữ nhật' : LOP[b.lop]) + (b.mo ? ' ?' : '');
       if (b.lop === 'egg' || b.lop === 'cyl') t += ` (vòm ${b.vom.toFixed(0)})`;
       if (Hm) {
         const q = poseGap(b);
@@ -3229,6 +3288,29 @@ const vision = (() => {
       try { await gapDen(b, n, ten); } finally { chay = false; ui(); }
     });
   }
+  // Dạy xoay: sau khi bấm vào vật, theo dõi nó 15 s; người dùng xoay vật từ từ tại chỗ (cả lật mặt nếu cần),
+  // mỗi 0,3 s khung hình nào khác các mẫu đã có của hình đó (khoảng cách > 0,7) thì lưu thêm một mẫu.
+  // Camera nhìn xiên: vật xoay là thấy mặt bên khác hẳn → cần mẫu ở nhiều góc thì mới nhận ở mọi góc.
+  let xoayHen = null;
+  function dayXoay(b, lop) {
+    if (xoayHen) clearInterval(xoayHen);
+    let vt = b.n.slice(), them = 1; const bd = performance.now();
+    thongBao(`Đã dạy ${LOP[lop]}. Giờ XOAY VẬT TỪ TỪ tại chỗ một vòng (15 giây): trang tự lưu thêm mẫu ở các góc mới…`);
+    xoayHen = setInterval(() => {
+      const con = 15 - (performance.now() - bd) / 1000;
+      if (con <= 0 || $('vsDayHinh').value !== lop) {
+        clearInterval(xoayHen); xoayHen = null; luu(); uiMau();
+        thongBao(`Xong dạy xoay ${LOP[lop]}: lưu ${them} mẫu. Làm tương tự cho các hình khác, xong chọn "Tắt" để gắp.`); return;
+      }
+      let c = null, dm = 0.06;
+      for (const o of kq.blobs) { const d = Math.hypot(o.n[0] - vt[0], o.n[1] - vt[1]); if (d < dm) { dm = d; c = o; } }
+      if (!c) return;
+      vt = c.n.slice();
+      const gan = Math.min(...cfg.mauHinh.filter((m) => m.lop === lop).map((m) => Math.hypot(...tho(m).map((v, i) => (v - c.dt[i]) / THANG[i]))));
+      if (gan > 0.7) { cfg.mauHinh.push({ lop, a: c.area, r: c.dt.map((v) => +v.toFixed(4)) }); them++; if (cfg.mauHinh.length > 400) cfg.mauHinh.shift(); }
+      thongBao(`Đang dạy xoay ${LOP[lop]}: xoay vật từ từ… còn ${Math.ceil(con)} s · đã lưu ${them} mẫu`);
+    }, 300);
+  }
   // bấm (hoặc chỉ tay) tại điểm k của ảnh: chọn vật / đổi vật / đặt vật / bỏ chọn
   function bamDiem(k) {
     if (chay) return;
@@ -3238,8 +3320,8 @@ const vision = (() => {
     if (day) {                                          // dạy hình: gán vật bấm vào là hình đang chọn
       if (!best) { thongBao('Bấm đúng vào một vật có viền.'); return; }
       cfg.mauHinh = cfg.mauHinh || []; cfg.mauHinh.push({ lop: day, a: best.area, r: best.dt.map((v) => +v.toFixed(4)) });
-      if (cfg.mauHinh.length > 120) cfg.mauHinh.shift();
-      luu(); uiMau(); thongBao(`Đã dạy: vật này là ${LOP[day]}. Xoay / dời vật rồi bấm thêm 2–3 lần cho chắc.`); return;
+      if (cfg.mauHinh.length > 400) cfg.mauHinh.shift();
+      luu(); uiMau(); dayXoay(best, day); return;
     }
     if ($('vsDay').checked) { if (best) gapMot(best); return; }           // chế độ dạy lỗ khuôn cũ
     if (best && (!chonVat || Math.hypot(best.n[0] - chonVat.n[0], best.n[1] - chonVat.n[1]) > 0.02)) {
@@ -3473,7 +3555,7 @@ const vision = (() => {
   }
   $('vsMauClr').addEventListener('click', () => { cfg.mauHinh = []; luu(); uiMau(); thongBao('Đã xoá mẫu hình.'); });
   $('vsDaGiac').addEventListener('change', (e) => { cfg.daGiac = +e.target.value; apDaGiac(); luu(); uiMau(); });
-  $('vsDayHinh').addEventListener('change', (e) => { if (e.target.value) thongBao(`Bấm vào từng vật ${LOP[e.target.value]} trên hình (2–3 lần, mỗi lần xoay vật một chút). Xong chọn "Tắt".`); });
+  $('vsDayHinh').addEventListener('change', (e) => { if (e.target.value) thongBao(`Bấm vào vật ${LOP[e.target.value]} trên hình, rồi xoay nó từ từ tại chỗ 15 giây: trang tự lưu mẫu ở mọi góc. Xong chọn "Tắt".`); });
   apDaGiac(); uiMau();
   $('vsCanh').addEventListener('change', (e) => { cfg.canh = e.target.value; cfg.nen = []; cfg.boQua = []; chonVat = null; luu(); uiCanh(); uiMau(); });
   uiCanh();
