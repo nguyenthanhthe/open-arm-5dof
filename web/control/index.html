@@ -2039,7 +2039,17 @@ const vision = (() => {
     { lop: 'prism', a: 720, r: [0.2544, 0.794, 0.7616, -1.39, 17.25, 2.0372] },
     { lop: 'penta', a: 674, r: [0.168, 0.811, 0.9029, -8.29, 10.82, 1.5394] },
     { lop: 'cube', a: 938, r: [0.1475, 0.927, 0.8709, -2.92, 14.48, 1.3476] },
-    { lop: 'cyl', a: 704, r: [0.0848, 0.817, 0.9658, -4.78, 5.45, 1.2308] }
+    { lop: 'cyl', a: 704, r: [0.0848, 0.817, 0.9658, -4.78, 5.45, 1.2308] },
+    // ảnh 2 và 3 (vật đặt sát nhau, xoay khác)
+    { lop: 'prism', a: 617, r: [0.171, 0.852, 0.88, 0.681, 10.004, 1.619] },
+    { lop: 'penta', a: 828, r: [0.21, 0.82, 0.846, -8.138, 11.053, 1.87] },
+    { lop: 'cube', a: 693, r: [0.099, 0.949, 0.86, 8.548, 12.899, 1.04] },
+    { lop: 'cyl', a: 746, r: [0.109, 0.833, 0.938, -3.816, 9.374, 1.269] },
+    { lop: 'egg', a: 973, r: [0.056, 0.814, 0.973, -9.261, 13.429, 1.125] },
+    { lop: 'prism', a: 716, r: [0.23, 0.786, 0.794, -1.834, 14.324, 1.946] },
+    { lop: 'penta', a: 797, r: [0.182, 0.828, 0.883, -10.987, 11.684, 1.625] },
+    { lop: 'cube', a: 723, r: [0.095, 0.952, 0.871, -7.876, 6.083, 1.0] },
+    { lop: 'cyl', a: 865, r: [0.143, 0.782, 0.932, -4.253, 8.123, 1.412] }
   ];
   const dangDay = () => !!(document.getElementById('vsDayHinh') || {}).value;
   const dsMau = () => (cfg.mauHinh || []).length ? cfg.mauHinh : (cfg.canh === 'sang' ? MAU_TRANG : cfg.canh === 'mau' ? MAU_XANH : []);
@@ -2053,6 +2063,37 @@ const vision = (() => {
   }
   // Tách các vật đứng chạm nhau: watershed trên khoảng cách tới mép mảng. Mỗi "đỉnh" (tâm một vật) giữ riêng nếu
   // chỗ nối với đỉnh khác hẹp hơn hẳn (thấp hơn đỉnh ≥ max(2, 0,3 × đỉnh)); rồi cắt một vệt 2 điểm ảnh giữa các vật.
+  // Khuôn cùng màu với vật: mảng to hẳn (> 3 % khung) hoặc có lỗ thủng bên trong (giấy lọt qua lỗ khuôn) → bỏ cả mảng
+  // TRƯỚC khi tách vật, kẻo tách khuôn thành từng miếng giữa các lỗ rồi nhận nhầm là vật.
+  function boKhuonMau(m, W, H) {
+    const N = W * H, lb = new Int32Array(N), st = [];
+    let nl = 0;
+    for (let s0 = 0; s0 < N; s0++) {
+      if (!m[s0] || lb[s0]) continue;
+      lb[s0] = ++nl; st.length = 0; st.push(s0); const ds = [];
+      let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      while (st.length) {
+        const i = st.pop(); ds.push(i); const xx = i % W, yy = (i / W) | 0;
+        if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
+        if (xx > 0 && m[i - 1] && !lb[i - 1]) { lb[i - 1] = nl; st.push(i - 1); }
+        if (xx < W - 1 && m[i + 1] && !lb[i + 1]) { lb[i + 1] = nl; st.push(i + 1); }
+        if (i >= W && m[i - W] && !lb[i - W]) { lb[i - W] = nl; st.push(i - W); }
+        if (i < N - W && m[i + W] && !lb[i + W]) { lb[i + W] = nl; st.push(i + W); }
+      }
+      let bo = ds.length > N * 0.03;
+      if (!bo && ds.length > N * 0.004) {               // đếm lỗ thủng: ô trong khung bao không ra được mép mà không qua mảng
+        const bw = x1 - x0 + 3, bh = y1 - y0 + 3, ng = new Uint8Array(bw * bh), q = [];
+        const la = (bx, by) => { const X = x0 - 1 + bx, Y = y0 - 1 + by; return X >= 0 && Y >= 0 && X < W && Y < H && lb[Y * W + X] === nl; };
+        const day = (bx, by) => { const k = by * bw + bx; if (!ng[k] && !la(bx, by)) { ng[k] = 1; q.push(k); } };
+        for (let bx = 0; bx < bw; bx++) { day(bx, 0); day(bx, bh - 1); }
+        for (let by = 0; by < bh; by++) { day(0, by); day(bw - 1, by); }
+        while (q.length) { const k = q.pop(), bx = k % bw, by = (k / bw) | 0; if (bx > 0) day(bx - 1, by); if (bx < bw - 1) day(bx + 1, by); if (by > 0) day(bx, by - 1); if (by < bh - 1) day(bx, by + 1); }
+        let thung = 0; for (let by = 1; by < bh - 1; by++) for (let bx = 1; bx < bw - 1; bx++) if (!ng[by * bw + bx] && !la(bx, by)) thung++;
+        bo = thung > ds.length * 0.08;
+      }
+      if (bo) for (const i of ds) m[i] = 0;
+    }
+  }
   function tachVatDinh(m, W, H) {
     const N = W * H, d = new Uint16Array(N), BIG = 60000;
     for (let i = 0; i < N; i++) d[i] = m[i] ? BIG : 0;
@@ -2155,6 +2196,7 @@ const vision = (() => {
         const cat = Math.max(sm, (cfg.loiMau ?? 0.6) * loi);
         for (const i of ds) if (sat[i] <= cat) m[i] = 0;
       }
+      boKhuonMau(m, W, H);
       tachVatDinh(m, W, H);
     } else if (canh === 'nen') {
       // trừ ảnh nền chụp lúc bàn trống: vật = điểm khác nền rõ. Bóng (tối đi nhưng giữ màu nền) → bỏ
