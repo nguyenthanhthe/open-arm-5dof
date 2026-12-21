@@ -3,6 +3,9 @@
 ## 1. File in 3D gửi xưởng in
 Gửi trực tiếp file nén: [`open_arm_5dof_mini_and_shapes_print.zip`](../cad/stl/open_arm_5dof_mini_and_shapes_print.zip)
 - **`shapes/`**: `shape_sorter_tray.stl` (1 cái, **Vàng**) + 4 khối `block_cylinder.stl`, `block_square.stl`, `block_hexagon.stl`, `block_triangle.stl` (mỗi loại 1 cái, **Xanh dương**).
+- **Hai khuôn bài thi** (sinh bởi [`generate_two_trays.py`](../cad/tools/generate_two_trays.py), 220 × 52 × 22 mm, thứ tự ô và bước 41 mm như khuôn gốc, số 1 / 2 khắc ở mặt trước):
+  - [`khuon_1_dau.stl`](../cad/stl/khuon_1_dau.stl): khuôn đầu, đựng vật. Khe 0,55 mm mỗi bên như khuôn gốc; ô cầu Ø30 sâu 5 mm để kẹp ôm được cầu. In **trắng**.
+  - [`khuon_2_dich.stl`](../cad/stl/khuon_2_dich.stl): khuôn đích, thả vật. Khe 1,0 mm mỗi bên, ô cầu Ø37, miệng vát 45° sâu 2 mm. **Đáy ô phải trắng, thân xanh** (đổi nhựa trắng → xanh ở z = 6 mm, hoặc in trắng rồi sơn mặt trên): camera tìm ô nhờ đáy trắng.
 - **`mini_model/`** gồm 01–07 cho tay điều khiển và 08 cho bệ nâng 110 mm. In mỗi file một lần. Thử lỗ ép của 07 trên trục thật trước (xem `PRINT_README.txt` trong file nén).
 - **Lắp bệ 08 khi cần xoay phối hợp toàn dải.** Đặt trực tiếp 01 lên bàn có thể gây va chạm khi J2 và J3 cùng gập. Xem [báo cáo đo khoảng hở](../cad/stl/mini_model/VERIFICATION.md) và [hoạt ảnh điều khiển](../cad/stl/mini_model/assembly_mini_model_motions.glb).
 
