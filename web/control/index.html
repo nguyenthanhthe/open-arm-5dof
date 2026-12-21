@@ -2127,7 +2127,29 @@ const vision = (() => {
     const kc = ds.map((m) => ({ lop: m.lop, d: Math.hypot(...tho(m).map((v, i) => (v - f[i]) / THANG[i]), coCo && m.a ? Math.log(a / m.a) / 0.3 : 0) })).sort((a, b) => a.d - b.d);
     const lop = kc[0].lop, d1 = kc[0].d, khac = kc.find((x) => x.lop !== lop);
     // chưa chắc: gần hình khác gần bằng hình được chọn, hoặc xa mọi mẫu → hiện "?" để người dùng dạy thêm
-    return { lop, kc: d1, mo: d1 > 2.4 || (khac && khac.d - d1 < 0.35) };
+    const theo = {}; for (const x of kc) if (!(x.lop in theo)) theo[x.lop] = x.d;   // khoảng cách tới từng hình
+    return { lop, kc: d1, theo, mo: d1 > 2.4 || (khac && khac.d - d1 < 0.35) };
+  }
+  // Xét mọi vật cùng lúc: bộ vật thường mỗi hình một cái, nên hai vật cùng hình bị phạt PHAT_TRUNG. Vật giống hẳn một
+  // hình thì vẫn giữ (hai khối vuông thật vẫn là hai khối vuông); chỉ vật lưng chừng mới đổi sang hình còn thiếu.
+  const PHAT_TRUNG = 1.2;
+  function chiaHinh(bs) {
+    bs = bs.filter((b) => b.theo); if (bs.length < 2 || bs.length > 6) return;
+    const ds = [...new Set(bs.flatMap((b) => Object.keys(b.theo)))], K = ds.length, n = bs.length;
+    const tot = bs.map(() => new Float64Array(K).fill(1e9)), chon = new Int8Array(n), dem = new Int8Array(K); let min = 1e9, kq = null;
+    const thu = (i, gia) => {
+      if (i === n) { for (let j = 0; j < n; j++) if (gia < tot[j][chon[j]]) tot[j][chon[j]] = gia; if (gia < min) { min = gia; kq = chon.slice(); } return; }
+      for (let k = 0; k < K; k++) {
+        const c = bs[i].theo[ds[k]]; if (c == null || c > HOC_XA) continue;
+        chon[i] = k; dem[k]++; thu(i + 1, gia + c + (dem[k] > 1 ? PHAT_TRUNG : 0)); dem[k]--;
+      }
+    };
+    thu(0, 0); if (!kq) return;
+    bs.forEach((b, i) => {
+      b.lop = ds[kq[i]]; b.hoc = b.theo[b.lop];
+      let nhi = 1e9; for (let k = 0; k < K; k++) if (k !== kq[i] && tot[i][k] < nhi) nhi = tot[i][k];
+      b.mo = b.hoc > 2.4 || nhi - min < 0.35;
+    });
   }
   // Tách các vật đứng chạm nhau: watershed trên khoảng cách tới mép mảng. Mỗi "đỉnh" (tâm một vật) giữ riêng nếu
   // chỗ nối với đỉnh khác hẹp hơn hẳn (thấp hơn đỉnh ≥ max(2, 0,3 × đỉnh)); rồi cắt một vệt 2 điểm ảnh giữa các vật.
@@ -2239,16 +2261,48 @@ const vision = (() => {
     for (let i = 0; i < N; i++) if (d[i]) ord[pos[d[i]]++] = i;
     const lab = new Int32Array(N), par = [0], peak = [0];
     const goc = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-    for (const p of ord) {
-      const dp = d[p], x = p % W, rs = [];
-      for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
-        if (q < 0 || q >= N || !lab[q]) continue; const r0 = goc(lab[q]); if (!rs.includes(r0)) rs.push(r0);
+    // Tô loang theo từng mức, từng lớp (Meyer): điểm ảnh theo hàng xóm "sâu" nhất. Trước đây xét theo thứ tự quét và
+    // điểm giáp ranh luôn về vật to → nhãn quả cầu chảy dọc viền sang lăng trụ bên dưới, cả hai mất hình lúc có lúc không.
+    const ke = (p) => { const x = p % W, l = x > 0, r = x < W - 1; return [l ? p - 1 : -1, r ? p + 1 : -1, p - W, p + W, l ? p - W - 1 : -1, r ? p - W + 1 : -1, l ? p + W - 1 : -1, r ? p + W + 1 : -1]; };
+    const lop = new Int32Array(N), xep = new Uint8Array(N);          // lop = thứ tự lớp trong mức đang tô
+    const gan = (p, dp) => {                                         // gán nhãn cho p từ các hàng xóm đã có nhãn
+      const rs = []; let tot = 0, dt = -1, lt = 0;
+      const ks = ke(p);
+      for (let k = 0; k < 8; k++) {
+        const q = ks[k]; if (q < 0 || q >= N || !lab[q]) continue;
+        const r0 = goc(lab[q]);
+        if (k < 4 && !rs.includes(r0)) rs.push(r0);
+        const dq = d[q] * 2 + (k < 4 ? 1 : 0);
+        if (dq > dt || (dq === dt && lop[q] < lt)) { dt = dq; lt = lop[q]; tot = r0; }
       }
-      if (!rs.length) { const L = par.length; par.push(L); peak.push(dp); lab[p] = L; continue; }
+      if (!rs.length) return false;
+      lab[p] = rs.includes(tot) ? tot : rs[0];
       rs.sort((u, v) => peak[v] - peak[u]);
       const sau = (r0) => peak[r0] - dp >= Math.max(toiThieu, he * peak[r0]);
-      lab[p] = rs[0];
       for (let k = 1; k < rs.length; k++) if (!(sau(rs[0]) && sau(rs[k]))) par[rs[k]] = rs[0];
+      return true;
+    };
+    for (let i0 = 0; i0 < ord.length;) {
+      const dp = d[ord[i0]]; let i1 = i0; while (i1 < ord.length && d[ord[i1]] === dp) i1++;
+      let q = [], lp = 1;
+      const coNhan = (p) => { const x = p % W; return (x > 0 && lab[p - 1]) || (x < W - 1 && lab[p + 1]) || (p >= W && lab[p - W]) || (p < N - W && lab[p + W]); };
+      const loang = () => {
+        while (q.length) {
+          const sau2 = [];
+          for (const p of q) { gan(p, dp); lop[p] = lp; }
+          for (const p of q) { const x = p % W; for (const t of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (t >= 0 && t < N && d[t] === dp && !lab[t] && !xep[t]) { xep[t] = 1; sau2.push(t); } }
+          q = sau2; lp++;
+        }
+      };
+      for (let i = i0; i < i1; i++) if (coNhan(ord[i])) { xep[ord[i]] = 1; q.push(ord[i]); }
+      loang();
+      for (let i = i0; i < i1; i++) {                                // còn trống: đỉnh mới
+        const p = ord[i]; if (lab[p]) continue;
+        const L = par.length; par.push(L); peak.push(dp); lab[p] = L; xep[p] = 1;
+        const x = p % W; for (const t of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) if (t >= 0 && t < N && d[t] === dp && !lab[t] && !xep[t]) { xep[t] = 1; q.push(t); }
+        loang();
+      }
+      i0 = i1;
     }
     const cut = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
@@ -2405,7 +2459,7 @@ const vision = (() => {
       for (let y = ya; y <= yb; y += 2) { thu(xa, y); thu(xb, y); }
       return t ? c / t : 0;
     };
-    let n = 0;
+    let n = 0; const xong = [];
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const s0 = y * W + x;
       if (!mo[s0] || lab[s0]) continue;
@@ -2465,10 +2519,11 @@ const vision = (() => {
         if (ca.length && (px.length < 0.45 * Math.min(...ca) || px.length > 2.2 * Math.max(...ca))) { dbg.push(`cỡ khác mẫu ${px.length}`); continue; }
         if (hoc.kc > HOC_XA) {   // vật thật ≤ ~2,1 · đầu chân đế, mẩu đế ≥ 4,3 (khung A03s 19/12)
            dbg.push(`không giống mẫu ${hoc.kc.toFixed(1)}`); continue; }
-        b.lop = hoc.lop; b.hoc = hoc.kc; b.mo = hoc.mo;
+        b.lop = hoc.lop; b.hoc = hoc.kc; b.mo = hoc.mo; if (canh === 'mau') b.theo = hoc.theo;
       }
       else if (b.vom > cfg.trung || b.lech < 0.035) b.lop = b.vom > cfg.trung ? 'egg' : 'cyl';
       else b.lop = day < 0.6 || tron < 0.68 ? 'prism' : day >= 0.8 ? 'cube' : 'penta';
+      xong.push(() => {                                       // hình chốt xong mới tính khung bao, góc xoay
       if (b.lop !== 'egg' && b.lop !== 'cyl') {
         if (b.lop === 'prism' && poly.length > 3) poly.splice(0, poly.length, ...baDinh(hull));
         if (b.lop === 'cube') {
@@ -2497,8 +2552,10 @@ const vision = (() => {
       b.n = nz(cx, cy);
       if (b.ang != null) b.n2 = nz(cx + 8 * Math.cos(b.ang), cy + 8 * Math.sin(b.ang));
       b.polyN = poly.map((p) => nz(p[0], p[1]));
+      });
       out.push(b);
     }
+    chiaHinh(out); for (const f of xong) f();
     return { W, H, T, Tv, giayV, dbg, blobs: out };
   }
   // vị trí trên mặt bàn (mm, hệ toạ độ cánh tay) + tư thế gắp
@@ -3499,7 +3556,8 @@ const vision = (() => {
   async function nhinOnDinh() {                         // gộp 6 khung hình: vật phải thấy ≥ 4 lần, lấy trung bình vị trí
     const ds = [];
     for (let i = 0; i < 6; i++) { if (!(await teach.waitMs(130))) return []; ds.push(phanTichLoc().blobs); }
-    const goc = ds[ds.length - 1];
+    const goc = [];                                     // gộp vật thấy ở mọi khung (khung mới trước): hụt đúng khung cuối vẫn không mất
+    for (const bs of ds.slice().reverse()) for (const b of bs) if (!goc.some((c) => Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)) goc.push(b);
     return goc.filter((b) => {
       // cùng chỗ (không cần cùng hình), rồi lấy hình được nhận nhiều lần nhất: một khung đoán nhầm không làm mất vật
       const cung = ds.map((bs) => bs.find((c) => Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)).filter(Boolean);
