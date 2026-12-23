@@ -322,6 +322,8 @@
         <button data-pose="pick">Cúi gắp</button>
         <button data-pose="carry">Nhấc lên</button>
       </div>
+      <button id="thangDat" style="width:100%;margin-top:6px" title="Chỉ dùng khi tháo lắp lại servo J1 hoặc J5">Lấy J1, J5 hiện tại làm hướng thẳng</button>
+      <div class="hint" id="thangTxt"></div>
       </section>
       <section>
         <div class="sub">Khớp</div>
@@ -490,10 +492,14 @@ const GRIP_SERVO_SPEED = 125.0;     // °/s, firmware TOC_DO_MEM_KEP = 125.0 °/
 const GRIP_SPEED = 45 / 138.96 * GRIP_SERVO_SPEED;   // ≈ 40.5 mm/s (0.324 mm/°)
 const EGG_SLEEVE_OFFSET = 24;       // mm hiển thị thêm khi gắn áo kẹp trứng (lệnh G vẫn giữ 0..45 mm)
 const POSE_SPEED = 0.5;             // tư thế nhanh đi bằng lệnh M (bậc 5) ở 50 % tốc độ tối đa
+// Tay thật lắp lệch răng servo: J1, J5 bằng bao nhiêu thì tay thẳng trước mặt, bàn tay ngay ngắn (đo trên tay thật 23/12)
+let THANG = [28, -5.5];
+try { const a = JSON.parse(localStorage.getItem('oa_thang')); if (Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)) THANG = a; } catch {}
+const dungThang = () => [THANG[0], 0, 0, 0, THANG[1]];
 const POSES = {
-  home:  [0, 0, 0, 0, 0, 30],
-  pick:  [0, 60, 40, 80, 0, 40],
-  carry: [0, 30, 30, 90, 0, null],   // null: giữ nguyên độ mở kẹp
+  home:  () => [...dungThang(), 30],
+  pick:  () => [THANG[0], 60, 40, 80, THANG[1], 40],
+  carry: () => [THANG[0], 30, 30, 90, THANG[1], null],   // null: giữ nguyên độ mở kẹp
 };
 const SEND_MS = 20;                 // gửi tối đa 50 lệnh mỗi giây, đúng nhịp 20 ms của firmware
 let speedNow = SPEED;               // tốc độ tối đa đang dùng: 67,5 °/s, hoặc nhanh hơn khi tay chạy theo bàn tay (lệnh F)
@@ -566,7 +572,14 @@ function goPose(pose) {
   if (pose[5] != null) setTarget(5, pose[5]);
 }
 document.querySelectorAll('[data-pose]').forEach((b) =>
-  b.addEventListener('click', () => goPose(POSES[b.dataset.pose])));
+  b.addEventListener('click', () => goPose(POSES[b.dataset.pose]())));
+const uiThang = () => { $('thangTxt').textContent = `Đang nhớ: J1 = ${THANG[0]}°, J5 = ${THANG[1]}° là thẳng.`; };
+$('thangDat').addEventListener('click', () => {
+  THANG = [target[0], target[4]].map((v) => Math.round(v * 10) / 10);
+  try { localStorage.setItem('oa_thang', JSON.stringify(THANG)); } catch {}
+  uiThang(); log(`Tư thế thẳng: J1 = ${THANG[0]}°, J5 = ${THANG[1]}°`);
+});
+uiThang();
 
 // ================================================================ nhật ký, trạng thái
 const logLines = [];
@@ -3055,7 +3068,7 @@ const vision = (() => {
           const cu1 = dangO; dangO = q;
           if (!(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
           if (!(await teach.nhacLen({ vMid: hq.vMid, vLen: hq.vTren, phiB: hq.phiT }))) break;
-          if (!(await teach.diKhop([0, 0, 0, 0, 0]))) break;     // đứng thẳng, ra khỏi hình
+          if (!(await teach.diKhop(dungThang()))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
           const bs = await nhinOnDinh();
           // tay đã sang chỗ khác mà hình vẫn y như lần trước: khối còn nằm ở chỗ cũ (kẹp hụt) → quay lại kẹp, làm lại điểm này
@@ -3597,7 +3610,7 @@ const vision = (() => {
       try {
         const p0 = fk(target);                            // đang thấp giữa các vật: nhấc thẳng lên trước rồi mới đứng thẳng
         if (p0.v - banV(p0.th, p0.u) < 110 && p0.phi > 120) { const kl = teach.keHoachLen(target.slice(0, 5), p0.v + 60, p0.phi); if (kl && !(await teach.nhacLen(kl))) return; }
-        if (!(await teach.diKhop([0, 0, 0, 0, 0])) || !(await teach.waitMs(500))) return;
+        if (!(await teach.diKhop(dungThang())) || !(await teach.waitMs(500))) return;
         const viec = ds.map((lop) => ({ lop, P: poseNguon(lop), co: soiO(lop) }));   // chốt chỗ gắp / thả một lần cho cả lượt
         for (const { lop, P, co } of viec) {
           if (teach.isAborted()) break;
@@ -3614,7 +3627,7 @@ const vision = (() => {
           if (co && soiO(lop)) { bo.push(`${LOP[lop]}: vẫn nằm chỗ cũ (gắp trượt), đã dừng để bạn kiểm tra`); break; }
           xong.push(LOP[lop]); log(`Đã chuyển ${LOP[lop]}: ${((performance.now() - t0) / 1000).toFixed(1)} s`);
         }
-        if (!teach.isAborted()) await teach.diKhop([0, 0, 0, 0, 0]);
+        if (!teach.isAborted()) await teach.diKhop(dungThang());
       } finally {
         chay = false; ui();
         thongBao(`${teach.isAborted() ? 'Đã dừng. ' : ''}Đã chuyển ${xong.length}/${ds.length}${xong.length ? ': ' + xong.join(', ') : ''}.${bo.length ? ' Bỏ qua: ' + bo.join(' · ') + '.' : ''}`);
@@ -3845,7 +3858,7 @@ const vision = (() => {
     const hq = teach.planHover(G.q, NHAC);
     teach.runAuto('Tới trên ô', async () => {
       const p0 = fk(target); if (p0.v - banV(p0.th, p0.u) < 110 && p0.phi > 120) { const kl = teach.keHoachLen(target.slice(0, 5), p0.v + 60, p0.phi); if (kl && !(await teach.nhacLen(kl))) return; }
-      if (!(await teach.diKhop([0, 0, 0, 0, 0])) || !(await teach.datKep(O_DAU[lop].mo)) || !(await teach.diKhop(hq.qTren))) return;
+      if (!(await teach.diKhop(dungThang())) || !(await teach.datKep(O_DAU[lop].mo)) || !(await teach.diKhop(hq.qTren))) return;
       thongBao(`Kẹp đang ở trên ô ${LOP[lop]} của ${MA_TEN[d]}. Chỉnh cho đúng giữa vật, hạ xuống, khép kẹp rồi bấm Lưu.`);
     });
   }
