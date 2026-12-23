@@ -1342,8 +1342,54 @@ const teach = (() => {
   async function nhacLen(k) {
     return (await diDoc1(k.vMid, V_CHAM)) && diDoc1(k.vLen, V_NHANH, k.phiB);
   }
-  async function diDoc1(v1, vMax, phi1) {
-    const q0 = target.slice(0, 5), p = fk(q0), d = Math.abs(v1 - p.v);
+  // Mang vật giữ kẹp thẳng đứng: nhấc thẳng tới 45 mm, rồi vừa lên vừa rút tay về gần đế (ở xa tay duỗi gần hết, muốn lên thẳng
+  // thì phải nghiêng kẹp → vật vừa thấp vừa chéo, rê trên bàn), quay sang ở trên cao, rồi vươn ra và hạ thẳng xuống.
+  const V_MANG = 60, CAO_MANG = 65;
+  function doan(th, A, B) {                              // đường thẳng (u, v, phi) A → B ở hướng đế th đi được không
+    let gan = null;
+    for (let n = 0; n <= 30; n++) {
+      const [u, v, phi] = A.map((a, i) => a + (B[i] - a) * n / 30), r = dauNgonOk(v, phi, u, th) && ikPhang(u, v, phi, gan);
+      if (!r) return null;
+      gan = [th, ...r];
+    }
+    return gan;
+  }
+  function lenCao(q) {
+    const p = fk(q), k = { th: q[0], j5: q[4], vB: p.v, vMid: p.v + H_CHAM, uB: p.u, phiB: p.phi };
+    // đoạn lên / xuống thẳng đứng càng dài càng tốt (tới 45 mm): vươn ra ở trên cao mới không quệt đầu khối đang đứng
+    let m = 45; while (m >= H_CHAM && !doc(p.u, p.v + m, p.v, p.phi, p.phi, q)) m -= 2.5;
+    if (m >= H_CHAM) {
+      const vMid = k.vMid = p.v + m;
+      for (let h = CAO_MANG; h >= 45; h -= 5) for (let lui = 0; lui <= 70; lui += 5) {
+        const uT = p.u - lui, phiT = p.phi - docThang() * lui, g = doan(q[0], [p.u, vMid, p.phi], [uT, p.v + h, phiT]);
+        if (g) return { ...k, uT, vTren: p.v + h, phiT, qTren: [...g, q[4]] };
+      }
+    }
+    k.vMid = p.v + H_CHAM;
+    const h = teach.planHover(q, 45);
+    return h && { ...k, uT: p.u, vTren: h.vTren, phiT: h.phiT, qTren: h.qTren };
+  }
+  const haCao = async (k) => (await diDoc1(k.vMid, V_MANG, k.phiB, k.uB)) && diDoc1(k.vB, V_CHAM);
+  const nhacCao = async (k) => (await diDoc1(k.vMid, V_CHAM)) && diDoc1(k.vTren, V_MANG, k.phiT, k.uT);
+  async function mangSang(k) {                           // đang ở trên cao → trên cao chỗ mới, giữ độ cao và kẹp thẳng
+    const q0 = target.slice(0, 5), p = fk(q0), A = [q0[0], p.u, p.v, p.phi, q0[4]], B = [k.th, k.uT, k.vTren, k.phiT, k.j5];
+    const o = (h) => { const [th, u, v, phi, j5] = A.map((a, i) => a + (B[i] - a) * h), r = ikPhang(u, v, phi, target); return r && [th, ...r, j5]; };
+    for (let n = 0; n <= 30; n++) if (!o(n / 30)) return diKhop(k.qTren);
+    const T = Math.max(0.6, 1.875 * Math.max(Math.abs(B[0] - A[0]), Math.abs(B[4] - A[4])) / (SPEED * 0.5), 1.875 * Math.hypot(B[1] - A[1], B[2] - A[2]) / V_MANG) * 1000, t0 = performance.now();
+    for (;;) {
+      if (aborted) return false;
+      const tau = Math.min(1, (performance.now() - t0) / T), q = o(quintic(tau));
+      if (q) q.forEach((x, i) => setTarget(i, x));
+      if (tau >= 1) break;
+      await wait(SEND_MS);
+    }
+    await wait(250);
+    return !aborted;
+  }
+  async function diDoc1(v1, vMax, phi1, u1) {
+    const q0 = target.slice(0, 5), p = fk(q0);
+    if (u1 == null) u1 = p.u;
+    const d = Math.hypot(v1 - p.v, u1 - p.u);
     if (phi1 == null) phi1 = p.phi;
     if (d < 0.5 && Math.abs(phi1 - p.phi) < 0.5) return !aborted;
     const T = Math.max(0.4, 1.875 * d / vMax, Math.abs(phi1 - p.phi) / 30) * 1000, t0 = performance.now();
@@ -1351,7 +1397,7 @@ const teach = (() => {
     for (;;) {
       if (aborted) return false;
       const tau = Math.min(1, (performance.now() - t0) / T), h = quintic(tau);
-      const r = ikPhang(p.u, p.v + (v1 - p.v) * h, p.phi + (phi1 - p.phi) * h, gan);
+      const r = ikPhang(p.u + (u1 - p.u) * h, p.v + (v1 - p.v) * h, p.phi + (phi1 - p.phi) * h, gan);
       if (r) { gan = [q0[0], ...r]; r.forEach((x, i) => setTarget(i + 1, x)); }
       if (tau >= 1) break;
       await wait(SEND_MS);
@@ -1509,7 +1555,7 @@ const teach = (() => {
         }
       return null;
     },
-    runAuto: tuChay, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
+    runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
     feed: (L, now = performance.now()) => { fedAt = performance.now(); lastM = measure(L); if (!ref) setRef(); seenAt = now; hand(L, now); },
     get mau() { return mau; }, get playing() { return playing; } };
 })();
@@ -3048,27 +3094,27 @@ const vision = (() => {
         let dangO = q0, truoc = null, truoc2 = null, hut = 0;   // dangO: khối vuông đang được kẹp ở tư thế này
         if (!(await teach.datKep(wSiet))) return;
         for (let k = 0; k < ds.length && !teach.isAborted(); k++) {
-          const q = ds[k], hq = teach.planHover(q, 45);
+          const q = ds[k], hq = teach.lenCao(q);
           if (!hq) continue;
           thongBao(`Tự hiệu chỉnh: điểm ${k + 1}/${ds.length}…`);
           if (dua && k > 0) {                                    // tay đang đứng thẳng, kẹp mở: hạ kẹp trống, người đặt khối vào
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: NHẤC KHỐI VUÔNG RA khỏi bàn, rút tay ra xa rồi bấm nút. Cánh tay sẽ hạ kẹp xuống.`, 'Đã nhấc khối ra, hạ kẹp đi'))) break;
-            if (!(await teach.datKep(wMo)) || !(await teach.diKhop(hq.qTren)) || !(await teach.haXuong({ vMid: hq.vMid, phiB: hq.phiB }, fk(q).v))) break;
+            if (!(await teach.datKep(wMo)) || !(await teach.diKhop(hq.qTren)) || !(await teach.haCao(hq))) break;
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: đặt khối đứng trên giấy, GIỮA hai má kẹp, hai mặt phẳng song song với má. Rút tay ra rồi bấm nút.`, 'Khối đã nằm giữa hai má, khép kẹp'))) break;
             if (!(await teach.datKep(wSiet)) || !(await teach.waitMs(400))) break;
           } else if (k > 0) {                                    // mang khối vuông từ chỗ cũ sang chỗ mới
-            const hc = teach.planHover(dangO, 45);
-            if (hc && !(await teach.nhacLen({ vMid: hc.vMid, vLen: hc.vTren, phiB: hc.phiT }))) break;
-            if (!(await teach.diKhop(hq.qTren))) break;
-            if (!(await teach.haXuong({ vMid: hq.vMid, phiB: hq.phiB }, fk(q).v))) break;
+            const hc = teach.lenCao(dangO);
+            if (hc && !(await teach.nhacCao(hc))) break;
+            if (!(await teach.mangSang(hq))) break;
+            if (!(await teach.haCao(hq))) break;
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
           }
           const cu1 = dangO; dangO = q;
           if (!(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
-          if (!(await teach.nhacLen({ vMid: hq.vMid, vLen: hq.vTren, phiB: hq.phiT }))) break;
+          if (!(await teach.nhacCao(hq))) break;
           if (!(await teach.diKhop(dungThang()))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
           const bs = await nhinOnDinh();
@@ -3078,8 +3124,8 @@ const vision = (() => {
           if (!dua && truoc && bs.length && bs.length === truoc.length && bs.every((b) => trung(b, truoc)) && (truoc2 ? bs.some((b) => !trung(b, truoc2)) : bs.length === 1)) {
             if (++hut > 1) { log(`Tự hiệu chỉnh: kẹp hụt 2 lần ở điểm ${k + 1}, từ đây nhờ người đưa khối`); dua = true; k--; continue; }
             log(`Tự hiệu chỉnh: kẹp hụt ở điểm ${k + 1}, quay lại kẹp khối vuông lần nữa`); thongBao('Kẹp hụt khối vuông: đang quay lại kẹp…');
-            const h1 = teach.planHover(cu1, 45);
-            if (!h1 || !(await teach.diKhop(h1.qTren)) || !(await teach.haXuong({ vMid: h1.vMid, phiB: h1.phiB }, fk(cu1).v))) break;
+            const h1 = teach.lenCao(cu1);
+            if (!h1 || !(await teach.diKhop(h1.qTren)) || !(await teach.haCao(h1))) break;
             cu1.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300)) || !(await teach.datKep(wSiet))) break;
             dangO = cu1; k--; continue;
@@ -3090,20 +3136,20 @@ const vision = (() => {
           if (dua) continue;
           // quay lại kẹp khối vuông
           if (!(await teach.diKhop(hq.qTren))) break;
-          if (!(await teach.haXuong({ vMid: hq.vMid, phiB: hq.phiB }, fk(q).v))) break;
+          if (!(await teach.haCao(hq))) break;
           q.forEach((x, i) => setTarget(i, x));
           if (!(await teach.waitMs(300))) break;
           if (!(await teach.datKep(wSiet))) break;
         }
         // trả khối vuông về chỗ ban đầu
         if (!teach.isAborted() && dangO !== q0 && !dua) {
-          const hc = teach.planHover(dangO, 45), h0 = teach.planHover(q0, 45);
-          if (hc && h0 && (await teach.nhacLen({ vMid: hc.vMid, vLen: hc.vTren, phiB: hc.phiT })) && (await teach.diKhop(h0.qTren))
-            && (await teach.haXuong({ vMid: h0.vMid, phiB: h0.phiB }, p0.v))) {
+          const hc = teach.lenCao(dangO), h0 = teach.lenCao(q0);
+          if (hc && h0 && (await teach.nhacCao(hc)) && (await teach.mangSang(h0))
+            && (await teach.haCao(h0))) {
             q0.forEach((x, i) => setTarget(i, x));
             await teach.waitMs(300);
             await teach.datKep(wMo);
-            await teach.nhacLen({ vMid: h0.vMid, vLen: h0.vTren, phiB: h0.phiT });
+            await teach.nhacCao(h0);
           }
         }
       } finally {
