@@ -1344,7 +1344,7 @@ const teach = (() => {
   }
   // Mang vật giữ kẹp thẳng đứng: nhấc thẳng tới 45 mm, rồi vừa lên vừa rút tay về gần đế (ở xa tay duỗi gần hết, muốn lên thẳng
   // thì phải nghiêng kẹp → vật vừa thấp vừa chéo, rê trên bàn), quay sang ở trên cao, rồi vươn ra và hạ thẳng xuống.
-  const V_MANG = 60, CAO_MANG = 65, CAO_VAT = 100;     // CAO_VAT: mang vật sang khuôn, đáy vật phải qua cao trên đầu các khối đã đặt (nhô 56 mm)
+  const V_MANG = 60, CAO_MANG = 65, CAO_VAT = 130, CAO_DU = 80;     // CAO_VAT: mang vật sang khuôn, đáy vật phải qua cao trên đầu các khối đã đặt (nhô 56 mm)
   function doan(th, A, B) {                              // đường thẳng (u, v, phi) A → B ở hướng đế th đi được không
     let gan = null;
     for (let n = 0; n <= 30; n++) {
@@ -1371,6 +1371,23 @@ const teach = (() => {
   }
   const haCao = async (k) => (await diDoc1(k.vMid, V_MANG, k.phiB, k.uB)) && (k.vMid <= k.vB + H_CHAM + 5 || (await diDoc1(k.vB + H_CHAM, V_MANG))) && diDoc1(k.vB, V_CHAM);
   const nhacCao = async (k) => (await diDoc1(Math.min(k.vMid, k.vB + H_CHAM), V_CHAM)) && (await diDoc1(k.vMid, V_MANG)) && diDoc1(k.vTren, V_MANG, k.phiT, k.uT);
+  // tay thật bám kịp lệnh rồi mới làm việc tiếp (Uno báo góc đang xuất về lastReal)
+  async function bamKip() {
+    for (let n = 0; n < 40 && !aborted; n++) { if (!toReal() || !lastReal || target.slice(0, 5).every((x, i) => Math.abs(x - lastReal[i]) < 1.5)) break; await wait(50); }
+    await wait(200); return !aborted;
+  }
+  // LUẬT CHUNG: chỉ xoay đế khi đã ở trên cao. tu: lenCao của tư thế đang đứng (null = đang ở trên cao hoặc đứng thẳng) → trên cao chỗ `den`.
+  // Không lên đủ cao được thì gập tay đứng thẳng, xoay, rồi mới vươn ra.
+  async function doiCho(tu, den) {
+    if (tu && (!(await nhacCao(tu)) || !(await bamKip()))) return false;
+    const thap = (k) => k.vTren - k.vB < CAO_DU, dung = fk(target).phi < 90;
+    if (dung || (tu && thap(tu)) || thap(den)) {
+      const j = target.slice(0, 5);
+      if (!dung && !(await diKhop([j[0], 0, 0, 0, j[4]]))) return false;
+      return (await diKhop([den.th, 0, 0, 0, den.j5])) && diKhop(den.qTren);
+    }
+    return mangSang(den);
+  }
   async function mangSang(k) {                           // đang ở trên cao → trên cao chỗ mới, giữ độ cao và kẹp thẳng
     const q0 = target.slice(0, 5), p = fk(q0), A = [q0[0], p.u, p.v, p.phi, q0[4]], B = [k.th, k.uT, k.vTren, k.phiT, k.j5];
     const o = (h) => { const [th, u, v, phi, j5] = A.map((a, i) => a + (B[i] - a) * h), r = ikPhang(u, v, phi, target); return r && [th, ...r, j5]; };
@@ -1585,7 +1602,7 @@ const teach = (() => {
         }
       return null;
     },
-    CAO_VAT, runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, doLo, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
+    CAO_VAT, runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, doiCho, doLo, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
     feed: (L, now = performance.now()) => { fedAt = performance.now(); lastM = measure(L); if (!ref) setRef(); seenAt = now; hand(L, now); },
     get mau() { return mau; }, get playing() { return playing; } };
 })();
@@ -1690,10 +1707,13 @@ const demo = (() => {
     showMsg(`Đang chạy ${it.name}: mở kẹp → tới trên điểm gắp → hạ chậm → kẹp → nhấc → thả…`, 'info');
     log(`Demo ${it.name}: Gắp (chờ +${(hPick.vTren - pPick.v).toFixed(0)} mm) → Thả (nhả +${(it.dropH || 0)} mm)`);
 
+    const cPick = opt.mangCao && teach.lenCao(it.pickPose, opt.mangCao, 45, 45), cPlace = opt.mangCao && !opt.chiGap && teach.lenCao(it.placePose, opt.mangCao, 60, 45);
+    const cao = !!(cPick && cPlace);
+    if (cao) log(`${it.name}: nhấc cao ${(cPick.vTren - cPick.vB).toFixed(0)} mm rồi mới xoay, hạ từ ${(cPlace.vTren - cPlace.vB).toFixed(0)} mm`);
     // 1. Nâng thẳng lên nếu đang thấp hơn điểm chờ gắp
     if (!(await waitIfPaused())) return false;
     const pNow = fk(target);
-    if (pNow.v < hPick.vTren - 1) {
+    if (!cao && pNow.v < hPick.vTren - 1) {
       const kl = teach.keHoachLen(target.slice(0, 5), hPick.vTren, pNow.phi);
       if (kl && !(await teach.nhacLen(kl))) return false;
     }
@@ -1702,10 +1722,10 @@ const demo = (() => {
     if (!(await teach.datKep(it.openW))) return false;
     // 3. Đi mượt tới điểm chờ phía trên vật
     if (!(await waitIfPaused())) return false;
-    if (!(await teach.diKhop(hPick.qTren))) return false;
+    if (!(await (cao ? teach.doiCho(null, cPick) : teach.diKhop(hPick.qTren)))) return false;
     // 4. Hạ thẳng đứng (25 mm cuối tốc độ V_CHAM = 22 mm/s) → chốt tư thế → dừng 200 ms
     if (!(await waitIfPaused())) return false;
-    if (!(await teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v))) return false;
+    if (!(await (cao ? teach.haCao(cPick) : teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v)))) return false;
     it.pickPose.forEach((x, i) => setTarget(i, x));
     if (!(await teach.waitMs(200))) return false;
     // 5. Kẹp vật (đồng bộ S H + 300 ms clamp settle)
@@ -1713,9 +1733,8 @@ const demo = (() => {
     if (!(await teach.datKep(it.closeW))) return false;
     // 6. Nhấc thẳng đứng lên điểm chờ
     if (!(await waitIfPaused())) return false;
-    const cPick = opt.mangCao && teach.lenCao(it.pickPose, opt.mangCao, 45, 45), cPlace = opt.mangCao && !opt.chiGap && teach.lenCao(it.placePose, opt.mangCao, 60, 45);
-    if (cPick && cPlace) {                               // nhấc cao + rút tay về gần đế → xoay sang ở trên cao → vươn ra, hạ thẳng xuống lỗ
-      if (!(await teach.nhacCao(cPick)) || !(await waitIfPaused()) || !(await teach.mangSang(cPlace)) || !(await waitIfPaused())) return false;
+    if (cao) {                               // nhấc cao + rút tay về gần đế → xoay sang ở trên cao → vươn ra, hạ thẳng xuống lỗ
+      if (!(await teach.doiCho(cPick, cPlace)) || !(await waitIfPaused())) return false;
       if (!(await teach.haCao({ ...cPlace, vB: dropV, vMid: Math.max(cPlace.vMid, dropV) }))) return false;
     } else {
     if (!(await teach.nhacLen({ vMid: hPick.vMid, vLen: hPick.vTren, phiB: hPick.phiT }))) return false;
@@ -1735,7 +1754,7 @@ const demo = (() => {
     if (!(await teach.datKep(it.openW))) return false;
     // 10. Nhấc thẳng đứng lên điểm chờ thả
     if (!(await waitIfPaused())) return false;
-    if (!(await teach.nhacLen({ vMid: vMidDrop, vLen: hPlace.vTren, phiB: hPlace.phiT }))) return false;
+    if (!(await (cao ? teach.nhacCao({ ...cPlace, vB: fk(target).v }) : teach.nhacLen({ vMid: vMidDrop, vLen: hPlace.vTren, phiB: hPlace.phiT })))) return false;
     return true;
   }
   function runList(indices, label) {
