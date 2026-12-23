@@ -2927,10 +2927,11 @@ const vision = (() => {
     if (!us.length) return [];
     const uLo = Math.max(us[0] + 5, p0.u - 45), uHi = Math.min(us[us.length - 1] - 5, p0.u + 45);
     const uMid = (uLo + uHi) / 2;
-    const J5 = [0, 30, 60, -20, 45, 15, 75, -10];
-    const luoi = [[uHi, -30], [uHi, 0], [uHi, 30], [uMid, 30], [uMid, -30], [uLo, -30], [uLo, 0], [uLo, 30]];
+    const J5 = [0, 30, 60, -20, 45, 15, 75, -10, 20, 50];
+    // phủ cả hai bên: khuôn đích một bên, hàng vật một bên, đầu xa của chúng lệch 60–75° so với giữa. Đi một chiều từ phải sang trái
+    const luoi = [[uMid, 70], [uHi, 50], [uLo, 48], [uHi, 25], [uLo, 22], [uLo, -22], [uHi, -25], [uLo, -48], [uHi, -50], [uMid, -70]];
     luoi.forEach(([u, dth], k) => {
-      const q = viTri(u, clamp(q0[0] + dth, JOINTS[0].min + 2, JOINTS[0].max - 2));
+      const q = viTri(u, clamp(q0[0] + dth, JOINTS[0].min + 6, JOINTS[0].max - 6));
       if (q) { q[4] = J5[k % J5.length]; out.push(q.map((v) => Math.round(v * 10) / 10)); }
     });
     return out;
@@ -3465,7 +3466,7 @@ const vision = (() => {
         <span class="hint" style="margin:0">${v}${D[k] ? (D[k].cach === 'tay' ? ' · theo tay' : ' · theo hình') : ''}</span></div>`;
     }).join('');
     $('ngTxt').textContent = !O ? 'Còn thiếu: chỉ chỗ quả cầu và khối trụ.'
-      : O.lech > lechMax() ? `⚠ Các chỗ đã chỉ lệch kích thước khuôn ${O.lech.toFixed(0)} mm: chỉ lại cho đúng tâm vật.` : `Đã khớp khuôn đầu, sai ${O.lech.toFixed(1)} mm.`;
+      : O.lech > lechMax() ? `⚠ Các chỗ đã chỉ lệch kích thước khuôn ${O.lech.toFixed(0)} mm: đặt vật đúng thứ tự cầu · tam giác · lục giác · vuông · trụ, tâm cách nhau 41 mm, rồi bấm Xoá chỗ lấy vật và chỉ lại.` : `Đã khớp khuôn đầu, sai ${O.lech.toFixed(1)} mm.`;
   }
   $('ngDs').addEventListener('click', (e) => {
     if (chay) return;
@@ -3485,7 +3486,7 @@ const vision = (() => {
   function gapNguon(ds) {
     const O = nguonO();
     if (!O) { thongBao('Chưa biết chỗ lấy vật: chỉ chỗ quả cầu và khối trụ trước.'); return; }
-    if (O.lech > lechMax()) { thongBao(`Chỗ đã chỉ lệch kích thước khuôn ${O.lech.toFixed(0)} mm: chỉ lại trước khi chạy.`); return; }
+    if (O.lech > lechMax()) { thongBao(`Chỗ đã chỉ lệch kích thước khuôn ${O.lech.toFixed(0)} mm: xem lại thứ tự vật (cầu · tam giác · lục giác · vuông · trụ) rồi chỉ lại trước khi chạy.`); return; }
     teach.runAuto('Gắp từ khuôn đầu', async () => {
       chay = true; ui(); const xong = [], bo = [];
       try {
