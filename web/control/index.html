@@ -3074,27 +3074,49 @@ const vision = (() => {
     thongBao(`Đã sửa: lỗ ${+e.target.dataset.i + 1} là ${e.target.value ? LOP[e.target.value] : 'bỏ qua'}. Chỗ thả: ${ghi.join(', ')}.`);
   });
   // ---------------------------------------------------------------- hiệu chỉnh
-  // Chỗ đặt camera (hệ cánh tay): tách phép chiếu bàn → ảnh G = K·[r1 r2 t] (tâm ảnh ở giữa khung,
-  // điểm ảnh vuông, tiêu cự f chưa biết: r1 ⟂ r2 cho f), rồi tâm camera C = −Rᵀt. Trả về hướng (độ) và khoảng cách (mm).
+  const xoay = (v) => {                                    // véc-tơ xoay → ma trận
+    const t = Math.hypot(...v) || 1e-12, [x, y, z] = v.map((q) => q / t), c = Math.cos(t), s = Math.sin(t), k = 1 - c;
+    return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
+  };
+  function giaiLM(q, sai, buoc, toiDa = 60) {              // bình phương nhỏ nhất Levenberg–Marquardt · buoc: bước lấy đạo hàm từng ẩn
+    const N = q.length, tong = (L) => (L ? L.reduce((t, v) => t + v * v, 0) : Infinity); let r = sai(q), e = tong(r), la = 1e-2;
+    for (let lan = 0; lan < toiDa && r; lan++) {
+      const J = q.map((v, i) => { const z = q.slice(); z[i] += buoc[i]; const t = sai(z); return t ? t.map((u, n) => (u - r[n]) / buoc[i]) : null; }); if (J.some((v) => !v)) break;
+      const K = J.map((a) => [...J.map((b) => { let t = 0; for (let n = 0; n < a.length; n++) t += a[n] * b[n]; return t; }), -a.reduce((t, v, n) => t + v * r[n], 0)]);
+      let ok = false;
+      for (let th = 0; th < 8 && !ok; th++) {
+        const A = K.map((a, i) => a.map((v, m) => (m === i ? v * (1 + la) + 1e-12 : v)));
+        for (let c = 0; c < N; c++) { let b = c; for (let i = c + 1; i < N; i++) if (Math.abs(A[i][c]) > Math.abs(A[b][c])) b = i; [A[c], A[b]] = [A[b], A[c]]; for (let i = 0; i < N; i++) if (i !== c) { const f = A[i][c] / A[c][c]; for (let m = c; m <= N; m++) A[i][m] -= f * A[c][m]; } }
+        const z = q.map((v, i) => v + A[i][N] / A[i][i]), t = z.every(Number.isFinite) ? sai(z) : null, et = tong(t);
+        if (et < e) { ok = true; const giam = e - et; q = z; r = t; e = et; la = Math.max(la / 5, 1e-9); if (giam < 1e-6 * (1 + e)) lan = toiDa; } else la *= 5;
+      }
+      if (!ok) break;
+    }
+    return { q, r, e };
+  }
+  // Chỗ đặt camera (hệ cánh tay): tiêu cự A03s cố định (TIEU_CU, đơn vị = chiều cao khung, tâm ảnh giữa khung), chỉ tìm chỗ đứng và hướng nhìn
+  // sao cho các điểm hiệu chỉnh chiếu đúng lên hình (Levenberg–Marquardt). Trước đây đoán cả tiêu cự nên điểm lệch vài mm là hỏng.
+  const TIEU_CU = 1.673; let camNhoK = '', camNho = null, camChu = null;     // camChu: camera đo theo khuôn, chỉ có trong lúc timRoi chạy
   function choCamera() {
+    if (camChu) return { ...camChu };
     if (cfg.pts.length < 4 || !Hm) return null;
-    const G = maBat() ? dao3(Hm).map((v, i, a) => v / a[8]) : homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img), tinDiem);
-    if (!G) return null;
-    const asp = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 16 / 9;
-    // về toạ độ ảnh lấy tâm khung, đơn vị = chiều cao khung
-    const M = [asp * G[0] - asp * 0.5 * G[6], asp * G[1] - asp * 0.5 * G[7], asp * G[2] - asp * 0.5 * G[8],
-      G[3] - 0.5 * G[6], G[4] - 0.5 * G[7], G[5] - 0.5 * G[8], G[6], G[7], G[8]];
-    const g1 = [M[0], M[3], M[6]], g2 = [M[1], M[4], M[7]], t = [M[2], M[5], M[8]];
-    const f2 = -(g1[0] * g2[0] + g1[1] * g2[1]) / (g1[2] * g2[2]);
-    if (!(f2 > 0.05 && f2 < 100)) return null;           // gần như nhìn thẳng xuống: không tách được
-    const f = Math.sqrt(f2), k = (v) => [v[0] / f, v[1] / f, v[2]];
-    const a = k(g1), b = k(g2), tt = k(t), lam = 2 / (Math.hypot(...a) + Math.hypot(...b));
-    const r1 = a.map((v) => v * lam), r2 = b.map((v) => v * lam), tv = tt.map((v) => v * lam);
-    const cx = -(r1[0] * tv[0] + r1[1] * tv[1] + r1[2] * tv[2]), cy = -(r2[0] * tv[0] + r2[1] * tv[1] + r2[2] * tv[2]);
-    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
-    const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]];
-    const cz = Math.abs(r3[0] * tv[0] + r3[1] * tv[1] + r3[2] * tv[2]);
-    return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
+    const asp = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 16 / 9, ma = maBat();
+    const P = ma ? [0.15, 0.5, 0.85].flatMap((u) => [0.2, 0.5, 0.8].map((v) => ({ img: [u, v], xy: apH(Hm, [u, v]), w: 1 }))) : cfg.pts.map((p, i) => ({ img: p.img, xy: p.xy, w: tinDiem && tinDiem[i] != null ? tinDiem[i] : 1 }));
+    const khoa = JSON.stringify([asp, P]); if (khoa === camNhoK) return camNho && { ...camNho };
+    camNhoK = khoa; camNho = null;
+    const X = P.map((p) => ({ x: p.xy[0], y: p.xy[1], a: (p.img[0] - 0.5) * asp / TIEU_CU, b: (p.img[1] - 0.5) / TIEU_CU, w: Math.sqrt(p.w) }));
+    const sai = (q) => { const R = xoay(q.slice(0, 3)), L = []; for (const p of X) { const x = p.x - q[3], y = p.y - q[4], z = -q[5], d = R[6] * x + R[7] * y + R[8] * z; if (d < 20) return null; L.push(p.w * ((R[0] * x + R[1] * y + R[2] * z) / d - p.a) * 500, p.w * ((R[3] * x + R[4] * y + R[5] * z) / d - p.b) * 500); } return L; };
+    const tong = (L) => (L ? L.reduce((t, v) => t + v * v, 0) : Infinity), mx = X.reduce((t, p) => t + p.x, 0) / X.length, my = X.reduce((t, p) => t + p.y, 0) / X.length;
+    let hay = null;
+    for (let k = 0; k < 8; k++) {                          // camera nhìn xuống: thử 8 hướng quay khởi đầu
+      const g = k * Math.PI / 8; let q = [Math.PI * Math.cos(g), Math.PI * Math.sin(g), 0, mx, my, 500], r = sai(q), e = tong(r), la = 1e-2;
+      if (r) ({ q, r, e } = giaiLM(q, sai, [1e-5, 1e-5, 1e-5, 0.01, 0.01, 0.01]));
+      if (r && q[5] > 100 && (!hay || e < hay.e)) hay = { e, q };
+    }
+    if (!hay || !(hay.q[5] < 2000)) return null;
+    const [, , , cx, cy, cz] = hay.q;
+    camNho = { q: hay.q, huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
+    return { ...camNho };
   }
   function uiGia() { datGiaCam({ cheDo: 'chan', cam: null, them: cfg.giaLech, chan: cfg.giaChan }); }   // giá A03s trong mô phỏng 3D
   // Khối vuông bị xê trong kẹp thì chỗ ghi không đúng chỗ kẹp: điểm càng lệch khỏi số đông càng ít được tin (lặp lại vài lần).
@@ -3895,7 +3917,55 @@ const vision = (() => {
   const NAN0 = [0, 0, 0];
   const nanCam = (cam) => { const n = cfg.camNan; return n && Math.hypot(n.c[0] - cam.x, n.c[1] - cam.y, n.c[2] - cam.cao) < 2 ? n.d : NAN0; };
   const camNhin = () => { const c = Hm && choCamera(); if (!c) return null; const d = nanCam(c); return { ...c, x: c.x + d[0], y: c.y + d[1], cao: c.cao + d[2] }; };
+  // THƯỚC KHUÔN: điểm hiệu chỉnh lệch vài mm là góc camera sai cả chục cm, vuông nhìn thành cầu. Khuôn đích in đúng 220 × 52 × 22 mm và luôn nằm
+  // trong hình nên lấy đường bao của nó làm thước: tìm camera + chỗ đứng của khuôn sao cho hộp khuôn chiếu lên khớp đường bao (sai cỡ 1 điểm ảnh),
+  // điểm hiệu chỉnh chỉ còn định gốc. Hệ mm thật này chỉ dùng để nhận hình; toạ độ trả về cho tay vẫn theo phép hiệu chỉnh của tay.
+  const khoaDiem = () => JSON.stringify(maBat() ? Hm : cfg.pts.map((p) => [...p.xy, ...p.img].map((v) => +v.toFixed(3))));
+  function thuocKhuon(src, sw, sh, ky) {
+    const cu = cfg.thuoc && cfg.thuoc.k === khoaDiem() ? cfg.thuoc : null; if (cu && !ky) return cu;
+    const c0 = choCamera(), T0 = trucKhuon(); if (!c0 || !c0.q || !T0) return cu;
+    const B = 150, T = { x0: T0.c[0] - B, y0: T0.c[1] - B, b: 1, nx: 2 * B + 1, ny: 2 * B + 1, caKhuon: true }, G = luoiMau(src, sw, sh, T), W = 960, H = 960 * sh / sw, n = G.length, asp = sw / sh;
+    const anh = new Float32Array(n * 2), trong = new Uint8Array(n);
+    for (let o = 0; o < n; o++) { const p = raAnh([T.x0 + o % T.nx, T.y0 + (o / T.nx | 0)]); anh[2 * o] = p[0] * W; anh[2 * o + 1] = p[1] * H; trong[o] = p[0] * W > 3 && p[1] * H > 3 && p[0] * W < W - 4 && p[1] * H < H - 4 ? 1 : 0; }
+    const ke = (o) => { const i = o % T.nx, j = o / T.nx | 0; return [i ? o - 1 : -1, i < T.nx - 1 ? o + 1 : -1, j ? o - T.nx : -1, j < T.ny - 1 ? o + T.nx : -1]; };
+    let M = []; const da = new Uint8Array(n);              // mảng màu lớn nhất = khuôn
+    for (let s0 = 0; s0 < n; s0++) { if (!G[s0] || da[s0]) continue; const m = [s0]; da[s0] = 1; for (let h = 0; h < m.length; h++) for (const p of ke(m[h])) if (p >= 0 && G[p] && !da[p]) { da[p] = 1; m.push(p); } if (m.length > M.length) M = m; }
+    if (M.length < 3000) return cu;
+    const La = new Uint8Array(n); for (const o of M) La[o] = 1;
+    const ngoai = new Uint8Array(n), Q = []; for (let o = 0; o < n; o++) { const i = o % T.nx, j = o / T.nx | 0; if ((!i || !j || i === T.nx - 1 || j === T.ny - 1) && !La[o]) { ngoai[o] = 1; Q.push(o); } }
+    for (let h = 0; h < Q.length; h++) for (const p of ke(Q[h])) if (p >= 0 && !La[p] && !ngoai[p]) { ngoai[p] = 1; Q.push(p); }
+    let V = []; for (const o of M) for (const p of ke(o)) if (p >= 0 && ngoai[p] && trong[p] && trong[o]) V.push([(anh[2 * o] + anh[2 * p]) / 2, (anh[2 * o + 1] + anh[2 * p + 1]) / 2]);
+    if (V.length < 200) return cu; const buoc = Math.ceil(V.length / 260); V = V.filter((_, i) => i % buoc === 0);
+    const hc = maBat() ? [0.15, 0.5, 0.85].flatMap((u) => [0.2, 0.5, 0.8].map((v) => ({ img: [u, v], xy: apH(Hm, [u, v]), w: 1 }))) : cfg.pts.map((p, i) => ({ img: p.img, xy: p.xy, w: tinDiem && tinDiem[i] != null ? tinDiem[i] : 1 }));
+    const chieu = (R, q, x, y, z) => { const a = x - q[3], b = y - q[4], c = z - q[5], d = R[6] * a + R[7] * b + R[8] * c; return d < 20 ? null : [((R[0] * a + R[1] * b + R[2] * c) / d * TIEU_CU / asp + 0.5) * W, ((R[3] * a + R[4] * b + R[5] * c) / d * TIEU_CU + 0.5) * H]; };
+    const xaBien = (P, p) => {                             // khoảng cách tới đường bao, dương = ở ngoài
+      let d = 1e9, tr = true; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], ex = b[0] - a[0], ey = b[1] - a[1], l2 = ex * ex + ey * ey || 1e-9, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey) / l2)); d = Math.min(d, Math.hypot(p[0] - a[0] - t * ex, p[1] - a[1] - t * ey)); if (ex * (p[1] - a[1]) - ey * (p[0] - a[0]) < 0) tr = false; }
+      return tr ? -d : d;
+    };
+    const hop = (R, q) => { const [ux, uy] = huongXY(q[8]), P = []; for (const z of [-CAO_HC, 22 - CAO_HC]) for (const [a, b] of [[-110, -26], [110, -26], [110, 26], [-110, 26]]) { const p = chieu(R, q, q[6] + a * ux - b * uy, q[7] + a * uy + b * ux, z); if (!p) return null; P.push(p); } let L = bao(P), S = 0; for (let i = 0; i < L.length; i++) { const a = L[i], b = L[(i + 1) % L.length]; S += a[0] * b[1] - b[0] * a[1]; } return S < 0 ? L.reverse() : L; };
+    let q = [...c0.q, ...T0.c, T0.goc, 0]; const kV = Math.sqrt(80 / V.length) / 0.6;
+    for (const c of [15, 5, 2]) {
+      const mem = (d) => Math.sign(d) * c * Math.sqrt(Math.log(1 + (d / c) ** 2));
+      const sai = (z) => { const R = xoay(z.slice(0, 3)), P = hop(R, z); if (!P) return null; const L = V.map((p) => mem(xaBien(P, p) - z[9]) * kV); for (const h of hc) { const p = chieu(R, z, h.xy[0], h.xy[1], 0); if (!p) return null; const w = Math.sqrt(h.w) / 3.5; L.push((p[0] - h.img[0] * W) * w, (p[1] - h.img[1] * H) * w); } L.push(z[9]); return L; };
+      q = giaiLM(q, sai, [1e-4, 1e-4, 1e-4, 0.05, 0.05, 0.05, 0.05, 0.05, 0.02, 0.02], 40).q;
+    }
+    const R = xoay(q.slice(0, 3)), P = hop(R, q); if (!P) return cu;
+    const D = V.map((p) => Math.abs(xaBien(P, p) - q[9])).sort((a, b) => a - b), giua = D[D.length >> 1], C = q.slice(3, 6);
+    if (!(giua < 1.2 && D[Math.floor(D.length * 0.75)] < 2.5 && C[2] > 200 && C[2] < 1000)) return cu;
+    const t = [0, 3, 6].map((i) => -(R[i] * C[0] + R[i + 1] * C[1] + R[i + 2] * C[2])), hg = [2, 2, 2].map((_, i) => [R[3 * i], R[3 * i + 1], t[i]]), k1 = TIEU_CU / asp;
+    const Hi = [0, 1, 2].map((m) => hg[0][m] * k1 + 0.5 * hg[2][m]).concat([0, 1, 2].map((m) => hg[1][m] * TIEU_CU + 0.5 * hg[2][m]), hg[2]).map((v) => v / hg[2][2]);
+    const kq = { k: khoaDiem(), Hi, H: dao3(Hi), cam: { x: C[0], y: C[1], cao: C[2], huong: dg(Math.atan2(C[1], C[0])), xa: Math.hypot(C[0], C[1]) }, sai: +giua.toFixed(2) };
+    cfg.thuoc = kq; return kq;
+  }
   function timRoi(src, sw, sh, o = {}) {
+    const T = Hm && choCamera() && thuocKhuon(src, sw, sh, o.ky && !o.chi); if (!T) return timRoi0(src, sw, sh, o);
+    const cu = { Hm, lo: cfg.khuonLo }, sang = (xy) => apH(T.H, raAnh(xy)), ve = (xy) => apH(cu.Hm, apH(T.Hi, xy));
+    const lo = (cfg.khuonLo || []).map((h) => (h.c ? { ...h, c: sang(h.c) } : h)), oo = o.quanh ? { ...o, quanh: [...sang(o.quanh), o.quanh[2]] } : o; let r;
+    try { Hm = T.H; Hng = T.Hi; HngCua = Hm; camChu = T.cam; cfg.khuonLo = lo; r = timRoi0(src, sw, sh, oo); } finally { Hm = cu.Hm; Hng = null; HngCua = null; camChu = null; cfg.khuonLo = cu.lo; }
+    for (const k of Object.keys(r.vat || {})) { const v = r.vat[k], c = v.xy; v.xy = ve(c); if (v.goc != null) { const [a, b] = huongXY(v.goc), p = ve([c[0] + a * 12, c[1] + b * 12]), e = ve([c[0] - a * 12, c[1] - b * 12]); v.goc = ((dg(Math.atan2(p[1] - e[1], p[0] - e[0])) % CHU_KY[k]) + CHU_KY[k]) % CHU_KY[k]; } }
+    r.thuoc = T.sai; return r;
+  }
+  function timRoi0(src, sw, sh, o = {}) {
     const goc = Hm && choCamera(); if (!goc) return { loi: 'chưa hiệu chỉnh camera (bước 1)' };
     let d = nanCam(goc), r = null; const co = !o.chi && !o.quanh;
     if (co && !o.ky && d !== NAN0) { r = timRoi1(src, sw, sh, { ...o, goc, d }); if (Object.values(r.vat).length && Object.values(r.vat).every((v) => v.khop > 0.9)) return r; }
@@ -4001,6 +4071,17 @@ const vision = (() => {
       };
       di(0, []); L.sort((x, y) => y.s - x.s);
       for (const t of L.slice(0, 8)) { const r = chinh(t.bo, [[2, 5], [1, 3]], null, m.s - 900); if (r.s > m.s && r.bo.every((x, i) => r.bo.every((y, j) => j <= i || xaNhau(x, y)))) m = r; }
+    }
+    // vùng có màu còn bị bỏ trống: thử dời từng vật sang chỗ tốt nhất của nó khi các vật khác đứng yên
+    for (let lan = 0, hon = true; hon && lan < 3; lan++) {
+      hon = false;
+      for (let i = 0; i < m.bo.length; i++) {
+        const da = new Set(), o0 = (h) => Math.round((h.c[1] - TH.y0) / TH.b) * TH.nx + Math.round((h.c[0] - TH.x0) / TH.b); m.bo.forEach((h, j) => { if (j !== i) for (const o of oCua(h.k, o0(h), Math.round(h.goc / 10) * 10)) da.add(o); });
+        const duoc = (O) => { let t = 0; for (const o of O) if (!da.has(o)) t += G[o] ? 2 : -1.5; return t; }, nay = duoc(oCua(m.bo[i].k, o0(m.bo[i]), Math.round(m.bo[i].goc / 10) * 10));
+        const L = ung[m.bo[i].k].filter((h) => m.bo.every((b, j) => j === i || xaNhau(b, h))).map((h) => ({ h, t: duoc(h.O) })).sort((x, y) => y.t - x.t);
+        if (!L.length || L[0].t < nay + 25) continue;
+        const r = chinh(m.bo.map((h, j) => (j === i ? L[0].h : h)), [[2, 5], [1, 3]]); if (r.s > m.s) { m = r; hon = true; }
+      }
     }
     tg.push(performance.now());
     if (!m.bo.length) return { vat: {}, thua: 0 };
@@ -4572,7 +4653,7 @@ const vision = (() => {
   uiCam(); thamDo(); setInterval(thamDo, 2000);
   thongBao(cfg.tuBat ? 'Đang nối camera A03s…' : 'Bấm Bật camera khi chấm trạng thái xanh.');
   tinhLai(); ve();
-  return { phanTich, homography, apH, choCamera, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, poseTam, suaTam, doTam, xetLo, luoiCa, raAnh, loDay };
+  return { phanTich, homography, apH, choCamera, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, poseTam, suaTam, doTam, xetLo, luoiCa, raAnh, loDay };
 })();
 
 // ================================================================ Mặt bàn thật
