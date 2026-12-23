@@ -2963,12 +2963,15 @@ const vision = (() => {
     const ds = [q0, ...diemTuHC(q0)];
     if (ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: đặt khối vuông ở giữa vùng gắp (cách trục đế ~17 cm) rồi thử lại.'); return; }
     if (!confirm(`Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
-    const cu = cfg.pts, moi = [], lanChup = [];
-    const wMo = Math.min(45, wKep + 18);
+    const cu = cfg.pts, moi = [], lanChup = []; let hutHan = false;
+    // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
+    // khối chừng 1 mm, lúc hạ xuống kẹp lại đụng làm xê khối
+    const wMo = O_DAU.cube.mo, wSiet = Math.min(wKep, clamp(O_DAU.cube.rong - cfg.ep, 0, 40));
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
       try {
-        let dangO = q0;                                          // khối vuông đang được kẹp ở tư thế này
+        let dangO = q0, truoc = null, truoc2 = null, hut = 0;   // dangO: khối vuông đang được kẹp ở tư thế này
+        if (!(await teach.datKep(wSiet))) return;
         for (let k = 0; k < ds.length && !teach.isAborted(); k++) {
           const q = ds[k], hq = teach.planHover(q, 45);
           if (!hq) continue;
@@ -2981,12 +2984,25 @@ const vision = (() => {
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
           }
-          dangO = q;
+          const cu1 = dangO; dangO = q;
           if (!(await teach.datKep(wMo))) break;                 // nhả vật
           if (!(await teach.nhacLen({ vMid: hq.vMid, vLen: hq.vTren, phiB: hq.phiT }))) break;
           if (!(await teach.diKhop([0, 0, 0, 0, 0]))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
           const bs = await nhinOnDinh();
+          // tay đã sang chỗ khác mà hình vẫn y như lần trước: khối còn nằm ở chỗ cũ (kẹp hụt) → quay lại kẹp, làm lại điểm này
+          // (chỉ tin khi món đứng yên là món vừa được dời ở lần trước, không phải đồ nằm sẵn trong hình)
+          const trung = (b, L) => L.some((c) => Math.hypot(b.n[0] - c.n[0], b.n[1] - c.n[1]) < 0.03);
+          if (truoc && bs.length && bs.length === truoc.length && bs.every((b) => trung(b, truoc)) && (truoc2 ? bs.some((b) => !trung(b, truoc2)) : bs.length === 1)) {
+            if (++hut > 2) { log('Tự hiệu chỉnh: kẹp hụt khối vuông 3 lần, dừng.'); hutHan = true; break; }
+            log(`Tự hiệu chỉnh: kẹp hụt ở điểm ${k + 1}, quay lại kẹp khối vuông lần nữa`); thongBao('Kẹp hụt khối vuông: đang quay lại kẹp…');
+            const h1 = teach.planHover(cu1, 45);
+            if (!h1 || !(await teach.diKhop(h1.qTren)) || !(await teach.haXuong({ vMid: h1.vMid, phiB: h1.phiB }, fk(cu1).v))) break;
+            cu1.forEach((x, i) => setTarget(i, x));
+            if (!(await teach.waitMs(300)) || !(await teach.datKep(wSiet))) break;
+            dangO = cu1; k--; continue;
+          }
+          truoc2 = truoc; truoc = bs; hut = 0;
           lanChup.push({ q, bs });                               // lọc đồ đứng yên sau khi chụp đủ các chỗ
           log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1} (camera thấy ${bs.length} thứ)`);
           // quay lại kẹp khối vuông
@@ -2994,10 +3010,10 @@ const vision = (() => {
           if (!(await teach.haXuong({ vMid: hq.vMid, phiB: hq.phiB }, fk(q).v))) break;
           q.forEach((x, i) => setTarget(i, x));
           if (!(await teach.waitMs(300))) break;
-          if (!(await teach.datKep(wKep))) break;
+          if (!(await teach.datKep(wSiet))) break;
         }
         // trả khối vuông về chỗ ban đầu
-        if (!teach.isAborted() && dangO !== q0) {
+        if (!teach.isAborted() && dangO !== q0 && !hutHan) {
           const hc = teach.planHover(dangO, 45), h0 = teach.planHover(q0, 45);
           if (hc && h0 && (await teach.nhacLen({ vMid: hc.vMid, vLen: hc.vTren, phiB: hc.phiT })) && (await teach.diKhop(h0.qTren))
             && (await teach.haXuong({ vMid: h0.vMid, phiB: h0.phiB }, p0.v))) {
@@ -3016,10 +3032,10 @@ const vision = (() => {
         });
         if (moi.length >= 4) {
           cfg.pts = moi; luu(); tinhLai();
-          thongBao(`Tự hiệu chỉnh xong: ${moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.`);
+          thongBao(`Tự hiệu chỉnh xong: ${moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + (hutHan ? ' Dừng sớm vì kẹp hụt khối 3 lần: đặt khối vào giữa hai má kẹp rồi chạy lại.' : ''));
         } else {
           cfg.pts = cu; tinhLai();
-          thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/4) nên giữ hiệu chỉnh cũ. Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
+          thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/4) nên giữ hiệu chỉnh cũ. ${hutHan ? 'Kẹp hụt khối 3 lần: đặt khối vào giữa hai má kẹp rồi chạy lại. ' : ''}Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
         }
         ui();
       }
