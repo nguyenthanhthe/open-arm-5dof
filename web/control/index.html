@@ -286,10 +286,11 @@
         <div id="ngDs" class="kh-ds"></div>
         <div id="ngTxt" class="demo-pose"></div>
         <div id="ngDoi" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px">
-          <span class="hint" style="margin:0">Kẹp lệch tâm: dời kẹp của</span>
-          <select id="ngDoiVat" style="width:auto" aria-label="Vật cần dời chỗ kẹp"></select>
-          <button data-doi="0,-1" title="Dời kẹp 1 mm lên phía trên hình">▲</button><button data-doi="0,1" title="Dời kẹp 1 mm xuống phía dưới hình">▼</button>
-          <button data-doi="-1,0" title="Dời kẹp 1 mm sang trái hình">◀</button><button data-doi="1,0" title="Dời kẹp 1 mm sang phải hình">▶</button>
+          <span class="hint" style="margin:0">Lệch vài mm: dời</span>
+          <select id="ngDoiLoai" style="width:auto" aria-label="Dời chỗ kẹp hay chỗ thả"><option value="">chỗ kẹp</option><option value=":tha">chỗ thả</option></select>
+          <select id="ngDoiVat" style="width:auto" aria-label="Vật cần dời"></select>
+          <button data-doi="0,-1" title="Dời 1 mm lên phía trên hình">▲</button><button data-doi="0,1" title="Dời 1 mm xuống phía dưới hình">▼</button>
+          <button data-doi="-1,0" title="Dời 1 mm sang trái hình">◀</button><button data-doi="1,0" title="Dời 1 mm sang phải hình">▶</button>
           <span id="ngDoiTxt" class="hint" style="margin:0"></span>
         </div>
         <label class="dock-opt"><input type="checkbox" id="ngSoi"> <span>Camera kiểm tra chỗ còn vật hay đã trống</span></label>
@@ -1609,7 +1610,7 @@ const teach = (() => {
         }
       return null;
     },
-    CAO_VAT, runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, doiCho, doLo, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
+    CAO_VAT, V_MANG, V_CHAM, diDoc1, runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, doiCho, doLo, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
     feed: (L, now = performance.now()) => { fedAt = performance.now(); lastM = measure(L); if (!ref) setRef(); seenAt = now; hand(L, now); },
     get mau() { return mau; }, get playing() { return playing; } };
 })();
@@ -1729,10 +1730,21 @@ const demo = (() => {
     if (!(await teach.datKep(it.openW))) return false;
     // 3. Đi mượt tới điểm chờ phía trên vật
     if (!(await waitIfPaused())) return false;
+    // opt.canGiua: má kẹp chỉ tự căn vật theo chiều khép; dọc theo má lệch bao nhiêu thì mang nguyên sang lỗ bấy nhiêu.
+    // → kẹp nhẹ một lần theo chiều vuông góc (j5) cho vật về giữa, thả, nhấc khỏi đầu vật, xoay cổ tay lại rồi mới kẹp thật.
+    const cg = cao && opt.canGiua;
+    if (cg) {
+      const kc = { ...cPick, j5: cg.j5, qTren: [...cPick.qTren.slice(0, 4), cg.j5] };
+      if (!(await teach.doiCho(null, kc)) || !(await teach.datKep(cg.mo)) || !(await waitIfPaused()) || !(await teach.haCao(kc))) return false;
+      if (!(await teach.datKep(cg.khep)) || !(await teach.waitMs(200)) || !(await teach.datKep(cg.mo)) || !(await waitIfPaused())) return false;
+      if (!(await teach.diDoc1(pPick.v + 32, teach.V_MANG)) || !(await teach.diKhop([...target.slice(0, 4), it.pickPose[4]])) || !(await teach.datKep(it.openW))) return false;
+      if (!(await waitIfPaused()) || !(await teach.diDoc1(pPick.v, teach.V_CHAM))) return false;
+    } else {
     if (!(await (cao ? teach.doiCho(null, cPick) : teach.diKhop(hPick.qTren)))) return false;
     // 4. Hạ thẳng đứng (25 mm cuối tốc độ V_CHAM = 22 mm/s) → chốt tư thế → dừng 200 ms
     if (!(await waitIfPaused())) return false;
     if (!(await (cao ? teach.haCao(cPick) : teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v)))) return false;
+    }
     it.pickPose.forEach((x, i) => setTarget(i, x));
     if (!(await teach.waitMs(200))) return false;
     // 5. Kẹp vật (đồng bộ S H + 300 ms clamp settle)
@@ -3628,7 +3640,7 @@ const vision = (() => {
     if (!lo && !it.placePose) return { ...kq1, loi: 'chưa có lỗ ở khuôn đích' };
     const s = cfg.j5dao ? -1 : 1, n = SO_CANH[lop] || 0;
     let P0, hGoc;
-    if (lo) { P0 = buLech(lo.c); hGoc = lo.n === n && Number.isFinite(lo.ang) ? lo.ang : null; }
+    if (lo) { const [a, b] = doiKep(lop + ':tha'); P0 = buLech(lo.c); P0 = [P0[0] + a, P0[1] + b]; hGoc = lo.n === n && Number.isFinite(lo.ang) ? lo.ang : null; }
     else { const p = fk(it.placePose), t = rad(p.th); P0 = [p.u * Math.cos(t), p.u * Math.sin(t)]; hGoc = Number.isFinite(it.holeAng) ? it.holeAng : null; }
     if (n && hGoc == null) return { ...kq1, loi: 'chưa biết hướng lỗ' };
     let ngangD = null;                                    // hướng ngang của khuôn đích: khép / mở kẹp không chạm vật đã thả
@@ -3698,9 +3710,10 @@ const vision = (() => {
     const q = apH(Hm, [p[0] + dx * 0.02 / asp, p[1] + dy * 0.02]), a = q[0] - xy[0], b = q[1] - xy[1], l = Math.hypot(a, b);
     return l > 0 ? [a / l, b / l] : null;
   }
+  const choDoi = (O, k) => ($('ngDoiLoai').value && ((cfg.khuonLo || []).find((h) => h.lop === k && !h.trung) || {}).c) || O.o[k].c;
   function uiDoi() {
-    const l = $('ngDoiVat').value, O = nguonO(), d = doiKep(l), D = Math.hypot(...d); let t = 'chưa dời';
-    const g = O && Hm && [[1, 0], [0, 1]].map((h) => chieuAnh(O.o[l].c, ...h));
+    const k = $('ngDoiVat').value, O = nguonO(), l = k + $('ngDoiLoai').value, d = doiKep(l), D = Math.hypot(...d); let t = 'chưa dời';
+    const g = O && Hm && [[1, 0], [0, 1]].map((h) => chieuAnh(choDoi(O, k), ...h));
     if (D >= 0.05 && g && g[0] && g[1]) {               // giải d = a·phải + b·xuống
       const [m, n] = g, W = m[0] * n[1] - m[1] * n[0], a = (d[0] * n[1] - d[1] * n[0]) / W, b = (m[0] * d[1] - m[1] * d[0]) / W;
       t = [[b, 'xuống', 'lên'], [a, 'phải', 'trái']].filter((v) => Math.abs(v[0]) >= 0.5).map((v) => `${v[0] > 0 ? v[1] : v[2]} ${Math.abs(v[0]).toFixed(0)} mm`).join(', ') || 'chưa dời';
@@ -3708,10 +3721,10 @@ const vision = (() => {
     $('ngDoiTxt').textContent = t;
   }
   $('ngDoiVat').innerHTML = THU_TU.map((k) => `<option value="${k}">${LOP[k]}</option>`).join('');
-  $('ngDoiVat').addEventListener('change', uiDoi);
+  $('ngDoiVat').addEventListener('change', uiDoi); $('ngDoiLoai').addEventListener('change', uiDoi);
   $('ngDoi').addEventListener('click', (e) => {
     const h = e.target.dataset.doi; if (!h || chay) return;
-    const l = $('ngDoiVat').value, O = nguonO(), c = O && Hm && chieuAnh(O.o[l].c, ...h.split(',').map(Number));
+    const k = $('ngDoiVat').value, l = k + $('ngDoiLoai').value, O = nguonO(), c = O && Hm && chieuAnh(choDoi(O, k), ...h.split(',').map(Number));
     if (!c) { thongBao('Chỉ chỗ lấy vật (📍) trước rồi mới dời được.'); return; }
     const d = doiKep(l), m = [d[0] + c[0], d[1] + c[1]];
     if (Math.hypot(...m) > 15) { thongBao('Đã dời 15 mm: lệch nhiều vậy thì chỉ lại chỗ của vật bằng 📍.'); return; }
@@ -3746,6 +3759,13 @@ const vision = (() => {
   $('ngSoi').addEventListener('change', (e) => { nguon().soi = e.target.checked; luu(); });
   $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; nguon().doi = {}; luu(); uiNguon(); });
   $('ngChay').addEventListener('click', () => (chay ? teach.abort() : gapNguon(THU_TU)));
+  // góc cổ tay để kẹp căn giữa: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm.
+  function canGiua(lop, j5) {
+    const g = { cube: 90, cyl: 90, penta: 60 }[lop], d = O_DAU[lop]; if (!g || cfg.canGiua === false) return null;
+    const c = [j5 + g, j5 - g].filter(trongJ5).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+    if (c == null) { log(`${LOP[lop]}: cổ tay không xoay tới góc căn giữa, gắp luôn.`); return null; }
+    return { j5: Math.round(c * 10) / 10, mo: Math.round(d.rong + 1), khep: Math.round(d.rong - 12) };   // mở vừa đủ, không chạm vật bên cạnh (cách 41 mm)
+  }
   function gapNguon(ds) {
     if (maBat() && maHoi) { thongBao('Hai dải giấy vừa chạy chỗ trên hình: trả lời câu hỏi trong ô cam ở bước 1 trước.'); return; }
     if (maBat() && !Hm) { thongBao('Chưa xong bước 1: kẹp thử và lưu ít nhất 3 ô trên tờ mã.'); return; }
@@ -3768,6 +3788,7 @@ const vision = (() => {
           const t0 = performance.now();
           let ok = false;
           try { ok = await demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45, mangCao: teach.CAO_VAT,
+            canGiua: canGiua(lop, P.q[4]),
             heW: Math.round(d.rong - 5),   // kẹp thật chạm vật khi lệnh nhỏ hơn bề rộng ~10 mm, giữ chắc từ ~12 mm
             doLo: lop === 'egg' ? null : { lac: SO_CANH[lop] ? 6 : 0, sau: 10, nhe: Math.max(clamp(Math.round(d.rong - cfg.ep), 0, 40), Math.round(d.rong - 13)), he: Math.round(d.rong - 5) } }); }
           catch (e) { bo.push(`${LOP[lop]}: ${e.message || e}`); break; }
