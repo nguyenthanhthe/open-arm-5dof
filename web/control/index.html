@@ -281,6 +281,7 @@
         <div class="step"><span>3</span>Vật cần gắp: camera tự tìm</div>
         <div class="hint ma-moi" style="margin:0 0 6px">Đặt 5 vật đứng đúng 5 ô của dải VẬT. Web tự biết chỗ, không cần chỉ.</div>
         <div class="hc-cu"><button id="ngTim" class="primary" style="width:100%">🔍 Tự tìm vật</button>
+          <div id="ngTimKq" style="margin:6px 0;font-weight:600"></div>
           <div class="hint" style="margin:4px 0 6px">Đặt vật đứng ở đâu cũng được, xoay góc nào cũng được, cách nhau và cách khuôn ít nhất 5 cm. Mỗi lần bấm ▶, camera tự tìm lại.</div></div>
         <div id="ngDs" class="kh-ds"></div>
         <div id="ngTxt" class="demo-pose"></div>
@@ -3770,7 +3771,7 @@ const vision = (() => {
   // tay đứng thẳng: vật đã nằm trong lỗ chưa. truoc = lưới màu lúc chưa thả. Trả về '' hoặc câu báo
   const luoiCa = () => (stream && tuoiAnh() < 1500 ? luoiMau(vid, vid.videoWidth, vid.videoHeight, { ...TH, caKhuon: true }) : null);
   function xetLo(lop, truoc) {
-    const lo = cfg.khuonLo.find((h) => h.lop === lop && !h.trung), cam = choCamera(), G = luoiCa(); if (!G || !truoc || !cam) return '';
+    const lo = cfg.khuonLo.find((h) => h.lop === lop && !h.trung), cam = camNhin(), G = luoiCa(); if (!G || !truoc || !cam) return '';
     const P = bao(thanVat(lop, (lo.ang || 0) - (O_DAU[lop].mat || 0)).map(([a, e, z]) => { const f = cam.cao / (cam.cao - (z + DAY_KHUON - CAO_HC)); return [cam.x + (lo.c[0] + a * 1.35 - cam.x) * f, cam.y + (lo.c[1] + e * 1.35 - cam.y) * f]; }));
     let moi = 0; for (let o = 0; o < G.length; o++) if (G[o] && !truoc[o]) { const p = [TH.x0 + (o % TH.nx) * TH.b, TH.y0 + (o / TH.nx | 0) * TH.b]; if (Math.hypot(p[0] - lo.c[0], p[1] - lo.c[1]) < 75 && !trongDaGiac(p, P)) moi++; }
     return moi * TH.b * TH.b > 220 ? 'vật bị ngã hoặc nằm ngoài lỗ' : loDay(lo) === false ? 'lỗ vẫn còn hở, vật chưa vào' : '';
@@ -3889,8 +3890,24 @@ const vision = (() => {
   // chi: chỉ tìm các hình này · quanh: [x, y, bán kính] chỉ nhìn quanh đó. Trả về { vat: { lop: { xy, goc, khop } }, thua }
   const TM = { x0: -80, y0: -270, b: 1, nx: 390, ny: 540 };
   const CHU_KY = { cube: 90, penta: 60, prism: 120 };
-  function timRoi(src, sw, sh, { chi, quanh } = {}) {
-    const cam = Hm && choCamera(); if (!cam) return { loi: 'chưa hiệu chỉnh camera (bước 1)' };
+  // Vị trí camera tách từ phép hiệu chỉnh hay sai vài cm, làm bóng nghiêng của vật vẽ sai hướng. nan = phần nắn thêm [x, y, cao] mm, tìm theo
+  // chính hình các vật (tìm cả bàn) rồi nhớ lại cho các lần đo sau; hiệu chỉnh lại camera thì bỏ.
+  const NAN0 = [0, 0, 0];
+  const nanCam = (cam) => { const n = cfg.camNan; return n && Math.hypot(n.c[0] - cam.x, n.c[1] - cam.y, n.c[2] - cam.cao) < 2 ? n.d : NAN0; };
+  const camNhin = () => { const c = Hm && choCamera(); if (!c) return null; const d = nanCam(c); return { ...c, x: c.x + d[0], y: c.y + d[1], cao: c.cao + d[2] }; };
+  function timRoi(src, sw, sh, o = {}) {
+    const goc = Hm && choCamera(); if (!goc) return { loi: 'chưa hiệu chỉnh camera (bước 1)' };
+    let d = nanCam(goc), r = null; const co = !o.chi && !o.quanh;
+    if (co && !o.ky && d !== NAN0) { r = timRoi1(src, sw, sh, { ...o, goc, d }); if (Object.values(r.vat).length && Object.values(r.vat).every((v) => v.khop > 0.9)) return r; }
+    for (let lan = 0; lan < 2; lan++) {
+      r = timRoi1(src, sw, sh, { ...o, goc, d, nan: co }); if (!co || !r.nan) break;
+      const xa = Math.hypot(r.nan[0] - d[0], r.nan[1] - d[1], r.nan[2] - d[2]); d = r.nan; if (xa < 8) break;
+    }
+    if (co && r.nan) cfg.camNan = { c: [goc.x, goc.y, goc.cao], d: r.nan };
+    return r;
+  }
+  function timRoi1(src, sw, sh, { chi, quanh, goc: gocCam, d: dCam, nan }) {
+    const cam = { x: gocCam.x + dCam[0], y: gocCam.y + dCam[1], cao: gocCam.cao + dCam[2] };
     const ds = (chi || ['egg', 'cube', 'prism', 'penta', 'cyl']).slice();
     const bong = (k, c, goc) => bao(thanVat(k, goc - (O_DAU[k].mat || 0)).map(([a, e, z]) => { const f = cam.cao / (cam.cao - (z - CAO_HC)); return [cam.x + (c[0] + a - cam.x) * f, cam.y + (c[1] + e - cam.y) * f]; }));
     const quet = (T, P, f) => {
@@ -4000,7 +4017,35 @@ const vision = (() => {
       }
       if (!hon) break; m = hon;
     }
-    m = chinh(m.bo, [[0.5, 1]]); tg.push(performance.now());
+    m = chinh(m.bo, [[0.5, 1]]);
+    let nanRa = null;
+    if (nan) {                                            // nắn camera chung cho mọi vật, thử cả các tên khác: tên đúng thì nắn xong khớp nhất
+      const dau = new Uint32Array(F.length); let lanD = 0;
+      const datCam = (d) => { cam.x = gocCam.x + d[0]; cam.y = gocCam.y + d[1]; cam.cao = gocCam.cao + d[2]; };
+      const phat = (d) => 150 * ((d[0] / 40) ** 2 + (d[1] / 40) ** 2 + (d[2] / 40) ** 2);
+      const diem = (bo, d) => { datCam(d); lanD++; let t = 0; for (const h of bo) quet(LM, bong(h.k, h.c, h.goc), (o) => { if (dau[o] !== lanD) { dau[o] = lanD; t += F[o] ? 2 : -1.5; } }); return t - phat(d); };
+      const nanBo = (bo, d0) => {
+        let d = d0.slice(), b = bo, s = diem(b, d);
+        for (const buoc of [16, 8, 4]) for (let lan = 0; lan < 4; lan++) {
+          const s0 = s;
+          for (let i = 0; i < 3; i++) for (const sg of [1, -1]) for (;;) { const e = d.slice(); e[i] += sg * buoc; if (Math.abs(e[i]) > 70) break; const t = diem(b, e); if (t <= s) break; s = t; d = e; }
+          datCam(d); const r = chinh(b, [[1, 4], [0.5, 2]]), t = diem(r.bo, d); if (t > s) { s = t; b = r.bo; }
+          if (s < s0 + 4) break;
+        }
+        return { bo: b, d, s };
+      };
+      let hay = nanBo(m.bo, dCam);
+      for (let i = 0; i < m.bo.length; i++) for (const k of ds) {
+        if (k === m.bo[i].k) continue; const j = m.bo.findIndex((h) => h.k === k);
+        for (const g of CHU_KY[k] ? [0, 1, 2, 3].map((q) => q * CHU_KY[k] / 4) : [0]) {
+          const bo = m.bo.map((h) => ({ ...h })); if (j >= 0) bo[j].k = bo[i].k; bo[i].k = k; bo[i].goc += g;
+          if (diem(bo, dCam) < hay.s - 2500) continue; const r = nanBo(bo, dCam);
+          if (r.s > hay.s && r.bo.every((x, a) => r.bo.every((y, b) => b <= a || xaNhau(x, y)))) hay = r;
+        }
+      }
+      datCam(hay.d); m = chinh(hay.bo, [[0.5, 1]]); nanRa = hay.d;
+    }
+    tg.push(performance.now());
     // lấy trung bình vùng điểm cao nhất: chính xác hơn bước lưới
     const vat = {}, phu = new Uint8Array(F.length);
     m.bo.forEach((h) => quet(LM, bong(h.k, h.c, h.goc), (o) => { phu[o] = 1; }));
@@ -4018,7 +4063,7 @@ const vision = (() => {
     });
     let thua = 0; for (let o = 0; o < F.length; o++) if (F[o] && !phu[o]) thua++;
     for (const k of Object.keys(vat)) if (vat[k].khop < 0.75) delete vat[k];
-    return { vat, thua, s: m.s, tg: tg.slice(1).map((v, i) => Math.round(v - tg[i])) };
+    return { vat, thua, s: m.s, nan: nanRa, tg: tg.slice(1).map((v, i) => Math.round(v - tg[i])) };
   }
   function khungNguon() {                               // viền khuôn đầu trên hình (chuẩn hoá)
     const O = Hm && nguonO(); if (!O || O.roi) return null;
@@ -4047,10 +4092,10 @@ const vision = (() => {
     luu(); uiNguon(); thongBao(`Đã nhớ chỗ ${LOP[lop]} theo tay (cao ${nguon().diem[lop].h} mm so với bàn).`);
   }
   // tự tìm từng vật → ghi chỗ lấy và góc xoay. Trả về câu lỗi hoặc '' nếu được.
-  function tuTimVat() {
+  function tuTimVat(ky) {                             // ky: nắn lại góc camera (nút Tự tìm) · không thì dùng góc đã nắn, nhanh hơn nhiều
     if (!stream || tuoiAnh() > 1500) return 'chưa có hình camera';
     if ((cfg.khuonLo || []).filter((v) => v.lop && !v.trung).length < 2) return 'làm bước 2 (nhận lỗ khuôn) trước, để web không nhầm khuôn với vật';
-    const r = timRoi(vid, vid.videoWidth, vid.videoHeight);
+    const r = timRoi(vid, vid.videoWidth, vid.videoHeight, { ky });
     if (r.loi) return r.loi;
     const co = THU_TU.filter((k) => r.vat[k]); if (!co.length) return 'không thấy vật nào trên bàn';
     nhoKieu(); nguon().tu = nguon().roi = true; delete nguon().hang; nguon().doi = {}; nguon().tren = 'ban'; $('ngTren').value = 'ban';
@@ -4059,10 +4104,11 @@ const vision = (() => {
     log(`Tự tìm vật: ${co.map((k) => `${LOP[k]}${r.vat[k].goc == null ? '' : ` xoay ${r.vat[k].goc.toFixed(0)}°`}`).join(', ')}`);
     return '';
   }
+  const baoTim = (s) => { thongBao(s); $('ngTimKq').textContent = s; };   // báo ngay dưới nút: dòng báo chung nằm trên cao, cuộn xuống là không thấy
   $('ngTim').addEventListener('click', () => {
-    if (chay || !kiemTra()) return;
-    thongBao('Đang tìm vật…');
-    setTimeout(() => { const e = tuTimVat(), D = nguon().diem; thongBao(e ? `Chưa tìm được: ${e}.` : `Đã thấy ${THU_TU.filter((k) => D[k].co).map((k) => LOP[k]).join(', ')}. Nhìn hình: tên phải nằm đúng trên từng vật.`); }, 30);
+    if (chay) return; if (!kiemTra()) { $('ngTimKq').textContent = '⚠ ' + $('vsInfo').textContent; return; }
+    baoTim('Đang tìm vật…');
+    setTimeout(() => { const e = tuTimVat(true), D = nguon().diem; baoTim(e ? `⚠ Chưa tìm được: ${e}.` : `Đã thấy ${THU_TU.filter((k) => D[k] && D[k].co).map((k) => LOP[k]).join(', ')}. Nhìn hình: tên phải nằm đúng trên từng vật.`); }, 30);
   });
   const doiKep = (lop) => (nguon().doi || {})[lop] || [0, 0];
   function chieuAnh(xy, dx, dy) {                       // hướng trên hình (dx, dy) → véc-tơ 1 mm trên bàn
