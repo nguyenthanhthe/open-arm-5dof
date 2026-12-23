@@ -2678,6 +2678,11 @@ const vision = (() => {
     if (!c || !h || !(c.cao > Math.abs(h) + 30)) return p;
     const k = h / c.cao; return [p[0] + (c.x - p[0]) * k, p[1] + (c.y - p[1]) * k];
   }
+  function anhKhuon(q) {                                // ngược của diemKhuon: mm trên mặt khuôn → ảnh
+    const h = (+cfg.khuonCao || 0) - CAO_HC, c = camKhuon;
+    if (!c || !h || !(c.cao > Math.abs(h) + 30)) return raAnh(q);
+    const k = h / c.cao; return raAnh([(q[0] - c.x * k) / (1 - k), (q[1] - c.y * k) / (1 - k)]);
+  }
   // biên độ hoạ âm của đa giác đều k cạnh (lấy mẫu đều trên chu vi, đo trên hình dựng): tam giác 0,13 · vuông 0,068 ·
   // ngũ giác ≈ 0,04 · lục giác 0,025; tròn < 0,012
   const BIEN = { 3: 0.13, 4: 0.068, 5: 0.04, 6: 0.025 };
@@ -2686,21 +2691,32 @@ const vision = (() => {
     return Math.max(...ks.map((m) => hv[m])) < 0.012 ? 0 : k;
   }
   function timLo(src, sw, sh) {
-    const r = cfg.khuonRoi;
+    let r = cfg.khuonRoi;
     if (!src) { src = vid; sw = vid.videoWidth; sh = vid.videoHeight; if (!stream) return []; }
     if (!r || !Hm || !sw) return [];
     camKhuon = choCamera();
+    // Khuôn nằm chéo: khung chữ nhật quanh nó phần lớn là giấy. Biết viền khuôn (tự thấy theo màu) thì chỉ xét bên trong viền.
+    const vienK = cfg.canh === 'mau' ? [khuonBaoThay, cfg.khuonBao].find((P) => {
+      if (!P || P.length < 4) return false;
+      const X = P.map((p) => p[0]), Y = P.map((p) => p[1]);
+      return iou([Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)], r) > 0.6;
+    }) : null;
+    if (vienK) {
+      const X = vienK.map((p) => p[0]), Y = vienK.map((p) => p[1]), e = 0.01;
+      r = [Math.max(0, Math.min(...X) - e), Math.max(0, Math.min(...Y) - e), Math.min(1, Math.max(...X) + e), Math.min(1, Math.max(...Y) + e)];
+    }
     const rw = (r[2] - r[0]) * sw, rh = (r[3] - r[1]) * sh;
     const W = 360, H = Math.max(20, Math.min(900, Math.round(W * rh / rw))), N = W * H;
     if (kWork.width !== W || kWork.height !== H) { kWork.width = W; kWork.height = H; }
     kctx.drawImage(src, r[0] * sw, r[1] * sh, rw, rh, 0, 0, W, H);
     const d = kctx.getImageData(0, 0, W, H).data, g = new Uint8Array(N), s = new Uint8Array(N);
     const hg = new Uint32Array(256), hs = new Uint32Array(256);
+    const trongK = vienK && new Uint8Array(N).map((_, i) => (trongDaGiac([r[0] + (i % W + 0.5) / W * (r[2] - r[0]), r[1] + (((i / W) | 0) + 0.5) / H * (r[3] - r[1])], vienK) ? 1 : 0));
     for (let i = 0; i < N; i++) {
       const R = d[4 * i], G = d[4 * i + 1], B = d[4 * i + 2];
       g[i] = (R + G + B) / 3 | 0; s[i] = Math.max(R, G, B) - Math.min(R, G, B);
       const x = i % W, y = (i / W) | 0;                   // màu mặt khuôn: lấy ở 60 % giữa khung (khung khoanh rộng hơn khuôn)
-      if (x > W * 0.2 && x < W * 0.8 && y > H * 0.2 && y < H * 0.8) { hg[g[i]]++; hs[s[i]]++; }
+      if (trongK ? trongK[i] : x > W * 0.2 && x < W * 0.8 && y > H * 0.2 && y < H * 0.8) { hg[g[i]]++; hs[s[i]]++; }
     }
     const tongG = hg.reduce((a, b) => a + b, 0);
     const trungVi = (h) => { for (let v = 0, c = 0; v < 256; v++) { c += h[v]; if (c >= tongG / 2) return v; } return 128; };
@@ -2726,7 +2742,7 @@ const vision = (() => {
     // quanh khuôn màu cũng khác mặt khuôn: không giới hạn thì lỗ sát mép (mép khuôn mỏng, bị loá) dính ra ngoài và bị bỏ.
     {
       const sf = new Uint8Array(N), lb = new Int32Array(N), stk = [];
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sf[i] = (mauK ? s[i] > sT : Math.abs(g[i] - gm) <= dG && Math.abs(s[i] - sm) <= 45) ? 1 : 0; }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; sf[i] = trongK && !trongK[i] ? 0 : (mauK ? s[i] > sT : Math.abs(g[i] - gm) <= dG && Math.abs(s[i] - sm) <= 45) ? 1 : 0; }
       let best = 0, bestN = 0, nl = 0;
       for (let s0 = 0; s0 < N; s0++) {
         if (!sf[s0] || lb[s0]) continue;
@@ -2917,12 +2933,18 @@ const vision = (() => {
           if (h && !cap.some((c) => c[1] === h)) { cap.push([m, h]); sai += dm; }
         }
         const cau = cap.find((c) => c[0] === 'egg'); if (cap.length < 4 || !cau || cap.some(([m, h]) => m !== 'egg' && h.D > 0.85 * cau[1].D)) continue;
-        const diem = cap.length * 100 - sai; if (!tot || diem > tot.diem) tot = { diem, cap, goc: dg(Math.atan2(uy, ux)) };
+        const diem = cap.length * 100 - sai; if (!tot || diem > tot.diem) tot = { diem, cap, goc: dg(Math.atan2(uy, ux)), cho: (m) => { const w = (O_DAU[m].x - O_DAU[i].x) * k; return [a.c[0] + ux * w, a.c[1] + uy * w]; } };
       }
     }
     if (!tot) return false;
     for (const h of ls) { h.lop = null; h.trung = false; }
     for (const [m, h] of tot.cap) { const n = SO_CANH[m] || 0; h.lop = m; h.n = n; h.ang = n ? modP(tot.goc + O_DAU[m].mat, 360 / n) : null; }
+    for (const m of THU_TU) {                             // khuất / loá mất một lỗ: suy ra từ 4 lỗ kia
+      if (tot.cap.some((c) => c[0] === m)) continue;
+      const c = tot.cho(m), n = SO_CANH[m] || 0, psi = O_DAU[m].mat == null ? null : tot.goc + O_DAU[m].mat, P = hinhO(m, { c, psi }).map(anhKhuon);
+      if (P.some((p) => !p)) continue;
+      ls.push({ n, hv: null, angs: null, c, D: 2 * O_DAU[m].R * 0.85, ang: n ? modP(psi, 360 / n) : null, polyN: P, lop: m, trung: false, suy: true });
+    }
     return true;
   }
   // tư thế thả trên lỗ: kẹp như lúc gắp vật đó, đáy vật cao hơn mặt khuôn 4 mm rồi nhả
