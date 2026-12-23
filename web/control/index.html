@@ -2983,7 +2983,8 @@ const vision = (() => {
       }
       return null;
     };
-    for (let th = -75; th <= 75; th += 12.5) {
+    // rải đều hai bên chỗ kẹp đầu tiên (khối đặt thẳng trước mặt): servo J1 lắp lệch răng thì "thẳng" không phải J1 = 0
+    for (let th = q0[0] - 75; th <= q0[0] + 75; th += 12.5) {
       if (!inLim(0, th)) continue;
       for (let u = 145; u <= 195; u += 5) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // quá 195 mm tay duỗi gần hết, võng nhiều
     }
@@ -3954,7 +3955,9 @@ const vision = (() => {
   // bình phương tối thiểu: v = a + k·(u−170) + q·(u−170)² + c·y (ridge nhỏ). Tự bỏ điểm đo hỏng (lệch xa hẳn).
   function giai(P) {
     const m = P.length >= 6 ? 4 : 3;                    // đủ điểm thì thêm số hạng bậc 2 theo tầm với
-    const row = ([x, y]) => { const d = Math.hypot(x, y) - 170; return m === 4 ? [1, d, y, d * d / 100] : [1, d, y]; };
+    // các điểm cùng một hướng thì không biết được nghiêng trái / phải: coi như bàn phẳng, chỉ học theo tầm với
+    const gs = P.map(([x, y]) => Math.atan2(y, x) * 180 / Math.PI), rai = Math.max(...gs) - Math.min(...gs) >= 40;
+    const row = ([x, y0]) => { const d = Math.hypot(x, y0) - 170, y = rai ? y0 : 0; return m === 4 ? [1, d, y, d * d / 100] : [1, d, y]; };
     const A = Array.from({ length: m }, () => new Array(m + 1).fill(0));
     for (const p of P) { const r = row(p); for (let i = 0; i < m; i++) { for (let j = 0; j < m; j++) A[i][j] += r[i] * r[j]; A[i][m] += r[i] * p[2]; } }
     for (let i = 1; i < m; i++) A[i][i] += 100;
@@ -3992,7 +3995,7 @@ const vision = (() => {
     $('banTxt').textContent = `${n} điểm chạm · mặt bàn (theo mô hình) cao ${BAN.a.toFixed(1)} mm ở tầm với 17 cm`
       + ` · đổi ${(BAN.k * 10).toFixed(1)} mm mỗi 1 cm vươn xa · nghiêng trái/phải ${(BAN.c * 10).toFixed(1)} mm/cm`
       + ` · sai lệch còn lại lớn nhất ${Math.max(...lech).toFixed(1)} mm`
-      + ((BAN.bo || []).length ? ` · đã bỏ điểm đo hỏng số ${BAN.bo.join(', ')}` : '') + (n < 3 ? ' · nên đo thêm cho đủ 4–5 điểm' : '')
+      + ((BAN.bo || []).length ? ` · đã bỏ điểm đo hỏng số ${BAN.bo.join(', ')}` : '') + (n < 2 ? ' · đo thêm 1 điểm xa đế hơn' : '')
       + (Math.abs(BAN.a) > 25 ? ' · (cánh tay thật trĩu thấp hơn mô hình: web đã tự bù khi hạ và gắp)' : '')
       + (n >= 2 ? (docThang() ? ' · đã biết cách giữ kẹp thẳng đứng ở gần và xa' : ' · đo thêm 1 chỗ gần đế và 1 chỗ xa đế để giữ kẹp thẳng đứng') : '');
   }
