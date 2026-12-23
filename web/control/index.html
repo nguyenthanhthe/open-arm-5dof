@@ -1386,6 +1386,29 @@ const teach = (() => {
     await wait(250);
     return !aborted;
   }
+  // Dò miệng lỗ: vẫn giữ vật, đáy vật ấn nhẹ lên mặt khuôn, đi vòng xoắn ốc nhỏ quanh tâm lỗ + lắc cổ tay cho vật tụt vào,
+  // về giữa rồi hạ sâu vào lỗ. vMat: độ cao kẹp khi đáy vật vừa chạm mặt khuôn; lac: ± độ lắc J5 (vật tròn thì 0)
+  const DO_R = 2.5, DO_VONG = 3, DO_GIAY = 5;
+  async function doLo(q, vMat, lac, sau = 10) {
+    const p = fk(q), t = rad(p.th), x0 = p.u * Math.cos(t), y0 = p.u * Math.sin(t);
+    if (!(await diDoc1(vMat - 2, V_CHAM))) return false;
+    const chay = async (giay, f) => {
+      const t0 = performance.now(); let gan = target.slice(0, 5);
+      for (;;) {
+        if (aborted) return false;
+        const tau = Math.min(1, (performance.now() - t0) / 1000 / giay), [dx, dy, v, dj] = f(tau), x = x0 + dx, y = y0 + dy;
+        const th = dg(Math.atan2(y, x)), k = ikPhang(Math.hypot(x, y), v, p.phi, gan);
+        if (k && inLim(0, th)) { gan = [th, ...k]; [th, ...k, clamp(q[4] + dj, JOINTS[4].min, JOINTS[4].max)].forEach((a, i) => setTarget(i, a)); }
+        if (tau >= 1) return true;
+        await wait(SEND_MS);
+      }
+    };
+    const a = 2 * Math.PI * DO_VONG;
+    if (!(await chay(DO_GIAY, (h) => [DO_R * h * Math.cos(a * h), DO_R * h * Math.sin(a * h), vMat - 2 - 2 * h, lac * Math.sin(4 * Math.PI * h)]))) return false;
+    if (!(await chay(0.8, (h) => [DO_R * (1 - h), 0, vMat - 4, 0]))) return false;
+    q.forEach((b, i) => { if (i === 0 || i === 4) setTarget(i, b); });
+    return diDoc1(vMat - sau, V_CHAM);
+  }
   async function diDoc1(v1, vMax, phi1, u1) {
     const q0 = target.slice(0, 5), p = fk(q0);
     if (u1 == null) u1 = p.u;
@@ -1555,7 +1578,7 @@ const teach = (() => {
         }
       return null;
     },
-    runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
+    runAuto: tuChay, lenCao, haCao, nhacCao, mangSang, doLo, diKhop, datKep, haXuong, nhacLen, keHoachLen, isAborted: () => aborted, waitMs: (ms) => waitSleep(ms, () => aborted),
     feed: (L, now = performance.now()) => { fedAt = performance.now(); lastM = measure(L); if (!ref) setRef(); seenAt = now; hand(L, now); },
     get mau() { return mau; }, get playing() { return playing; } };
 })();
@@ -1692,8 +1715,10 @@ const demo = (() => {
     const vMidDrop = Math.min(hPlace.vTren, dropV + 25);
     if (!(await teach.haXuong({ vMid: vMidDrop, phiB: hPlace.phiB }, dropV))) return false;
     if (!(await teach.waitMs(200))) return false;
-    // 9. Mở kẹp thả vật (đồng bộ S H + 300 ms)
+    if (opt.doLo && !(await teach.doLo(it.placePose, pPlace.v - 1, opt.doLo.lac, opt.doLo.sau))) return false;   // tư thế thả = đáy vật cao hơn mặt khuôn 1 mm
+    // 9. Mở kẹp thả vật (đồng bộ S H + 300 ms); hé trước cho vật đứng yên rồi mới mở hết
     if (!(await waitIfPaused())) return false;
+    if (opt.heW && (!(await teach.datKep(opt.heW)) || !(await teach.waitMs(300)))) return false;
     if (!(await teach.datKep(it.openW))) return false;
     // 10. Nhấc thẳng đứng lên điểm chờ thả
     if (!(await waitIfPaused())) return false;
@@ -3511,7 +3536,11 @@ const vision = (() => {
   // độ cao kẹp (lệnh, so với mặt bàn), hướng kẹp và độ cao đáy vật
   function caoNguon(lop) {
     const g = nguon(), day = g.tren === 'khuon' ? (lop === 'egg' ? LOT_CAU : DAY_KHUON) : 0;
-    const tay = THU_TU.map((k) => g.diem[k]).filter((d) => d && d.cach === 'tay' && Number.isFinite(d.h));
+    if (lop === 'egg' && !day) {                          // đứng trên giấy: quả cầu chỉ cao 36,6 mm, to nhất ở 14 mm → đầu ngón cách giấy 6 mm
+      const d = g.diem.egg, c = d && d.cach === 'tay' && Number.isFinite(d.h) ? { h: d.h, phi: d.phi, u: Math.hypot(...d.xy) } : doCao();
+      return { day, h: d && d.cach === 'tay' ? c.h : Math.min(c.h, 6 + MUI * Math.abs(Math.cos(rad(c.phi)))), phi: c.phi, u: c.u };
+    }
+    const tay = THU_TU.map((k) => (k === 'egg' && !day ? null : g.diem[k])).filter((d) => d && d.cach === 'tay' && Number.isFinite(d.h));
     if (tay.length) return { day, h: tay.reduce((t, d) => t + d.h, 0) / tay.length - (cfg.sau || 0), phi: tay.reduce((t, d) => t + d.phi, 0) / tay.length, u: tay.reduce((t, d) => t + Math.hypot(...d.xy), 0) / tay.length };
     const c = doCao(); let h = c.h + (day ? DAY_KHUON : 0) - (cfg.sau || 0);
     if (day) h = Math.max(h, (+cfg.khuonCao || 22) + 3 + MUI);   // đầu ngón ở trên mặt khuôn 3 mm
@@ -3670,7 +3699,8 @@ const vision = (() => {
           thongBao(`Gắp ${LOP[lop]} → khuôn đích…`);
           const t0 = performance.now();
           let ok = false;
-          try { ok = await demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45 }); }
+          try { ok = await demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45,
+            heW: Math.min(d.mo, Math.max(0, Math.round(d.rong - cfg.ep)) + 16), doLo: lop === 'egg' ? null : { lac: SO_CANH[lop] ? 4 : 0, sau: 10 } }); }
           catch (e) { bo.push(`${LOP[lop]}: ${e.message || e}`); break; }
           if (!ok) break;
           if (!(await teach.waitMs(300))) break;
