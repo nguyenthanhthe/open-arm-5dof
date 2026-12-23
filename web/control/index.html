@@ -2999,7 +2999,7 @@ const vision = (() => {
     // rải đều hai bên chỗ kẹp đầu tiên (khối đặt thẳng trước mặt): servo J1 lắp lệch răng thì "thẳng" không phải J1 = 0
     for (let th = q0[0] - 75; th <= q0[0] + 75; th += 12.5) {
       if (!inLim(0, th)) continue;
-      for (let u = 145; u <= 195; u += 5) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // quá 195 mm tay duỗi gần hết, võng nhiều
+      for (let u = 145; u <= clamp(p0.u + 25, 195, 220); u += 5) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // xa nhất: 195 mm, hoặc hơn chỗ kẹp đầu tiên 25 mm (tay thật trĩu vươn ngắn hơn mô hình 2–4 cm)
     }
     // đã có hiệu chỉnh: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
     const N = Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
