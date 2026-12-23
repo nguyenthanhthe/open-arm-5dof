@@ -896,6 +896,15 @@ const inLim = (i, v) => v >= JOINTS[i].min - 1e-6 && v <= JOINTS[i].max + 1e-6;
 let BAN = { a: 0, b: 0, c: 0, pts: [] };
 try { BAN = { ...BAN, ...JSON.parse(localStorage.getItem('oa_mat_ban') || '{}') }; } catch {}
 // Mô hình lệch: v_bàn = a + k·(u − 170) + c·y. k bù lệch theo tầm với (servo vai/khuỷu lệch, võng), c bù nghiêng trái/phải.
+// Tay thật trĩu nhiều / ít theo tầm với nên góc J2+J3+J4 làm kẹp THẬT thẳng đứng cũng đổi theo tầm với. Mỗi lần chạm bàn (kẹp thật
+// đang thẳng đứng) cho một cặp (tầm với, góc) → độ dốc (°/mm). Chưa đo đủ (2 chỗ cách nhau ≥ 25 mm) thì coi như không đổi.
+const docThang = () => {
+  const P = (BAN.pts || []).filter((p) => Number.isFinite(p[3])).map((p) => [Math.hypot(p[0], p[1]), p[3]]); if (P.length < 2) return 0;
+  const us = P.map((p) => p[0]); if (Math.max(...us) - Math.min(...us) < 25) return 0;
+  const mu = us.reduce((a, b) => a + b, 0) / P.length, mp = P.reduce((a, p) => a + p[1], 0) / P.length; let a = 0, b = 0;
+  for (const [u, f] of P) { a += (u - mu) * (f - mp); b += (u - mu) ** 2; }
+  return clamp(a / b, -0.4, 0.4);
+};
 const banV = (th, u) => { const t = th * Math.PI / 180, d = u - 170; return BAN.a + (BAN.k || 0) * d + (BAN.q || 0) * d * d / 100 + (BAN.c || 0) * u * Math.sin(t) + (BAN.b || 0) * u * Math.cos(t); };
 let capNhatBan3D = () => {};
 let capNhatVat3D = () => {};
@@ -2422,9 +2431,9 @@ const vision = (() => {
   // độ cao kẹp lúc gắp TÍNH TỪ MẶT BÀN ĐÃ ĐO (h) + hướng kẹp: trung bình các lần hiệu chỉnh.
   // Ở chỗ khác, độ cao lệnh = banV(chỗ đó) + h → bù cánh tay trĩu nhiều/ít theo tầm với.
   function doCao() {
-    if (!cfg.pts.length) return { h: 25 - banV(0, 170), phi: 180 };
+    if (!cfg.pts.length) return { h: 25 - banV(0, 170), phi: 180, u: 170 };
     const ps = cfg.pts.map((p) => fk(p.q));
-    return { h: ps.reduce((s, p) => s + p.v - banV(p.th, p.u), 0) / ps.length, phi: ps.reduce((s, p) => s + p.phi, 0) / ps.length };
+    return { h: ps.reduce((s, p) => s + p.v - banV(p.th, p.u), 0) / ps.length, phi: ps.reduce((s, p) => s + p.phi, 0) / ps.length, u: ps.reduce((s, p) => s + p.u, 0) / ps.length };
   }
   // bù tay sai số hiệu chỉnh: cfg.buR (mm, + = xa đế hơn), cfg.buT (mm, + = sang trái nhìn từ đế ra), cfg.sau (mm, + = hạ thấp hơn)
   function buLech([x, y]) {
@@ -2963,20 +2972,20 @@ const vision = (() => {
   // Tư thế ghi lại chính là tư thế sẽ dùng để gắp → sai lệch servo/võng của cánh tay thật được bù luôn.
   let tuHC = false;
   // n chỗ đặt khối vuông, rải đều vùng tay hạ kẹp được VÀ camera nhìn thấy: mỗi lần lấy chỗ xa nhất so với các chỗ đã có
-  // (q0, co = những điểm hiệu chỉnh đang giữ). Góc chúc của kẹp chỉ được lệch tới 6° để khối nhả ra không bị đổ.
+  // (q0, co = những điểm hiệu chỉnh đang giữ). Kẹp luôn giữ thẳng đứng (lệch ≤ 2°): gần đế mà phải nghiêng kẹp mới tới được thì bỏ, khối nhả ra sẽ đổ.
   function diemTuHC(q0, n, co) {
     const p0 = fk(q0), J5 = [0, 25, 40, -15, 30, 10, 45, -10, 20, 35], uv = [];
     const xyQ = (q) => { const p = fk(q), t = rad(p.th); return [p.u * Math.cos(t), p.u * Math.sin(t)]; };
     const viTri = (u, th) => {
-      for (const dp of [0, 3, -3, 6, -6]) {
-        const r = ikPhang(u, p0.v + banV(th, u) - banV(q0[0], p0.u), p0.phi + dp, q0);   // giữ độ cao thật so với bàn
+      for (const dp of [0, 2, -2]) {
+        const r = ikPhang(u, p0.v + banV(th, u) - banV(q0[0], p0.u), p0.phi + dp + docThang() * (u - p0.u), q0);   // giữ độ cao thật so với bàn
         if (r && teach.planHover([th, ...r, 0], 45)) return [th, ...r, 0];
       }
       return null;
     };
     for (let th = -75; th <= 75; th += 12.5) {
       if (!inLim(0, th)) continue;
-      for (let u = 130; u <= 190; u += 10) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // quá 190 mm tay duỗi gần hết, võng nhiều
+      for (let u = 145; u <= 195; u += 5) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // quá 195 mm tay duỗi gần hết, võng nhiều
     }
     // đã có hiệu chỉnh: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
     const N = Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
@@ -3012,7 +3021,7 @@ const vision = (() => {
     if (wKep > 40) { thongBao(`Chưa chạy: kẹp đang mở ${wKep.toFixed(0)} mm. Khép kẹp tới khi kẹp chặt khối vuông rồi bấm lại.`); return; }
     const giu = them ? diemTot.slice() : [], ds = [q0, ...diemTuHC(q0, them ? 6 : tuDua ? 8 : 10, giu.map((p) => p.xy))];
     if (them && ds.length < 2) { thongBao('Vùng camera nhìn thấy đã đủ điểm, không còn chỗ trống để thêm.'); return; }
-    if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: đặt khối vuông ở giữa vùng gắp (cách trục đế ~17 cm) rồi thử lại.'); return; }
+    if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: kẹp phải nghiêng mới tới được các chỗ khác. Đặt khối vuông xa đế hơn 1–2 cm, cho kẹp THẬT chúc thẳng xuống rồi thử lại.'); return; }
     if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
     const cu = cfg.pts, moi = [], lanChup = []; let dua = tuDua;
     // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
@@ -3043,7 +3052,7 @@ const vision = (() => {
             if (!(await teach.waitMs(300))) break;
           }
           const cu1 = dangO; dangO = q;
-          if (!(await teach.datKep(wMo))) break;                 // nhả vật
+          if (!(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
           if (!(await teach.nhacLen({ vMid: hq.vMid, vLen: hq.vTren, phiB: hq.phiT }))) break;
           if (!(await teach.diKhop([0, 0, 0, 0, 0]))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
@@ -3442,20 +3451,21 @@ const vision = (() => {
   function caoNguon(lop) {
     const g = nguon(), day = g.tren === 'khuon' ? (lop === 'egg' ? LOT_CAU : DAY_KHUON) : 0;
     const tay = THU_TU.map((k) => g.diem[k]).filter((d) => d && d.cach === 'tay' && Number.isFinite(d.h));
-    if (tay.length) return { day, h: tay.reduce((t, d) => t + d.h, 0) / tay.length - (cfg.sau || 0), phi: tay.reduce((t, d) => t + d.phi, 0) / tay.length };
+    if (tay.length) return { day, h: tay.reduce((t, d) => t + d.h, 0) / tay.length - (cfg.sau || 0), phi: tay.reduce((t, d) => t + d.phi, 0) / tay.length, u: tay.reduce((t, d) => t + Math.hypot(...d.xy), 0) / tay.length };
     const c = doCao(); let h = c.h + (day ? DAY_KHUON : 0) - (cfg.sau || 0);
     if (day) h = Math.max(h, (+cfg.khuonCao || 22) + 3 + MUI);   // đầu ngón ở trên mặt khuôn 3 mm
-    return { day, h, phi: c.phi };
+    return { day, h, phi: c.phi, u: c.u };
   }
-  function haThang(x, y, h, phi, j5, hv, it, gan) {     // tư thế hạ thẳng tới (x, y), cao h so với bàn, nhấc được ≥ it
+  // kẹp chỉ được nghiêng ≤ 10° so với thẳng đứng; uGoc = tầm với lúc đo góc phi
+  function haThang(x, y, h, phi, j5, hv, it, gan, uGoc) {     // tư thế hạ thẳng tới (x, y), cao h so với bàn, nhấc được ≥ it
     const th = dg(Math.atan2(y, x)), u = Math.hypot(x, y), v = banV(th, u) + h;
     if (!inLim(0, th)) return { loi: `đế phải xoay ${th.toFixed(0)}°` };
-    let coIk = false, cao = 0;
-    for (const dp of [0, 5, -5, 10, -10, 15, -15, 20, -20, 30, -30]) {
+    let coIk = false, cao = 0; if (uGoc) phi += docThang() * (u - uGoc);
+    for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 15, -15, 20, -20, 30, -30]) {
       const r = ikPhang(u, v, phi + dp, gan); if (!r) continue; coIk = true;
       const q = [th, ...r, j5].map((a) => Math.round(a * 10) / 10), H = teach.planHover(q, hv);
       if (!H) continue;
-      cao = Math.max(cao, H.vTren - v); if (H.vTren - v >= it) return { q, u, nghieng: dp };
+      cao = Math.max(cao, H.vTren - v); if (H.vTren - v >= it) return Math.abs(dp) <= 10 ? { q, u, nghieng: dp } : { loi: `${u < 175 ? 'quá gần' : 'quá xa'} đế, kẹp phải nghiêng ${Math.abs(dp)}° mới tới: dời ${u < 175 ? 'ra xa' : 'lại gần'} đế 1–2 cm` };
     }
     return { loi: cao ? `chỉ nhấc lên được ${cao.toFixed(0)} mm (cần ${it})` : coIk ? 'không hạ thẳng xuống được' : `không với tới (cách đế ${u.toFixed(0)} mm)` };
   }
@@ -3476,7 +3486,7 @@ const vision = (() => {
     if (d.lechM && !dungTay) { const [a, b] = huongXY(ngang); x += a * d.lechM; y += b * d.lechM; }
     const th = dg(Math.atan2(y, x)), j5 = j5Khep(ngang, th);
     if (j5 == null) return { loi: 'J5 không xoay đủ để kẹp ngang khuôn: xoay khuôn cho cạnh dài quay vào đế' };
-    const G = haThang(x, y, cao.h, cao.phi, j5, NHAC, NHAC_IT, gan);
+    const G = haThang(x, y, cao.h, cao.phi, j5, NHAC, NHAC_IT, gan, cao.u);
     if (G.loi) return { loi: 'gắp: ' + G.loi };
     const kq1 = { q: G.q, u: G.u };
     if (chiGap) return kq1;
@@ -3504,7 +3514,7 @@ const vision = (() => {
       let dau = 0; for (let k = 0; k < 3; k++) if (Math.abs(gocLech(hGoc + 180 + 120 * k - H, 360)) < 20) dau = 1; else if (Math.abs(gocLech(hGoc + 120 * k - H, 360)) < 20) dau = -1;
       const [a, b] = huongXY(H); Q = [P0[0] + a * d.lechM * dau, P0[1] + b * d.lechM * dau];
     }
-    const D = haThang(Q[0], Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, jT, 45, 30, gan);   // + 3 mm lúc nhả
+    const D = haThang(Q[0], Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, jT, 45, 30, gan, cao.u);   // + 3 mm lúc nhả
     if (D.loi) return { ...kq1, loi: 'thả: ' + D.loi };
     return { ...kq1, qd: D.q, ud: D.u };
   }
@@ -3830,7 +3840,7 @@ const vision = (() => {
     const C = chamMa(); if (C.length < 2 || teach.isPlaying && teach.isPlaying()) return;
     const T = giaiTay(C), [x, y] = apH(T, trongMc(d, [O_DAU[lop].x, 0])), [x2, y2] = apH(T, trongMc(d, [O_DAU[lop].x + 10, 0])), c = doCao(), th = dg(Math.atan2(y, x)), gan = C[0].q;
     const j5 = j5Khep(dg(Math.atan2(y2 - y, x2 - x)) + 90, th, 999);
-    const G = haThang(x, y, c.h, c.phi, j5, NHAC, 35, gan); if (G.loi) { thongBao(`Không tới được ô này: ${G.loi}. Dời dải giấy lại gần tay hơn rồi làm lại 4 ô.`); return; }
+    const G = haThang(x, y, c.h, c.phi, j5, NHAC, 35, gan, c.u); if (G.loi) { thongBao(`Không tới được ô này: ${G.loi}. Dời dải giấy lại gần tay hơn rồi làm lại 4 ô.`); return; }
     const hq = teach.planHover(G.q, NHAC);
     teach.runAuto('Tới trên ô', async () => {
       const p0 = fk(target); if (p0.v - banV(p0.th, p0.u) < 110 && p0.phi > 120) { const kl = teach.keHoachLen(target.slice(0, 5), p0.v + 60, p0.phi); if (kl && !(await teach.nhacLen(kl))) return; }
@@ -3983,7 +3993,8 @@ const vision = (() => {
       + ` · đổi ${(BAN.k * 10).toFixed(1)} mm mỗi 1 cm vươn xa · nghiêng trái/phải ${(BAN.c * 10).toFixed(1)} mm/cm`
       + ` · sai lệch còn lại lớn nhất ${Math.max(...lech).toFixed(1)} mm`
       + ((BAN.bo || []).length ? ` · đã bỏ điểm đo hỏng số ${BAN.bo.join(', ')}` : '') + (n < 3 ? ' · nên đo thêm cho đủ 4–5 điểm' : '')
-      + (Math.abs(BAN.a) > 25 ? ' · (cánh tay thật trĩu thấp hơn mô hình: web đã tự bù khi hạ và gắp)' : '');
+      + (Math.abs(BAN.a) > 25 ? ' · (cánh tay thật trĩu thấp hơn mô hình: web đã tự bù khi hạ và gắp)' : '')
+      + (n >= 2 ? (docThang() ? ' · đã biết cách giữ kẹp thẳng đứng ở gần và xa' : ' · đo thêm 1 chỗ gần đế và 1 chỗ xa đế để giữ kẹp thẳng đứng') : '');
   }
   $('banAdd').addEventListener('click', () => {
     const p = fk(target), t = rad(p.th);
@@ -3996,7 +4007,7 @@ const vision = (() => {
       return;
     }
     if (vTip > 25) log(`Mặt bàn: chú ý, mô hình thấy đầu ngón còn cao ${vTip.toFixed(0)} mm so với đáy đế. Nếu đầu ngón THẬT đã chạm giấy thì servo vai / khuỷu đang lệch so với mô hình.`);
-    BAN.pts.push([Math.round(p.u * Math.cos(t) * 10) / 10, Math.round(p.u * Math.sin(t) * 10) / 10, Math.round(vTip * 10) / 10]);
+    BAN.pts.push([Math.round(p.u * Math.cos(t) * 10) / 10, Math.round(p.u * Math.sin(t) * 10) / 10, Math.round(vTip * 10) / 10, Math.round(p.phi * 10) / 10]);
     khop(); luu(); hien(); capNhatBan3D();
     log(`Mặt bàn: điểm ${BAN.pts.length} tại tầm với ${p.u.toFixed(0)} mm, đầu ngón cao ${vTip.toFixed(1)} mm`);
   });
