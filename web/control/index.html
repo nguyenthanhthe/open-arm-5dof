@@ -236,6 +236,7 @@
           <div class="hint" style="margin:0 0 6px">Làm lại mỗi khi camera hoặc đế tay bị dời. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, rồi bấm:</div>
           <button id="vsTuHC" class="primary" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
           <button id="vsDuaHC" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh có bạn đưa khối (chắc hơn)</button>
+          <button id="vsThemHC" style="width:100%;margin:0 0 8px;display:none">➕ Tự thêm điểm ở chỗ còn thiếu (giữ điểm cũ)</button>
           <div id="vsCho" style="display:none;border:2px solid #e8702a;border-radius:10px;padding:10px;margin:0 0 8px">
             <div id="vsChoTxt" style="font-weight:600;margin:0 0 8px"></div>
             <button id="vsChoOk" class="primary" style="width:100%"></button>
@@ -2961,35 +2962,38 @@ const vision = (() => {
   // với góc xoay kẹp khác nhau → mỗi chỗ: nhả, nhấc ra khỏi hình, camera chụp, ghi cặp (ảnh ↔ tư thế kẹp), kẹp lại.
   // Tư thế ghi lại chính là tư thế sẽ dùng để gắp → sai lệch servo/võng của cánh tay thật được bù luôn.
   let tuHC = false;
-  function diemTuHC(q0) {
-    const p0 = fk(q0), out = [];
+  // n chỗ đặt khối vuông, rải đều vùng tay hạ kẹp được VÀ camera nhìn thấy: mỗi lần lấy chỗ xa nhất so với các chỗ đã có
+  // (q0, co = những điểm hiệu chỉnh đang giữ). Góc chúc của kẹp chỉ được lệch tới 6° để khối nhả ra không bị đổ.
+  function diemTuHC(q0, n, co) {
+    const p0 = fk(q0), J5 = [0, 25, 40, -15, 30, 10, 45, -10, 20, 35], uv = [];
+    const xyQ = (q) => { const p = fk(q), t = rad(p.th); return [p.u * Math.cos(t), p.u * Math.sin(t)]; };
     const viTri = (u, th) => {
-      if (!inLim(0, th)) return null;
-      const r = ikPhang(u, p0.v + banV(th, u) - banV(q0[0], p0.u), p0.phi, q0);   // giữ độ cao thật so với bàn
-      if (!r) return null;
-      const q = [th, ...r, 0];
-      return teach.planHover(q, 45) ? q : null;
+      for (const dp of [0, 3, -3, 6, -6]) {
+        const r = ikPhang(u, p0.v + banV(th, u) - banV(q0[0], p0.u), p0.phi + dp, q0);   // giữ độ cao thật so với bàn
+        if (r && teach.planHover([th, ...r, 0], 45)) return [th, ...r, 0];
+      }
+      return null;
     };
-    // tầm với khả thi quanh u0 ở đúng độ cao + hướng kẹp lúc người dùng kẹp
-    const us = [];
-    for (let u = p0.u - 60; u <= p0.u + 60; u += 5) if (viTri(u, q0[0])) us.push(u);
-    if (!us.length) return [];
-    const uLo = Math.max(us[0] + 5, p0.u - 45), uHi = Math.min(us[us.length - 1] - 5, p0.u + 45, 190);   // quá 190 mm tay duỗi gần hết, võng nhiều
-    const uMid = (uLo + uHi) / 2;
-    const J5 = [0, 25, 40, -15, 30, 10, 45, -10, 20, 35];
-    // phủ cả hai bên: khuôn đích một bên, hàng vật một bên, đầu xa của chúng lệch 60–75° so với giữa. Đi một chiều từ phải sang trái
-    const luoi = [[uMid, 70], [uHi, 50], [uLo, 48], [uHi, 25], [uLo, 22], [uLo, -22], [uHi, -25], [uLo, -48], [uHi, -50], [uMid, -70]];
-    luoi.forEach(([u, dth], k) => {
-      const q = viTri(u, clamp(q0[0] + dth, JOINTS[0].min + 6, JOINTS[0].max - 6));
-      if (q) { q[4] = J5[k % J5.length]; out.push(q.map((v) => Math.round(v * 10) / 10)); }
-    });
-    return out;
+    for (let th = -75; th <= 75; th += 12.5) {
+      if (!inLim(0, th)) continue;
+      for (let u = 130; u <= 190; u += 10) { const q = viTri(u, th); if (q) uv.push({ q, xy: xyQ(q) }); }   // quá 190 mm tay duỗi gần hết, võng nhiều
+    }
+    // đã có hiệu chỉnh: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
+    const N = Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
+    const ds = trong.length >= n ? trong : uv, da = [xyQ(q0), ...(co || [])], ra = [];
+    const xa = (c) => Math.min(...da.map((d) => Math.hypot(d[0] - c.xy[0], d[1] - c.xy[1])));
+    while (ra.length < n) {
+      let tot = null, d = 24; for (const c of ds) { const e = xa(c); if (e > d) { d = e; tot = c; } }   // gần hơn 24 mm thì coi như trùng chỗ
+      if (!tot) break; ra.push(tot.q); da.push(tot.xy);
+    }
+    return ra.sort((a, b) => b[0] - a[0]).map((q, k) => [...q.slice(0, 4), J5[k % J5.length]].map((v) => Math.round(v * 10) / 10));   // đi một chiều từ phải sang trái
   }
   // Các lần chụp khi khối vuông đứng ở những chỗ khác nhau → khối vuông ở từng lần. Thứ thấy ở cùng một chỗ trong
   // ≥ 2 lần chụp là đồ đứng yên (chân đế, khuôn…): bỏ. Còn lại đúng 1 thứ mới lấy, không thì null.
-  function locDungYen(ds) {
-    const gan = (a, b) => Math.hypot(a.n[0] - b.n[0], a.n[1] - b.n[1]) < 0.02;
-    return ds.map((bs, i) => { const con = bs.filter((b) => !ds.some((o, j) => j !== i && o.some((c) => gan(b, c)))); return con.length === 1 ? con[0] : null; });
+  // (chỉ so hai lần chụp mà tay đã dời khối ≥ 30 mm: hai chỗ đặt sát nhau thì thấy khối ở gần chỗ cũ là đúng)
+  function locDungYen(ds, xy) {
+    const gan = (a, b) => Math.hypot(a.n[0] - b.n[0], a.n[1] - b.n[1]) < 0.02, doi = (i, j) => Math.hypot(xy[i][0] - xy[j][0], xy[i][1] - xy[j][1]) >= 30;
+    return ds.map((bs, i) => { const con = bs.filter((b) => !ds.some((o, j) => j !== i && doi(i, j) && o.some((c) => gan(b, c)))); return con.length === 1 ? con[0] : null; });
   }
   // đợi người bấm nút trong ô cam; false = đã bấm DỪNG
   async function choBam(chu, nut) {
@@ -2999,16 +3003,17 @@ const vision = (() => {
     finally { el.style.display = 'none'; b.onclick = null; }
   }
   // tuDua: ngay từ đầu người dùng đưa khối vào kẹp ở từng điểm; không thì cánh tay tự mang, kẹp hụt 2 lần mới nhờ người đưa
-  async function tuHieuChinh(tuDua = false) {
+  // them: giữ các điểm đang có, chỉ đặt khối ở những chỗ còn trống
+  async function tuHieuChinh(tuDua = false, them = false) {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
     const q0 = target.slice(0, 5).map((v) => Math.round(v * 10) / 10), p0 = fk(q0), wKep = target[5];
     // tay thật trĩu nên kẹp THẬT chúc thẳng xuống khi J2+J3+J4 trên web chỉ khoảng 140–170 → nhận từ 120
     if (p0.phi < 120) { thongBao(`Chưa chạy: J2+J3+J4 đang là ${p0.phi.toFixed(0)}°, kẹp còn chĩa ngang. Tăng J4 cho kẹp THẬT chúc xuống, kẹp khối vuông sát mặt giấy rồi bấm lại.`); return; }
     if (wKep > 40) { thongBao(`Chưa chạy: kẹp đang mở ${wKep.toFixed(0)} mm. Khép kẹp tới khi kẹp chặt khối vuông rồi bấm lại.`); return; }
-    let ds = [q0, ...diemTuHC(q0)];
-    if (ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: đặt khối vuông ở giữa vùng gắp (cách trục đế ~17 cm) rồi thử lại.'); return; }
-    if (tuDua) ds = ds.filter((_, k) => k !== 4 && k !== 7);        // 9 chỗ là đủ, bớt việc đưa tay
-    if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
+    const giu = them ? diemTot.slice() : [], ds = [q0, ...diemTuHC(q0, them ? 6 : tuDua ? 8 : 10, giu.map((p) => p.xy))];
+    if (them && ds.length < 2) { thongBao('Vùng camera nhìn thấy đã đủ điểm, không còn chỗ trống để thêm.'); return; }
+    if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: đặt khối vuông ở giữa vùng gắp (cách trục đế ~17 cm) rồi thử lại.'); return; }
+    if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
     const cu = cfg.pts, moi = [], lanChup = []; let dua = tuDua;
     // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
     // khối chừng 1 mm, lúc hạ xuống kẹp lại đụng làm xê khối
@@ -3079,17 +3084,22 @@ const vision = (() => {
         }
       } finally {
         tuHC = false;
-        locDungYen(lanChup.map((c) => c.bs)).forEach((b, i) => {
+        const xyL = lanChup.map(({ q }) => { const pq = fk(q), t = rad(pq.th); return [pq.u * Math.cos(t), pq.u * Math.sin(t)]; });
+        const chon = locDungYen(lanChup.map((c) => c.bs), xyL), biet = [...giu, ...chon.map((b, i) => b && { img: b.n, xy: xyL[i] }).filter(Boolean)];
+        if (biet.length >= 5) {                                // lần chụp còn phân vân: lấy thứ nằm đúng chỗ tay vừa đặt khối
+          const g = giaiHC(biet);
+          if (g) chon.forEach((b, i) => { if (b) return; const gan = lanChup[i].bs.map((c) => { const a = apH(g.H, c.n); return { c, d: Math.hypot(a[0] - xyL[i][0], a[1] - xyL[i][1]) }; }).sort((a, b) => a.d - b.d); if (gan.length && gan[0].d < 20 && !(gan[1] && gan[1].d < 35)) chon[i] = gan[0].c; });
+        }
+        chon.forEach((b, i) => {
           if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera thấy ${lanChup[i].bs.length} thứ, không chắc đâu là khối vuông`); return; }
-          const { q } = lanChup[i], pq = fk(q), t = rad(pq.th);
-          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q, xy: [pq.u * Math.cos(t), pq.u * Math.sin(t)] });
+          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i] });
         });
-        if (moi.length >= 4) {
-          cfg.pts = moi; luu(); tinhLai(); const chieu = doChieuJ5();
-          thongBao(`Tự hiệu chỉnh xong: ${moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + chieu);
+        if (moi.length >= (them ? 1 : 4)) {
+          cfg.pts = [...giu, ...moi]; luu(); tinhLai(); const chieu = doChieuJ5();
+          thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + chieu);
         } else {
           cfg.pts = cu; tinhLai();
-          thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/4) nên giữ hiệu chỉnh cũ. Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
+          thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/${them ? 1 : 4}) nên giữ hiệu chỉnh cũ. Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
         }
         ui();
       }
@@ -3345,9 +3355,9 @@ const vision = (() => {
   // Khuôn tự tìm (cảnh vật màu): khuôn xuất hiện / dời chỗ ổn định 3 khung → đặt lại khung khuôn và nhận lỗ lại
   const iou = (a, b) => { const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (w <= 0 || h <= 0) return 0; const I = w * h; return I / ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - I); };
   function khuonTuDong() {
-    if (maBat() || cfg.canh !== 'mau' || cfg.khuonTu === false || chay || cheDo === 'khuon') return;
+    if (maBat() || cfg.canh !== 'mau' || cfg.khuonTu === false || chay || tuHC || cheDo === 'khuon') return;
     const now = performance.now(), kDau = khungNguon();
-    if (khuonThay && kDau && trongDaGiac([(khuonThay[0] + khuonThay[2]) / 2, (khuonThay[1] + khuonThay[3]) / 2], kDau)) return;   // khuôn đầu đã trống, không phải khuôn đích
+    if (khuonThay && kDau && kDau.every(Boolean) && trongDaGiac([(khuonThay[0] + khuonThay[2]) / 2, (khuonThay[1] + khuonThay[3]) / 2], kDau)) return;   // khuôn đầu đã trống, không phải khuôn đích
     if (khuonThay && (!cfg.khuonRoi || iou(khuonThay, cfg.khuonRoi) < 0.75)) {
       if (++khuonDem >= 3) {
         khuonDem = 0; cfg.khuonRoi = khuonThay.map((v) => +v.toFixed(4)); cfg.khuonBao = khuonBaoThay; cfg.khuonLo = []; luu(); uiKhuon();
@@ -3893,11 +3903,13 @@ const vision = (() => {
   function thongBao(s) { $('vsInfo').textContent = s; }
   function ui() {
     $('vsCap2').disabled = !choChup;
-    $('vsDuaHC').style.display = tuHC ? 'none' : '';
+    $('vsDuaHC').style.display = tuHC ? 'none' : ''; $('vsThemHC').style.display = !tuHC && Hm && !maBat() ? '' : 'none';
+    const loXa = Hm && !maBat() ? (cfg.khuonLo || []).filter((o) => o.lop && o.c && Math.min(...diemTot.map((p) => Math.hypot(p.xy[0] - o.c[0], p.xy[1] - o.c[1]))) > 50).map((o) => LOP[o.lop]) : [];
     $('vsTuHC').textContent = tuHC ? '■ Dừng tự hiệu chỉnh' : '🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)';
     $('ngChay').textContent = chay ? '■ Dừng' : '▶ Gắp từ khuôn đầu sang khuôn đích';
     $('vsCalTxt').textContent = `Điểm hiệu chỉnh: ${cfg.pts.length}${diemTot.length < cfg.pts.length ? ` (${cfg.pts.length - diemTot.length} điểm bị kẹp lệch, gần như không tính: dấu + đỏ)` : ''}` + (Hm ? ` · sai số ${rms.toFixed(1)} mm · lệch J5 ${cfg.j5off.toFixed(0)}°` : maBat() ? ' (cần ≥ 3 ô)' : ' (cần ≥ 4)')
-      + (cfg.pts.some((p) => p.lop === 'cube') ? '' : ' · nên có ít nhất 1 điểm bằng khối vuông để biết góc xoay kẹp');
+      + (cfg.pts.some((p) => p.lop === 'cube') ? '' : ' · nên có ít nhất 1 điểm bằng khối vuông để biết góc xoay kẹp')
+      + (loXa.length ? ` · ⚠ lỗ ${loXa.join(', ')} nằm xa các điểm đã hiệu chỉnh, dễ lệch: bấm ➕ để thêm điểm` : '');
     uiNguon();
     $('vsJ5Dao').checked = cfg.j5dao;
   }
@@ -3909,6 +3921,7 @@ const vision = (() => {
   });
   $('vsCap1').addEventListener('click', () => chup1());
   $('vsDuaHC').addEventListener('click', () => tuHieuChinh(true));
+  $('vsThemHC').addEventListener('click', () => tuHieuChinh(false, true));
   $('vsTuHC').addEventListener('click', () => (tuHC ? teach.abort() : tuHieuChinh()));
   $('vsCap2').addEventListener('click', chup2);
   $('vsClr').addEventListener('click', () => { if (!confirm('Xoá toàn bộ điểm hiệu chỉnh camera?')) return; cfg.pts = []; cfg.hcAnh = null; choChup = null; luu(); tinhLai(); thongBao('Đã xoá hiệu chỉnh.'); });
