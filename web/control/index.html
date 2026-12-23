@@ -285,6 +285,13 @@
           <select id="ngTren"><option value="ban">Đứng trên giấy đánh dấu</option><option value="khuon">Nằm trong khuôn đầu</option></select></label>
         <div id="ngDs" class="kh-ds"></div>
         <div id="ngTxt" class="demo-pose"></div>
+        <div id="ngDoi" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <span class="hint" style="margin:0">Kẹp lệch tâm: dời kẹp của</span>
+          <select id="ngDoiVat" style="width:auto" aria-label="Vật cần dời chỗ kẹp"></select>
+          <button data-doi="0,-1" title="Dời kẹp 1 mm lên phía trên hình">▲</button><button data-doi="0,1" title="Dời kẹp 1 mm xuống phía dưới hình">▼</button>
+          <button data-doi="-1,0" title="Dời kẹp 1 mm sang trái hình">◀</button><button data-doi="1,0" title="Dời kẹp 1 mm sang phải hình">▶</button>
+          <span id="ngDoiTxt" class="hint" style="margin:0"></span>
+        </div>
         <label class="dock-opt"><input type="checkbox" id="ngSoi"> <span>Camera kiểm tra chỗ còn vật hay đã trống</span></label>
         <button id="ngXoa" style="width:100%;margin-top:6px">Xoá chỗ lấy vật</button>
       </section>
@@ -3606,6 +3613,7 @@ const vision = (() => {
     if (dungTay) [x, y] = tay.xy;                         // kẹp đã ở đúng chỗ này: dùng y nguyên
     else if (!THU_TU.some((k) => (nguon().diem[k] || {}).cach === 'tay')) [x, y] = buLech([x, y]);
     if (d.lechM && !dungTay) { const [a, b] = huongXY(ngang); x += a * d.lechM; y += b * d.lechM; }
+    { const [a, b] = doiKep(lop); x += a; y += b; }       // bạn dời tay từng mm: chỉ đổi chỗ kẹp, không đổi chỗ thả
     const th = dg(Math.atan2(y, x)), j5 = j5Khep(ngang, th, SO_CANH[lop] ? 8 : 35);   // vật tròn: kẹp chéo tới 35° vẫn chắc, chưa chạm vật bên cạnh
     if (j5 == null) {
       let xoay = 0; for (let e = 1; e <= 90 && !xoay; e++) for (const k of [e, -e]) if (!xoay && j5Khep(ngang + k, th, 0) != null) xoay = k;
@@ -3680,9 +3688,37 @@ const vision = (() => {
     if (p.phi < 120) { thongBao('Kẹp còn chĩa ngang: cho kẹp chúc xuống, đúng tư thế kẹp vật rồi bấm lại.'); return; }
     if (p.v - banV(p.th, p.u) > 70) { thongBao('Kẹp còn cao quá: hạ xuống đúng chỗ kẹp vật rồi bấm lại.'); return; }
     nguon().diem[lop] = { xy: [p.u * Math.cos(t), p.u * Math.sin(t)].map((v) => +v.toFixed(1)), cach: 'tay', h: +(p.v - banV(p.th, p.u)).toFixed(1), phi: +p.phi.toFixed(1) };
+    if (nguon().doi) delete nguon().doi[lop];
     luu(); uiNguon(); thongBao(`Đã nhớ chỗ ${LOP[lop]} theo tay (cao ${nguon().diem[lop].h} mm so với bàn).`);
   }
+  const doiKep = (lop) => (nguon().doi || {})[lop] || [0, 0];
+  function chieuAnh(xy, dx, dy) {                       // hướng trên hình (dx, dy) → véc-tơ 1 mm trên bàn
+    const p = raAnh(xy); if (!p) return null;
+    const asp = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 16 / 9;
+    const q = apH(Hm, [p[0] + dx * 0.02 / asp, p[1] + dy * 0.02]), a = q[0] - xy[0], b = q[1] - xy[1], l = Math.hypot(a, b);
+    return l > 0 ? [a / l, b / l] : null;
+  }
+  function uiDoi() {
+    const l = $('ngDoiVat').value, O = nguonO(), d = doiKep(l), D = Math.hypot(...d); let t = 'chưa dời';
+    const g = O && Hm && [[1, 0], [0, 1]].map((h) => chieuAnh(O.o[l].c, ...h));
+    if (D >= 0.05 && g && g[0] && g[1]) {               // giải d = a·phải + b·xuống
+      const [m, n] = g, W = m[0] * n[1] - m[1] * n[0], a = (d[0] * n[1] - d[1] * n[0]) / W, b = (m[0] * d[1] - m[1] * d[0]) / W;
+      t = [[b, 'xuống', 'lên'], [a, 'phải', 'trái']].filter((v) => Math.abs(v[0]) >= 0.5).map((v) => `${v[0] > 0 ? v[1] : v[2]} ${Math.abs(v[0]).toFixed(0)} mm`).join(', ') || 'chưa dời';
+    } else if (D >= 0.05) t = `đã dời ${D.toFixed(0)} mm`;
+    $('ngDoiTxt').textContent = t;
+  }
+  $('ngDoiVat').innerHTML = THU_TU.map((k) => `<option value="${k}">${LOP[k]}</option>`).join('');
+  $('ngDoiVat').addEventListener('change', uiDoi);
+  $('ngDoi').addEventListener('click', (e) => {
+    const h = e.target.dataset.doi; if (!h || chay) return;
+    const l = $('ngDoiVat').value, O = nguonO(), c = O && Hm && chieuAnh(O.o[l].c, ...h.split(',').map(Number));
+    if (!c) { thongBao('Chỉ chỗ lấy vật (📍) trước rồi mới dời được.'); return; }
+    const d = doiKep(l), m = [d[0] + c[0], d[1] + c[1]];
+    if (Math.hypot(...m) > 15) { thongBao('Đã dời 15 mm: lệch nhiều vậy thì chỉ lại chỗ của vật bằng 📍.'); return; }
+    nguon().doi = { ...nguon().doi, [l]: m.map((v) => +v.toFixed(2)) }; luu(); uiNguon();
+  });
   function uiNguon() {
+    uiDoi();
     const O = nguonO(), D = nguon().diem;
     $('ngDs').innerHTML = THU_TU.map((k) => {
       const P = O ? poseNguon(k) : null, v = P && !P.loi ? '✓' : P ? '⚠ ' + P.loi : D[k] ? 'đã chỉ' : k === 'egg' || k === 'cyl' ? 'chưa chỉ' : '';
@@ -3708,7 +3744,7 @@ const vision = (() => {
     if (co) thongBao('Đã đổi. Các chỗ lấy theo tay giữ độ cao cũ: đưa kẹp tới vật và bấm 🦾 lại.');
   });
   $('ngSoi').addEventListener('change', (e) => { nguon().soi = e.target.checked; luu(); });
-  $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; luu(); uiNguon(); });
+  $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; nguon().doi = {}; luu(); uiNguon(); });
   $('ngChay').addEventListener('click', () => (chay ? teach.abort() : gapNguon(THU_TU)));
   function gapNguon(ds) {
     if (maBat() && maHoi) { thongBao('Hai dải giấy vừa chạy chỗ trên hình: trả lời câu hỏi trong ô cam ở bước 1 trước.'); return; }
@@ -3762,7 +3798,7 @@ const vision = (() => {
     duong(k0, '#00e676', 2);
     vctx.font = 'bold 11px system-ui, sans-serif'; vctx.textAlign = 'left';
     for (const k of THU_TU) {
-      const c = raAnh(O.o[k].c), co = soiO(k);
+      const c = raAnh(O.o[k].c.map((v, i) => v + doiKep(k)[i])), co = soiO(k);
       duong(hinhO(k, O.o[k]).map(raAnh), co === false ? '#9e9e9e' : MAU[k], 2.5);
       const t = LOP[k] + (co === false ? ' (trống)' : ''), w = vctx.measureText(t).width;
       vctx.fillStyle = 'rgba(0,0,0,.7)'; vctx.fillRect(c[0] * W + 12, c[1] * H - 8, w + 8, 16);
