@@ -1767,7 +1767,7 @@ const demo = (() => {
     if (!(await waitIfPaused())) return false;
     if (cao) {                               // nhấc cao + rút tay về gần đế → xoay sang ở trên cao → vươn ra, hạ thẳng xuống lỗ
       if (!(await teach.doiCho(cPick, cPlace)) || !(await waitIfPaused())) return false;
-      if (opt.conCho && opt.conCho()) return 'truot';      // vật vẫn nằm chỗ cũ: đừng hạ xuống khuôn làm gì
+      if (opt.conCho && (await opt.conCho())) return 'truot';      // vật vẫn nằm chỗ cũ: đừng hạ xuống khuôn làm gì
       if (!(await teach.haCao({ ...cPlace, vB: dropV, vMid: Math.max(cPlace.vMid, dropV) }))) return false;
     } else {
     if (!(await teach.nhacLen({ vMid: hPick.vMid, vLen: hPick.vTren, phiB: hPick.phiT }))) return false;
@@ -3742,6 +3742,21 @@ const vision = (() => {
     if (!cfg.lechLo || cfg.lechLo.k !== khoaDiem()) cfg.lechLo = { k: khoaDiem(), o: {} };
     cfg.lechLo.o[lop] = { c: c.slice(), d: [v[0] * x + v[1] * y, -v[0] * y + v[1] * x].map((t) => +t.toFixed(1)) }; luu(); return true;
   }
+  // KẸP HỤT cũng tự đo được: má kẹp khép vào làm vật dời về đúng tâm kẹp THẬT (theo chiều khép). Vật dời bao nhiêu thì lần sau nhắm bù bấy nhiêu.
+  // Nhớ theo từng vùng bàn (hướng xa đế / ngang), xa chỗ đã đo thì bù ít dần. Hiệu chỉnh lại camera thì bỏ hết.
+  let tranhH = null;                                    // hướng khép vừa trượt: lần sau ưu tiên khép theo cặp mặt khác, để đo nốt chiều còn lại
+  function buGap(c) {
+    const L = cfg.lechGap && cfg.lechGap.k === khoaDiem() ? cfg.lechGap.ds : []; let a = 0, b = 0, t = 0, m = 0;
+    for (const v of L) { const w = Math.exp(-((Math.hypot(v.c[0] - c[0], v.c[1] - c[1]) / 70) ** 2)); a += w * v.d[0]; b += w * v.d[1]; t += w; m = Math.max(m, w); }
+    if (m < 0.05) return [0, 0]; a *= m / t; b *= m / t; const [x, y] = truc2(c); return [a * x - b * y, a * y + b * x];
+  }
+  function hocGap(cu, moi, H) {                         // vật ở cu, kẹp khép theo hướng H rồi trượt, vật dời tới moi · trả về số mm đã học
+    const h = huongXY(H), e = (moi[0] - cu[0]) * h[0] + (moi[1] - cu[1]) * h[1], b = buGap(cu), v = [b[0] - e * h[0], b[1] - e * h[1]], [x, y] = truc2(moi);
+    if (Math.abs(e) < 1.5 || Math.hypot(...v) > 30) return 0;
+    if (!cfg.lechGap || cfg.lechGap.k !== khoaDiem()) cfg.lechGap = { k: khoaDiem(), ds: [] };
+    cfg.lechGap.ds = [...cfg.lechGap.ds.filter((q) => Math.hypot(q.c[0] - moi[0], q.c[1] - moi[1]) > 35), { c: moi.slice(), d: [v[0] * x + v[1] * y, -v[0] * y + v[1] * x].map((t) => +t.toFixed(1)) }].slice(-10);
+    luu(); return e;
+  }
   const loiKhuon = (u) => (u < 150 ? `lỗ khuôn quá gần đế, dời cả khuôn ra xa đế thêm ${Math.ceil((155 - u) / 10)} cm rồi bấm Tự tìm vật lại` : '');
   // dời chỗ thả của P đi v (mm), giữ nguyên hướng kẹp, độ cao và độ nghiêng
   function doiTha(P, v) {
@@ -3759,14 +3774,14 @@ const vision = (() => {
     const lo = (cfg.khuonLo || []).find((h) => h.lop === lop && !h.trung), T = trucKhuon(), ngangD = T ? T.goc + 90 : null;
     const hGoc = lo && lo.n === n && Number.isFinite(lo.ang) ? lo.ang : null, ds = [];
     for (const H of n ? Array.from({ length: n }, (_, m) => V.psi + m * 360 / n) : Array.from({ length: 12 }, (_, m) => m * 15)) {
-      const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, th = dg(Math.atan2(c[1], c[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
+      const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, bg = buGap(c), cc = [c[0] + bg[0], c[1] + bg[1]], th = dg(Math.atan2(cc[1], cc[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
       let ho = 99; for (const sg of [1, -1]) for (const v of khac) ho = Math.min(ho, Math.hypot(c[0] + sg * h[0] * (d.mo / 2 + 11) - v.c[0], c[1] + sg * h[1] * (d.mo / 2 + 11) - v.c[1]) - v.R - 9);
-      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12;
-      if (chiGap || !lo || (n && hGoc == null)) { ds.push({ c, j5, Hg, gia }); continue; }
+      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
+      if (chiGap || !lo || (n && hGoc == null)) { ds.push({ c, cc, j5, Hg, gia }); continue; }
       const rho = n ? V.psi - Hg : 0, bu = buLo(lop, lo.c), P0 = buLech([lo.c[0] + bu[0], lo.c[1] + bu[1]]);
       for (const Ht of n ? Array.from({ length: n }, (_, k) => hGoc - rho + k * 360 / n) : Array.from({ length: 24 }, (_, k) => (ngangD || 0) + k * 15)) {
         const v = xoayVec(Ht - Hg, [c[0] - P[0], c[1] - P[1]]), Q = [P0[0] + v[0], P0[1] + v[1]], t = dg(Math.atan2(Q[1], Q[0]));
-        for (let m = -2; m <= 2; m++) { const jT = cfg.j5off + s * (Ht - t) + 360 * m; if (trongJ5(jT)) ds.push({ c, j5, Hg, rho, Q, Ht, jT, gia: gia + (ngangD == null ? 0 : Math.abs(gocLech(Ht - ngangD, 180))) + 0.05 * Math.abs(jT - 43) }); }
+        for (let m = -2; m <= 2; m++) { const jT = cfg.j5off + s * (Ht - t) + 360 * m; if (trongJ5(jT)) ds.push({ c, cc, j5, Hg, rho, Q, Ht, jT, gia: gia + (ngangD == null ? 0 : Math.abs(gocLech(Ht - ngangD, 180))) + 0.05 * Math.abs(jT - 43) }); }
       }
     }
     if (!ds.length) return { loi: 'cổ tay J5 không xoay tới góc cần' };
@@ -3774,12 +3789,12 @@ const vision = (() => {
     // Kẹp phải nghiêng NHƯ NHAU lúc gắp và lúc thả (lệch ≤ 2,5°): đổi độ nghiêng thì vật nghiêng theo, không vào lỗ và đổ khi mở kẹp.
     // Nghiêng nhiều chỉ được khi má khép ngang tay (nghiêng dọc theo mặt má, không đẩy lệch vật).
     for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 12.5, -12.5, 15, -15]) for (const x of ds.slice(0, 40)) {
-      const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.c[1], x.c[0]))))); if (Math.abs(dp) * doc > 5) continue;
-      const G = haThang(x.c[0], x.c[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
+      const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))); if (Math.abs(dp) * doc > 5) continue;
+      const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
       kq1 = kq1 || { q: G.q, u: G.u }; if (chiGap) return kq1;
       if (!x.Q) return { ...kq1, loi: lo ? 'chưa biết hướng lỗ' : 'chưa có lỗ ở khuôn đích' };
       const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, x.jT, 45, 30, gan, cao.u, [dp, dp + 2.5, dp - 2.5]); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
-      return { q: G.q, u: G.u, qd: D.q, ud: D.u, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buLo(lop, lo.c) : [0, 0] };
+      return { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buLo(lop, lo.c) : [0, 0] };
     }
     if (!kq1) { const x = ds[0], u = Math.hypot(...x.c); loi = `gắp: ${haThang(x.c[0], x.c[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u).loi || `kẹp không giữ thẳng được, dời ${u < 175 ? 'ra xa' : 'lại gần'} đế 1–2 cm`}`; }
     const uV = Math.hypot(...P); if (uV < 150) loi = `quá gần đế, tay không giữ kẹp thẳng được: dời vật ra xa đế thêm ${Math.ceil((155 - uV) / 10)} cm`;
@@ -3917,16 +3932,18 @@ const vision = (() => {
     }
     return co / n > 0.5;
   }
-  // vật còn nằm quanh chỗ cũ (kể cả bị ngàm đẩy lệch tới ~18 mm)? Bỏ qua chỗ thuộc khuôn và vật khác
+  // vật còn nằm quanh chỗ cũ (kể cả bị ngàm đẩy lệch tới ~3 cm)? Bỏ qua chỗ thuộc khuôn và vật khác
   function conQuanh(lop, c) {
     const O = nguonO(), ne = [...(cfg.khuonLo || []).map((h) => h.c), ...THU_TU.filter((k) => k !== lop && O && O.o[k]).map((k) => O.o[k].c)];
     if (coMauTai(c) === true) return true;
-    for (const R of [7, 13]) for (let g = 0; g < 360; g += 45) {
+    for (const R of [7, 14, 21, 27]) for (let g = 0; g < 360; g += R < 10 ? 45 : 30) {
       const h = huongXY(g), q = [c[0] + h[0] * R, c[1] + h[1] * R];
       if (ne.every((v) => Math.hypot(v[0] - q[0], v[1] - q[1]) > 28) && coMauTai(q) === true) return true;
     }
     return false;
   }
+  // chắc hơn: dò màu trước (nhanh), không thấy thì tìm hẳn hình của vật trong vòng 45 mm quanh chỗ cũ (1–2 giây)
+  const conVat = (lop, c, src = vid, sw = vid.videoWidth, sh = vid.videoHeight) => { if (src === vid && conQuanh(lop, c)) return true; const v = tuDo() && timRoi(src, sw, sh, { chi: [lop], quanh: [...c, 45] }).vat[lop]; return !!v && v.khop > 0.8; };
   const soiO = (lop) => (nguon().soi === false || maBat() ? null : coVatO(lop));
   const TH = { x0: -80, y0: -270, b: 2.5, nx: 156, ny: 216 };
   const vongTron = (R, z) => Array.from({ length: 12 }, (_, i) => [R * Math.cos(i * Math.PI / 6), R * Math.sin(i * Math.PI / 6), z]);
@@ -4335,7 +4352,7 @@ const vision = (() => {
     if (co) thongBao('Đã đổi. Các chỗ lấy theo tay giữ độ cao cũ: đưa kẹp tới vật và bấm 🦾 lại.');
   });
   $('ngSoi').addEventListener('change', (e) => { nguon().soi = e.target.checked; luu(); });
-  $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; nguon().doi = {}; nguon().hang = null; nguon().tu = false; delete cfg.lechLo; delete nguon().kieu; delete nguon().kieuTrung; luu(); uiNguon(); });
+  $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; nguon().doi = {}; nguon().hang = null; nguon().tu = false; delete cfg.lechLo; delete cfg.lechGap; delete nguon().kieu; delete nguon().kieuTrung; luu(); uiNguon(); });
   $('ngChay').addEventListener('click', () => (chay ? teach.abort() : gapNguon(THU_TU)));
   // góc cổ tay để kẹp căn giữa: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm.
   function canGiua(lop, j5) {
@@ -4382,7 +4399,7 @@ const vision = (() => {
             const lo = cfg.khuonLo.find((h) => h.lop === lop && !h.trung), cLo = lo && lo.c.slice();
             if (cLo) { const b = buLo(lop, cLo); P = doiTha(P, [b[0] - P.bu[0], b[1] - P.bu[1]]); if (P.loi) { bo.push(`${LOP[lop]}: ${P.loi}`); return false; } }   // vừa học thêm ở lỗ trước
             const mat = () => { bo.push(`${LOP[lop]}: mất hình camera nên không kiểm tra được, đã dừng`); return false; }, A = await choHinh(); if (!A) return mat();
-            const cu = nguon().diem[lop].xy, truoc = luoiCa(), k = await chay1(P, { conCho: () => conQuanh(lop, cu) }); if (k !== true) return k;
+            const cu = nguon().diem[lop].xy, truoc = luoiCa(), k = await chay1(P, { openW: 45, conCho: async () => !(await choHinh()) || conVat(lop, cu) }); if (k !== true) return k;
             if (!(await teach.diKhop(dungThang())) || !(await teach.waitMs(700))) return false;
             for (let lan = 0; ; lan++) {
               const B = await choHinh(); if (!B) return mat();
@@ -4399,15 +4416,22 @@ const vision = (() => {
             return true;
           };
           try {
-            ok = await lam(P);
-            if (ok === 'truot') {                         // thử lại đúng một lần, tìm lại chỗ vật vì có thể đã bị đẩy lệch
-              log(`${LOP[lop]}: gắp trượt, thử lại.`); thongBao(`${LOP[lop]} gắp trượt, thử lại một lần…`);
-              if (!(await teach.diKhop(dungThang())) || !(await teach.waitMs(700))) break;
-              if (nguon().tu && nguon().tren === 'ban') { const e = tuTimVat(); if (e) { bo.push(`${LOP[lop]}: gắp trượt, ${e}`); break; } }
-              const P2 = poseNguon(lop); if (P2.loi) { bo.push(`${LOP[lop]}: ${P2.loi}`); break; }
-              ok = await lam(P2);
-              if (ok === 'truot') { bo.push(`${LOP[lop]}: gắp trượt 2 lần. Mở mục Chỉnh tay, đưa kẹp vào đúng chỗ kẹp vật rồi bấm 🦾 để dạy độ cao kẹp`); break; }
+            let Pn = P, hong = ''; tranhH = null;
+            for (let lan = 0; ; lan++) {
+              const cu = (nguon().diem[lop] || {}).xy; ok = await lam(Pn);
+              if (ok !== 'truot') break;
+              // đo xem vật vừa bị kẹp đẩy đi đâu → biết tâm kẹp thật lệch bao nhiêu → bù rồi gắp lại
+              log(`${LOP[lop]}: gắp trượt lần ${lan + 1}.`); thongBao(`${LOP[lop]} gắp trượt: đang đo kẹp lệch bao nhiêu…`);
+              if (!(await teach.diKhop(dungThang())) || !(await teach.waitMs(700))) { ok = false; break; }
+              if (nguon().tu && nguon().tren === 'ban') {
+                const e = tuTimVat(), moi = (nguon().diem[lop] || {}).xy; if (e || !moi) { hong = `gắp trượt, ${e || 'không tìm lại được vật (bị ngã?)'}`; break; }
+                if (tuDo() && Pn.Hg != null) { const mm = hocGap(cu, moi, Pn.Hg); tranhH = Pn.Hg; if (mm) { log(`Kẹp hụt ${Math.abs(mm).toFixed(0)} mm: đã bù cho vùng này.`); thongBao(`${LOP[lop]}: kẹp tới hụt ${Math.abs(mm).toFixed(0)} mm, đã bù, gắp lại (lần ${lan + 2})…`); } }
+              }
+              if (lan >= (tuDo() ? 3 : 1)) { hong = `gắp trượt ${lan + 1} lần, đã dừng để bạn xem`; break; }
+              Pn = poseNguon(lop); if (Pn.loi) { hong = Pn.loi; break; }
             }
+            tranhH = null;
+            if (ok === 'truot') { bo.push(`${LOP[lop]}: ${hong}`); break; }
           }
           catch (e) { bo.push(`${LOP[lop]}: ${e.message || e}`); break; }
           if (!ok) break;
@@ -4747,7 +4771,7 @@ const vision = (() => {
   uiCam(); thamDo(); setInterval(thamDo, 2000);
   thongBao(cfg.tuBat ? 'Đang nối camera A03s…' : 'Bấm Bật camera khi chấm trạng thái xanh.');
   tinhLai(); ve();
-  return { phanTich, homography, apH, choCamera, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, suaLucTru, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
+  return { phanTich, homography, apH, choCamera, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, conVat, buGap, hocGap, suaLucTru, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
 })();
 
 // ================================================================ Mặt bàn thật
