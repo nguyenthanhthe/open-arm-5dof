@@ -1817,7 +1817,7 @@ const vision = (() => {
     return P;
   }
   // homography 3×3 (chuẩn hoá Hartley, bình phương tối thiểu) từ ≥ 4 cặp điểm
-  function homography(src, dst) {
+  function homography(src, dst, w) {                    // w: trọng số từng cặp (không có = như nhau)
     const chuan = (P) => {
       const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cy = P.reduce((s, p) => s + p[1], 0) / P.length;
       const md = P.reduce((s, p) => s + Math.hypot(p[0] - cx, p[1] - cy), 0) / P.length || 1;
@@ -1826,11 +1826,11 @@ const vision = (() => {
     };
     const A = chuan(src), B = chuan(dst);
     const M = Array.from({ length: 8 }, () => new Array(9).fill(0));
-    const them = (row, rhs) => { for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) M[i][j] += row[i] * row[j]; M[i][8] += row[i] * rhs; } };
+    const them = (row, rhs, k) => { for (let i = 0; i < 8; i++) { for (let j = 0; j < 8; j++) M[i][j] += k * row[i] * row[j]; M[i][8] += k * row[i] * rhs; } };
     A.P.forEach(([x, y], i) => {
-      const [X, Y] = B.P[i];
-      them([x, y, 1, 0, 0, 0, -X * x, -X * y], X);
-      them([0, 0, 0, x, y, 1, -Y * x, -Y * y], Y);
+      const [X, Y] = B.P[i], k = w ? w[i] : 1;
+      them([x, y, 1, 0, 0, 0, -X * x, -X * y], X, k);
+      them([0, 0, 0, x, y, 1, -Y * x, -Y * y], Y, k);
     });
     for (let c = 0; c < 8; c++) {                     // khử Gauss
       let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
@@ -2709,7 +2709,7 @@ const vision = (() => {
     chon(0, []);
     if (!tot) return false;
     // đặt khuôn cứng vào các lỗ đo được (mm)
-    const tin = (c) => { const d = Math.min(...cfg.pts.map((q) => Math.hypot(q.xy[0] - c[0], q.xy[1] - c[1]))); return 1 / (1 + (d / 20) ** 2); };
+    const tin = (c) => { const d = Math.min(...diemTot.map((q) => Math.hypot(q.xy[0] - c[0], q.xy[1] - c[1]))); return 1 / (1 + (d / 20) ** 2); };
     let sw = 0, mx = 0, cx = 0, cy = 0; const W = tot.cap.map(([, h]) => tin(h.c));
     tot.cap.forEach(([m, h], k) => { sw += W[k]; mx += W[k] * O_DAU[m].x; cx += W[k] * h.c[0]; cy += W[k] * h.c[1]; }); mx /= sw; cx /= sw; cy /= sw;
     let ax = 0, ay = 0; tot.cap.forEach(([m, h], k) => { const x = (O_DAU[m].x - mx) * W[k]; ax += x * (h.c[0] - cx); ay += x * (h.c[1] - cy); });
@@ -2855,7 +2855,7 @@ const vision = (() => {
   // điểm ảnh vuông, tiêu cự f chưa biết: r1 ⟂ r2 cho f), rồi tâm camera C = −Rᵀt. Trả về hướng (độ) và khoảng cách (mm).
   function choCamera() {
     if (cfg.pts.length < 4) return null;
-    const G = homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img));
+    const G = homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img), tinDiem);
     if (!G) return null;
     const asp = (vid.videoWidth && vid.videoHeight) ? vid.videoWidth / vid.videoHeight : 16 / 9;
     // về toạ độ ảnh lấy tâm khung, đơn vị = chiều cao khung
@@ -2874,14 +2874,26 @@ const vision = (() => {
     return { huong: dg(Math.atan2(cy, cx)), xa: Math.hypot(cx, cy), x: cx, y: cy, cao: cz, nhin: apH(Hm, [0.5, 0.5]) };
   }
   function uiGia() { datGiaCam({ cheDo: 'chan', cam: null, them: cfg.giaLech, chan: cfg.giaChan }); }   // giá A03s trong mô phỏng 3D
+  // Khối vuông bị xê trong kẹp thì chỗ ghi không đúng chỗ kẹp: điểm càng lệch khỏi số đông càng ít được tin (lặp lại vài lần).
+  // Không có điểm hỏng thì kết quả như cũ. diemTot = các điểm còn đáng tin.
+  let diemTot = [], tinDiem = null;
+  function giaiHC(P) {
+    let w = P.map(() => 1), H = null;
+    for (let lan = 0; lan < (P.length >= 6 ? 15 : 1); lan++) {
+      H = homography(P.map((p) => p.img), P.map((p) => p.xy), w); if (!H) return null;
+      if (P.length >= 6) w = P.map((p) => { const q = apH(H, p.img); return 1 / (1 + ((q[0] - p.xy[0]) ** 2 + (q[1] - p.xy[1]) ** 2) / 25); });
+    }
+    return { H, w };
+  }
   function tinhLai() {
-    Hm = null; rms = null;
+    Hm = null; rms = null; diemTot = cfg.pts; tinDiem = null;
     if (cfg.pts.length >= 4) {
-      Hm = homography(cfg.pts.map((p) => p.img), cfg.pts.map((p) => p.xy));
-      if (Hm) rms = Math.sqrt(cfg.pts.reduce((s, p) => { const q = apH(Hm, p.img); return s + (q[0] - p.xy[0]) ** 2 + (q[1] - p.xy[1]) ** 2; }, 0) / cfg.pts.length);
+      const g = giaiHC(cfg.pts);
+      if (g) { Hm = g.H; tinDiem = g.w; diemTot = cfg.pts.filter((_, i) => g.w[i] >= 0.3); if (diemTot.length < 4) diemTot = cfg.pts; }
+      if (Hm) rms = Math.sqrt(diemTot.reduce((s, p) => { const q = apH(Hm, p.img); return s + (q[0] - p.xy[0]) ** 2 + (q[1] - p.xy[1]) ** 2; }, 0) / diemTot.length);
     }
     // độ lệch J5: từ các lần hiệu chỉnh bằng khối vuông (đối xứng 90°)
-    const vu = cfg.pts.filter((p) => p.lop === 'cube' && p.img2);
+    const vu = diemTot.filter((p) => p.lop === 'cube' && p.img2);
     if (Hm && vu.length) {
       const s = cfg.j5dao ? -1 : 1;
       let cx = 0, cy = 0;
@@ -2998,7 +3010,7 @@ const vision = (() => {
       } finally {
         tuHC = false;
         locDungYen(lanChup.map((c) => c.bs)).forEach((b, i) => {
-          if (!b) return;
+          if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera thấy ${lanChup[i].bs.length} thứ, không chắc đâu là khối vuông`); return; }
           const { q } = lanChup[i], pq = fk(q), t = rad(pq.th);
           moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q, xy: [pq.u * Math.cos(t), pq.u * Math.sin(t)] });
         });
@@ -3089,7 +3101,7 @@ const vision = (() => {
       const s = await moRelay();
       if (!cfg.tuBat) { relayStop && relayStop(); relayStop = null; return; }   // người dùng đã tắt trong lúc chờ
       stream = s; vid.srcObject = stream; await vid.play();
-      thongBao(`Camera A03s ${vid.videoWidth}×${vid.videoHeight}. Kéo chuột trên hình để khoanh vùng chỗ để vật cần gắp.`);
+      thongBao(`Camera A03s ${vid.videoWidth}×${vid.videoHeight}.`);
       cancelAnimationFrame(raf); vongLap();
     } catch (e) {
       stream = null;
@@ -3231,7 +3243,7 @@ const vision = (() => {
       if (o.t2) { vctx.fillStyle = '#cfd8dc'; vctx.font = '10px system-ui, sans-serif'; vctx.fillText(o.t2, x + 6, y + 23); }
     }
     vctx.font = 'bold 12px system-ui, sans-serif';
-    for (const p of cfg.pts) { const X = p.img[0] * W, Y = p.img[1] * H; vctx.strokeStyle = '#00e5ff'; vctx.lineWidth = 2; vctx.beginPath(); vctx.moveTo(X - 6, Y); vctx.lineTo(X + 6, Y); vctx.moveTo(X, Y - 6); vctx.lineTo(X, Y + 6); vctx.stroke(); }
+    for (const p of cfg.pts) { const X = p.img[0] * W, Y = p.img[1] * H; vctx.strokeStyle = diemTot.includes(p) ? '#00e5ff' : '#ff5252'; vctx.lineWidth = 2; vctx.beginPath(); vctx.moveTo(X - 6, Y); vctx.lineTo(X + 6, Y); vctx.moveTo(X, Y - 6); vctx.lineTo(X, Y + 6); vctx.stroke(); }
   }
   // kéo chuột = khoanh khuôn (sau khi bấm 📐); bấm = chỉ chỗ lấy vật
   const toN = (e) => { const r = view.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
@@ -3420,7 +3432,7 @@ const vision = (() => {
   const oSoi = document.createElement('canvas'); oSoi.width = oSoi.height = 24;
   const xSoi = oSoi.getContext('2d', { willReadFrequently: true });
   let Hng = null, HngCua = null;
-  const raAnh = (xy) => { if (!Hm) return null; if (HngCua !== Hm) { HngCua = Hm; Hng = homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img)); } return Hng && apH(Hng, xy); };
+  const raAnh = (xy) => { if (!Hm) return null; if (HngCua !== Hm) { HngCua = Hm; Hng = homography(cfg.pts.map((p) => p.xy), cfg.pts.map((p) => p.img), tinDiem); } return Hng && apH(Hng, xy); };
   function coVatO(lop, src, sw, sh) {
     if (!src) { if (!stream || tuoiAnh() > 1500) return null; src = vid; sw = vid.videoWidth; sh = vid.videoHeight; }
     const O = nguonO(); if (!O || !Hm || cfg.canh !== 'mau') return null;
@@ -3571,7 +3583,7 @@ const vision = (() => {
     $('vsCap2').disabled = !choChup;
     $('vsTuHC').textContent = tuHC ? '■ Dừng tự hiệu chỉnh' : '🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)';
     $('ngChay').textContent = chay ? '■ Dừng' : '▶ Gắp từ khuôn đầu sang khuôn đích';
-    $('vsCalTxt').textContent = `Điểm hiệu chỉnh: ${cfg.pts.length}` + (Hm ? ` · sai số ${rms.toFixed(1)} mm · lệch J5 ${cfg.j5off.toFixed(0)}°` : ' (cần ≥ 4)')
+    $('vsCalTxt').textContent = `Điểm hiệu chỉnh: ${cfg.pts.length}${diemTot.length < cfg.pts.length ? ` (${cfg.pts.length - diemTot.length} điểm bị kẹp lệch, gần như không tính: dấu + đỏ)` : ''}` + (Hm ? ` · sai số ${rms.toFixed(1)} mm · lệch J5 ${cfg.j5off.toFixed(0)}°` : ' (cần ≥ 4)')
       + (cfg.pts.some((p) => p.lop === 'cube') ? '' : ' · nên có ít nhất 1 điểm bằng khối vuông để biết góc xoay kẹp');
     uiNguon();
     $('vsJ5Dao').checked = cfg.j5dao;
