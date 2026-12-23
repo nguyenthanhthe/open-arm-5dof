@@ -458,6 +458,7 @@
     <div class="tabpane" data-pane="log" hidden>
       <section>
         <div class="sub">Nhật ký</div>
+        <button id="chepSo" style="width:100%;margin-bottom:6px" title="Chép số hiệu chỉnh camera, mặt bàn, các độ lệch đã nhớ và nhật ký để gửi người sửa lỗi. Chỉ có số đo, không gửi đi đâu.">📋 Chép số liệu (để gửi nhờ sửa lỗi)</button>
         <pre id="log"></pre>
       </section>
       <footer>Cần nạp <b>firmware/open_arm_5dof</b> bản có lệnh M vào Arduino Uno. Thanh trượt: tay chạy tối đa 67,5 °/s. Tư thế nhanh: mọi khớp đi cùng lúc, tăng tốc và giảm tốc êm (quỹ đạo bậc 5). Mô hình chạy y hệt tay thật, kẹp ngón trượt 0–45 mm.
@@ -4424,6 +4425,13 @@ const vision = (() => {
     if (co) thongBao('Đã đổi. Các chỗ lấy theo tay giữ độ cao cũ: đưa kẹp tới vật và bấm 🦾 lại.');
   });
   $('ngSoi').addEventListener('change', (e) => { nguon().soi = e.target.checked; luu(); });
+  // chép số đo để nhờ tìm lỗi: chỉ chép vào bộ nhớ tạm, trang không tự gửi đi đâu
+  $('chepSo').addEventListener('click', async () => {
+    const c = {}; for (const k of ['pts', 'j5off', 'j5dao', 'thuoc', 'camNan', 'khuonLo', 'khuonCao', 'lechLo', 'lechGap', 'buR', 'buT', 'ep', 'sauGap', 'nguon']) if (cfg[k] !== undefined) c[k] = cfg[k];
+    const t = JSON.stringify({ kieu: 'oa-so-lieu', cfg: c, Hm, rms, ban: { a: BAN.a, b: BAN.b, c: BAN.c, pts: BAN.pts }, target, log: $('log').textContent.slice(-7000) }, (k, v) => (typeof v === 'number' ? +v.toPrecision(7) : v)), nut = $('chepSo'), ten = nut.textContent;
+    let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const o = document.createElement('textarea'); o.value = t; document.body.append(o); o.select(); try { ok = document.execCommand('copy'); } catch {} o.remove(); }
+    nut.textContent = ok ? '✔ Đã chép, dán vào chỗ chat (Ctrl+V)' : 'Không chép được, thử lại'; setTimeout(() => { nut.textContent = ten; }, 4000);
+  });
   $('ngXoa').addEventListener('click', () => { if (chay || !confirm('Xoá chỗ lấy vật đã chỉ?')) return; nguon().diem = {}; nguon().doi = {}; nguon().hang = null; nguon().tu = false; delete cfg.lechLo; delete cfg.lechGap; delete nguon().kieu; delete nguon().kieuTrung; luu(); uiNguon(); });
   $('ngChay').addEventListener('click', () => (chay ? teach.abort() : gapNguon(THU_TU)));
   // góc cổ tay để kẹp căn giữa: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm.
