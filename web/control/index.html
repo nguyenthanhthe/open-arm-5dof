@@ -1386,10 +1386,12 @@ const teach = (() => {
     await wait(250);
     return !aborted;
   }
-  // Dò miệng lỗ: vẫn giữ vật, đáy vật ấn nhẹ lên mặt khuôn, đi vòng xoắn ốc nhỏ quanh tâm lỗ + lắc cổ tay cho vật tụt vào,
-  // về giữa rồi hạ sâu vào lỗ. vMat: độ cao kẹp khi đáy vật vừa chạm mặt khuôn; lac: ± độ lắc J5 (vật tròn thì 0)
-  const DO_R = 2.5, DO_VONG = 3, DO_GIAY = 5;
-  async function doLo(q, vMat, lac, sau = 10) {
+  // Dò miệng lỗ (servo không báo lực nên không biết lúc nào vật đã tụt vào → di đủ lâu, đủ rộng):
+  // đáy vật chạm mặt khuôn → nới kẹp còn vừa đủ giữ → vừa đi vòng xoắn ốc ra / vào, vừa lắc cổ tay, vừa hạ dần
+  // → hé kẹp, lắc thêm cho vật tự rơi hẳn xuống. Không kéo về giữa lúc vật mới ghé miệng lỗ: sẽ lôi nó ra.
+  // vMat: độ cao kẹp khi đáy vật vừa chạm mặt khuôn · lac: ± độ lắc J5 (vật tròn thì 0) · nhe / he: độ mở kẹp giữ nhẹ / hé
+  const DO_R = 3.5, DO_GIAY = 14;
+  async function doLo(q, vMat, { lac = 0, sau = 10, nhe, he }) {
     const p = fk(q), t = rad(p.th), x0 = p.u * Math.cos(t), y0 = p.u * Math.sin(t);
     if (!(await diDoc1(vMat - 2, V_CHAM))) return false;
     const chay = async (giay, f) => {
@@ -1403,11 +1405,16 @@ const teach = (() => {
         await wait(SEND_MS);
       }
     };
-    const a = 2 * Math.PI * DO_VONG;
-    if (!(await chay(DO_GIAY, (h) => [DO_R * h * Math.cos(a * h), DO_R * h * Math.sin(a * h), vMat - 2 - 2 * h, lac * Math.sin(4 * Math.PI * h)]))) return false;
-    if (!(await chay(0.8, (h) => [DO_R * (1 - h), 0, vMat - 4, 0]))) return false;
+    if (nhe != null && !(await datKep(nhe))) return false;
+    // 4 lượt: ra 0 → R, vào R → 0, ra, vào; mỗi lượt 3 vòng, hạ dần từ 2 tới `sau` mm dưới mặt khuôn
+    const w = (h, vong) => 2 * Math.PI * vong * h, tam = (h) => { const x = h * 4 % 2; return h >= 1 ? 0 : x < 1 ? x : 2 - x; };
+    if (!(await chay(DO_GIAY, (h) => { const R = DO_R * tam(h); return [R * Math.cos(w(h, 12)), R * Math.sin(w(h, 12)), vMat - 2 - (sau - 2) * h, lac * Math.sin(w(h, 6))]; }))) return false;
+    if (he != null) {
+      if (!(await datKep(he))) return false;
+      if (!(await chay(3, (h) => { const R = 2.5 * Math.sin(Math.PI * h); return [R * Math.cos(w(h, 3)), R * Math.sin(w(h, 3)), vMat - sau, lac * Math.sin(w(h, 3))]; }))) return false;
+    }
     q.forEach((b, i) => { if (i === 0 || i === 4) setTarget(i, b); });
-    return diDoc1(vMat - sau, V_CHAM);
+    return !aborted;
   }
   async function diDoc1(v1, vMax, phi1, u1) {
     const q0 = target.slice(0, 5), p = fk(q0);
@@ -1721,7 +1728,7 @@ const demo = (() => {
     if (!(await teach.haXuong({ vMid: vMidDrop, phiB: hPlace.phiB }, dropV))) return false;
     }
     if (!(await teach.waitMs(200))) return false;
-    if (opt.doLo && !(await teach.doLo(it.placePose, pPlace.v - 1, opt.doLo.lac, opt.doLo.sau))) return false;   // tư thế thả = đáy vật cao hơn mặt khuôn 1 mm
+    if (opt.doLo && !(await teach.doLo(it.placePose, pPlace.v - 1, opt.doLo))) return false;   // tư thế thả = đáy vật cao hơn mặt khuôn 1 mm
     // 9. Mở kẹp thả vật (đồng bộ S H + 300 ms); hé trước cho vật đứng yên rồi mới mở hết
     if (!(await waitIfPaused())) return false;
     if (opt.heW && (!(await teach.datKep(opt.heW)) || !(await teach.waitMs(300)))) return false;
@@ -3706,7 +3713,8 @@ const vision = (() => {
           const t0 = performance.now();
           let ok = false;
           try { ok = await demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45, mangCao: teach.CAO_VAT,
-            heW: Math.min(d.mo, Math.max(0, Math.round(d.rong - cfg.ep)) + 16), doLo: lop === 'egg' ? null : { lac: SO_CANH[lop] ? 4 : 0, sau: 10 } }); }
+            heW: Math.round(d.rong - 5),   // kẹp thật chạm vật khi lệnh nhỏ hơn bề rộng ~10 mm, giữ chắc từ ~12 mm
+            doLo: lop === 'egg' ? null : { lac: SO_CANH[lop] ? 6 : 0, sau: 10, nhe: Math.max(clamp(Math.round(d.rong - cfg.ep), 0, 40), Math.round(d.rong - 13)), he: Math.round(d.rong - 5) } }); }
           catch (e) { bo.push(`${LOP[lop]}: ${e.message || e}`); break; }
           if (!ok) break;
           if (!(await teach.waitMs(300))) break;
