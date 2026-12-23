@@ -3545,8 +3545,11 @@ const vision = (() => {
     if (dungTay) [x, y] = tay.xy;                         // kẹp đã ở đúng chỗ này: dùng y nguyên
     else if (!THU_TU.some((k) => (nguon().diem[k] || {}).cach === 'tay')) [x, y] = buLech([x, y]);
     if (d.lechM && !dungTay) { const [a, b] = huongXY(ngang); x += a * d.lechM; y += b * d.lechM; }
-    const th = dg(Math.atan2(y, x)), j5 = j5Khep(ngang, th);
-    if (j5 == null) return { loi: 'J5 không xoay đủ để kẹp ngang khuôn: xoay khuôn cho cạnh dài quay vào đế' };
+    const th = dg(Math.atan2(y, x)), j5 = j5Khep(ngang, th, SO_CANH[lop] ? 8 : 35);   // vật tròn: kẹp chéo tới 35° vẫn chắc, chưa chạm vật bên cạnh
+    if (j5 == null) {
+      let xoay = 0; for (let e = 1; e <= 90 && !xoay; e++) for (const k of [e, -e]) if (!xoay && j5Khep(ngang + k, th, 0) != null) xoay = k;
+      return { loi: `cổ tay J5 xoay không tới: xoay ${nguon().tren === 'khuon' ? 'khuôn đầu' : 'dải giấy đặt vật'} ${xoay > 0 ? 'NGƯỢC' : 'CÙNG'} chiều kim đồng hồ khoảng ${Math.abs(xoay) + 4}° (nhìn từ trên), rồi chỉ chỗ lại` };
+    }
     const G = haThang(x, y, cao.h, cao.phi, j5, NHAC, NHAC_IT, gan, cao.u);
     if (G.loi) return { loi: 'gắp: ' + G.loi };
     const kq1 = { q: G.q, u: G.u };
