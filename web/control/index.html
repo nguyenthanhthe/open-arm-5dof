@@ -3171,6 +3171,12 @@ const vision = (() => {
     });
     return out;
   }
+  // Các lần chụp khi khối vuông đứng ở những chỗ khác nhau → khối vuông ở từng lần. Thứ thấy ở cùng một chỗ trong
+  // ≥ 2 lần chụp là đồ đứng yên (chân đế, khuôn…): bỏ. Còn lại đúng 1 thứ mới lấy, không thì null.
+  function locDungYen(ds) {
+    const gan = (a, b) => Math.hypot(a.n[0] - b.n[0], a.n[1] - b.n[1]) < 0.02;
+    return ds.map((bs, i) => { const con = bs.filter((b) => !ds.some((o, j) => j !== i && o.some((c) => gan(b, c)))); return con.length === 1 ? con[0] : null; });
+  }
   async function tuHieuChinh() {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
     const q0 = target.slice(0, 5).map((v) => Math.round(v * 10) / 10), p0 = fk(q0), wKep = target[5];
@@ -3179,8 +3185,8 @@ const vision = (() => {
     if (wKep > 40) { thongBao(`Chưa chạy: kẹp đang mở ${wKep.toFixed(0)} mm. Khép kẹp tới khi kẹp chặt khối vuông rồi bấm lại.`); return; }
     const ds = [q0, ...diemTuHC(q0)];
     if (ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: đặt khối vuông ở giữa vùng gắp (cách trục đế ~17 cm) rồi thử lại.'); return; }
-    if (!confirm(`Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). Các điểm hiệu chỉnh cũ sẽ được thay. Dọn trống vùng quanh cánh tay rồi bấm OK.`)) return;
-    const cu = cfg.pts, moi = [];
+    if (!confirm(`Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
+    const cu = cfg.pts, moi = [], lanChup = [];
     const wMo = Math.min(45, wKep + 18);
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
@@ -3204,11 +3210,8 @@ const vision = (() => {
           if (!(await teach.diKhop([0, 0, 0, 0, 0]))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
           const bs = await nhinOnDinh();
-          if (bs.length === 1) {
-            const b = bs[0], t = rad(fk(q).th), pq = fk(q);
-            moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q, xy: [pq.u * Math.cos(t), pq.u * Math.sin(t)] });
-            log(`Tự hiệu chỉnh: điểm ${k + 1} ✓ (${LOP[b.lop]})`);
-          } else log(`Tự hiệu chỉnh: điểm ${k + 1} bỏ qua (camera thấy ${bs.length} vật)`);
+          lanChup.push({ q, bs });                               // lọc đồ đứng yên sau khi chụp đủ các chỗ
+          log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1} (camera thấy ${bs.length} thứ)`);
           // quay lại kẹp khối vuông
           if (!(await teach.diKhop(hq.qTren))) break;
           if (!(await teach.haXuong({ vMid: hq.vMid, phiB: hq.phiB }, fk(q).v))) break;
@@ -3229,6 +3232,11 @@ const vision = (() => {
         }
       } finally {
         tuHC = false;
+        locDungYen(lanChup.map((c) => c.bs)).forEach((b, i) => {
+          if (!b) return;
+          const { q } = lanChup[i], pq = fk(q), t = rad(pq.th);
+          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q, xy: [pq.u * Math.cos(t), pq.u * Math.sin(t)] });
+        });
         if (moi.length >= 4) {
           cfg.pts = moi; luu(); tinhLai();
           thongBao(`Tự hiệu chỉnh xong: ${moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.`);
@@ -3615,8 +3623,8 @@ const vision = (() => {
     khuonTuDong();
     const kDau = tuHC ? null : khungNguon();             // vật ở khuôn đầu đã biết chỗ: không nhận lại bằng hình
     if (kDau) r.blobs = r.blobs.filter((b) => !trongDaGiac(b.n, kDau));
-    r.bo = r.blobs.filter((b) => (b.boVi = laChanDe(b)));
-    r.blobs = r.blobs.filter((b) => !b.boVi && !(cfg.khuonRoi && (cfg.khuonBao && cfg.canh === 'mau' ? trongDaGiac(b.n, cfg.khuonBao) : trongHcn(b.n, cfg.khuonRoi))) && !(cfg.canh === 'mau' && cfg.roi && !trongHcn(b.n, cfg.roi)));   // lỗ / vật đã nằm trong khuôn: không gắp
+    r.bo = r.blobs.filter((b) => (b.boVi = laChanDe(b) || (!tuHC && Hm && Math.hypot(...apH(Hm, b.n)) < 125 ? 'đế' : '')));   // sát đế hơn tầm gắp gần nhất: là chân đế
+    r.blobs = r.blobs.filter((b) => !b.boVi && !(!tuHC && cfg.khuonRoi && (cfg.khuonBao && cfg.canh === 'mau' ? trongDaGiac(b.n, cfg.khuonBao) : trongHcn(b.n, cfg.khuonRoi))) && !(cfg.canh === 'mau' && cfg.roi && !trongHcn(b.n, cfg.roi)));   // lỗ / vật đã nằm trong khuôn: không gắp
     return r;
   }
   async function nhinOnDinh() {                         // gộp 6 khung hình: vật phải thấy ≥ 4 lần, lấy trung bình vị trí
