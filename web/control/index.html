@@ -221,7 +221,7 @@
 
       <section>
           <div class="step"><span>1</span>Hiệu chỉnh camera ↔ tay</div>
-          <div class="hint" style="margin:0 0 6px">Làm lại mỗi khi camera hoặc đế tay bị dời. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp khối vuông sát giấy</b>, cách trục đế ~17 cm, rồi bấm:</div>
+          <div class="hint" style="margin:0 0 6px">Làm lại mỗi khi camera hoặc đế tay bị dời. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, rồi bấm:</div>
           <button id="vsTuHC" class="primary" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
           <details class="sub-sec demo-sec">
             <summary>Hiệu chỉnh bằng tay (khi tự động không được)</summary>
@@ -2666,34 +2666,65 @@ const vision = (() => {
     for (const h of ls.slice().sort((a, b) => b.D - a.D)) { if (!h.lop) continue; if (da[h.lop]) h.trung = true; else da[h.lop] = h; }
     return ls;
   }
-  // Khuôn của bộ thi: 5 lỗ thẳng hàng cách nhau 41 mm, thứ tự và hướng cố định (O_DAU). Thấy ≥ 4 lỗ khớp đúng các
-  // khoảng cách đó, đầu quả cầu là lỗ to nhất → đặt tên + hướng theo khuôn, không đoán hình từng lỗ (nhìn xiên hay nhầm).
+  // Khuôn của bộ thi: 5 lỗ thẳng hàng cách nhau 41 mm, thứ tự và hướng cố định (O_DAU). Khớp NGAY TRÊN HÌNH (dãy điểm
+  // cách đều nhìn xiên = phép chiếu 1 chiều), không qua hiệu chỉnh: ngoài vùng đã hiệu chỉnh số mm sai tới 20 %. Thấy ≥ 4 lỗ,
+  // lỗ cầu to nhất → đặt tên theo khuôn, rồi đặt cả khuôn (cứng, đúng 41 mm) vào các lỗ đo được, tin lỗ gần chỗ đã hiệu chỉnh hơn.
   function khopLo(ls) {
-    let tot = null;
-    for (const a of ls) for (const b of ls) {
-      if (a === b) continue;
-      const dx = b.c[0] - a.c[0], dy = b.c[1] - a.c[1], L = Math.hypot(dx, dy); if (L < 30) continue;
-      for (const i of THU_TU) for (const j of THU_TU) {
-        const D = O_DAU[j].x - O_DAU[i].x; if (D <= 0 || Math.abs(L / D - 1) > 0.12) continue;
-        const ux = dx / L, uy = dy / L, k = L / D, cap = []; let sai = 0;
-        for (const m of THU_TU) {
-          const w = (O_DAU[m].x - O_DAU[i].x) * k, X = a.c[0] + ux * w, Y = a.c[1] + uy * w;
-          let h = null, dm = 9; for (const o of ls) { const d = Math.hypot(o.c[0] - X, o.c[1] - Y); if (d < dm) { dm = d; h = o; } }
-          if (h && !cap.some((c) => c[1] === h)) { cap.push([m, h]); sai += dm; }
-        }
-        const cau = cap.find((c) => c[0] === 'egg'); if (cap.length < 4 || !cau || cap.some(([m, h]) => m !== 'egg' && h.D > 0.85 * cau[1].D)) continue;
-        const diem = cap.length * 100 - sai; if (!tot || diem > tot.diem) tot = { diem, cap, goc: dg(Math.atan2(uy, ux)), cho: (m) => { const w = (O_DAU[m].x - O_DAU[i].x) * k; return [a.c[0] + ux * w, a.c[1] + uy * w]; } };
+    const asp = vid.videoWidth && vid.videoHeight ? vid.videoWidth / vid.videoHeight : 16 / 9;
+    const L = ls.map((h) => { const P = h.polyN.map((q) => [q[0] * asp, q[1]]); return { h, p: P.reduce((t, q) => [t[0] + q[0] / P.length, t[1] + q[1] / P.length], [0, 0]), co: Math.sqrt(dienTich(P)) }; })
+      .sort((a, b) => b.co - a.co).slice(0, 7);
+    // t(x) = (a·x + b) / (c·x + 1), bình phương tối thiểu
+    const chieu = (xs, ts) => {
+      const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
+      xs.forEach((x, k) => { const r = [x, 1, -ts[k] * x, ts[k]]; for (let u = 0; u < 3; u++) for (let v = 0; v < 4; v++) M[u][v] += r[u] * r[v]; });
+      for (let u = 0; u < 3; u++) {
+        let m = u; for (let v = u + 1; v < 3; v++) if (Math.abs(M[v][u]) > Math.abs(M[m][u])) m = v;
+        [M[u], M[m]] = [M[m], M[u]]; if (Math.abs(M[u][u]) < 1e-12) return null;
+        for (let v = 0; v < 3; v++) if (v !== u) { const f = M[v][u] / M[u][u]; for (let w = u; w < 4; w++) M[v][w] -= f * M[u][w]; }
       }
-    }
+      const [a, b, c] = [0, 1, 2].map((u) => M[u][3] / M[u][u]); return { f: (x) => (a * x + b) / (c * x + 1), c };
+    };
+    const theoX = Object.keys(O_DAU).sort((a, b) => O_DAU[a].x - O_DAU[b].x), X = (m) => O_DAU[m].x / 41;
+    const bo = [theoX, ...theoX.filter((m) => m !== 'egg').map((m) => theoX.filter((k) => k !== m))];   // đủ 5, hoặc thiếu 1 (không phải cầu)
+    let tot = null;
+    const xet = (nhom) => {
+      const n = nhom.length, tb = nhom.reduce((t, o) => [t[0] + o.p[0] / n, t[1] + o.p[1] / n], [0, 0]);
+      let xx = 0, yy = 0, xy = 0; for (const o of nhom) { const u = o.p[0] - tb[0], v = o.p[1] - tb[1]; xx += u * u; yy += v * v; xy += u * v; }
+      const g = 0.5 * Math.atan2(2 * xy, xx - yy), e = [Math.cos(g), Math.sin(g)];
+      for (const chieuDoc of [1, -1]) {
+        const ex = e[0] * chieuDoc, ey = e[1] * chieuDoc, ts = (o) => (o.p[0] - tb[0]) * ex + (o.p[1] - tb[1]) * ey;
+        const day = nhom.slice().sort((a, b) => ts(a) - ts(b)), t = day.map(ts);
+        for (const ten of bo) {
+          if (ten.length !== n) continue;
+          const cau = day[ten.indexOf('egg')]; if (day.some((o) => o !== cau && o.co > 0.95 * cau.co)) continue;
+          const F = chieu(ten.map(X), t); if (!F || Math.abs(F.c) > 0.1) continue;
+          const buoc = (F.f(2) - F.f(-2)) / 4; if (!(buoc > 0)) continue;
+          const sai = Math.max(...day.map((o, k) => Math.max(Math.abs(F.f(X(ten[k])) - t[k]), 0.6 * Math.abs((o.p[1] - tb[1]) * ex - (o.p[0] - tb[0]) * ey)))) / buoc;
+          if (sai > 0.13) continue;
+          const diem = n - 4 * sai; if (!tot || diem > tot.diem) tot = { diem, cap: ten.map((m, k) => [m, day[k].h]), cho: (m) => { const w = F.f(X(m)); return [(tb[0] + ex * w) / asp, tb[1] + ey * w]; } };
+        }
+      }
+    };
+    const chon = (k, nhom) => { if (nhom.length >= 4) xet(nhom); if (nhom.length === 5) return; for (let u = k; u < L.length; u++) chon(u + 1, nhom.concat(L[u])); };
+    chon(0, []);
     if (!tot) return false;
+    // đặt khuôn cứng vào các lỗ đo được (mm)
+    const tin = (c) => { const d = Math.min(...cfg.pts.map((q) => Math.hypot(q.xy[0] - c[0], q.xy[1] - c[1]))); return 1 / (1 + (d / 20) ** 2); };
+    let sw = 0, mx = 0, cx = 0, cy = 0; const W = tot.cap.map(([, h]) => tin(h.c));
+    tot.cap.forEach(([m, h], k) => { sw += W[k]; mx += W[k] * O_DAU[m].x; cx += W[k] * h.c[0]; cy += W[k] * h.c[1]; }); mx /= sw; cx /= sw; cy /= sw;
+    let ax = 0, ay = 0; tot.cap.forEach(([m, h], k) => { const x = (O_DAU[m].x - mx) * W[k]; ax += x * (h.c[0] - cx); ay += x * (h.c[1] - cy); });
+    const goc = Math.atan2(ay, ax), cung = (m) => { const w = O_DAU[m].x - mx; return [cx + Math.cos(goc) * w, cy + Math.sin(goc) * w]; };
     for (const h of ls) { h.lop = null; h.trung = false; }
-    for (const [m, h] of tot.cap) { const n = SO_CANH[m] || 0; h.lop = m; h.n = n; h.ang = n ? modP(tot.goc + O_DAU[m].mat, 360 / n) : null; }
+    for (const [m, h] of tot.cap) { const n = SO_CANH[m] || 0; h.lop = m; h.n = n; h.ang = n ? modP(dg(goc) + O_DAU[m].mat, 360 / n) : null; h.c = cung(m); }
     for (const m of THU_TU) {                             // khuất / loá mất một lỗ: suy ra từ 4 lỗ kia
       if (tot.cap.some((c) => c[0] === m)) continue;
-      const c = tot.cho(m), n = SO_CANH[m] || 0, psi = O_DAU[m].mat == null ? null : tot.goc + O_DAU[m].mat, P = hinhO(m, { c, psi }).map(anhKhuon);
+      const c = cung(m), n = SO_CANH[m] || 0, psi = O_DAU[m].mat == null ? null : dg(goc) + O_DAU[m].mat, P = hinhO(m, { c, psi }).map(anhKhuon);
       if (P.some((p) => !p)) continue;
-      ls.push({ n, hv: null, angs: null, c, D: 2 * O_DAU[m].R * 0.85, ang: n ? modP(psi, 360 / n) : null, polyN: P, lop: m, trung: false, suy: true });
+      const g = P.reduce((t, q) => [t[0] + q[0] / P.length, t[1] + q[1] / P.length], [0, 0]), a = tot.cho(m);   // vẽ đúng chỗ trên hình
+      ls.push({ n, hv: null, angs: null, c, D: 2 * O_DAU[m].R * 0.85, ang: n ? modP(psi, 360 / n) : null, polyN: P.map((q) => [q[0] + a[0] - g[0], q[1] + a[1] - g[1]]), lop: m, trung: false, suy: true });
     }
+    // vết khác trên khuôn không phải lỗ: bỏ
+    for (let k = ls.length - 1; k >= 0; k--) if (!ls[k].lop) ls.splice(k, 1);
     return true;
   }
   // tư thế thả trên lỗ: kẹp như lúc gắp vật đó, đáy vật cao hơn mặt khuôn 4 mm rồi nhả
@@ -2770,7 +2801,7 @@ const vision = (() => {
       }
       const ghi = apKhuon(ls, true), thieu = Object.keys(IDX).filter((k) => !ls.some((h) => h.lop === k && !h.trung && !h.loi));
       thongBao(`Thấy ${ls.length} lỗ. Đã đặt chỗ thả cho: ${ghi.join(', ') || 'không vật nào'}.`
-        + (thieu.length ? ` Chưa có lỗ cho: ${thieu.map((k) => LOP[k]).join(', ')} (đổi hình trong danh sách nếu nhận nhầm).` : ' Bấm ▶ Gắp tự động vào khuôn.'));
+        + (thieu.length ? ` Chưa có lỗ cho: ${thieu.map((k) => LOP[k]).join(', ')} (đổi hình trong danh sách nếu nhận nhầm).` : ' Đủ 5 lỗ, sang bước 3.'));
       log(`Khuôn: ${ls.map((h) => `${h.lop ? LOP[h.lop] : '?'} ${h.n || 'tròn'} cạnh Ø${Math.round(h.D)} (${h.c.map((v) => v.toFixed(0)).join(', ')})${h.ang != null ? ` ${h.ang.toFixed(0)}°` : ''}`).join(' · ')}`);
     } finally { dangNhinKhuon = false; }
   }
