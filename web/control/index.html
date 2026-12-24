@@ -4525,7 +4525,7 @@ const vision = (() => {
     nhoKieu(); nguon().tu = false;
     luu(); uiNguon(); thongBao(`Đã nhớ chỗ ${LOP[lop]} theo tay (cao ${nguon().diem[lop].h} mm so với bàn).`);
   }
-  // LỤC GIÁC hay TRỤ: bóng hai vật chỉ khác nhau 1–2 điểm ảnh nên phân biệt bằng nét cạnh. Đặt khung từng hình lên ảnh, dò cho nét khung
+  // NÉT CẠNH của vật: đặt khung từng hình lên ảnh, dò cho nét khung
   // trùng nét ảnh nhất (dời, xoay, nghiêng camera chút ít). Trả về độ rõ trung bình của nét dọc khung, { d, goc, xy }
   function netKhung(I, lop, xy, goc) {
     const T = cfg.thuoc && cfg.thuoc.k === khoaDiem() ? cfg.thuoc : null, c0 = choCamera(); if (!I || !c0) return null;
@@ -4544,6 +4544,37 @@ const vision = (() => {
     let ra = null; if (n) { const [a, e] = huongXY(G + b[2]), p = ve([C[0] + a * 12, C[1] + e * 12]), q = ve([C[0] - a * 12, C[1] - e * 12]), t = T ? [apH(Hm, p), apH(Hm, q)] : [p, q]; ra = T ? modP(dg(Math.atan2(t[0][1] - t[1][1], t[0][0] - t[1][0])), 360 / n) : modP(G + b[2], 360 / n); }
     return { d, lech: b, goc: ra };
   }
+  // LỤC GIÁC hay TRỤ: lấy đường viền ngoài thật của vật trên ảnh (chính xác tới phần mười điểm ảnh) rồi ướm hai kiểu viền: hai đầu tròn (trụ) và hai đầu
+  // có góc (lục giác). Chỗ, độ nghiêng và cỡ đều thả lỏng nên hiệu chỉnh camera lệch vài mm vẫn đúng. day, tren: tâm đáy và tâm mặt trên (điểm ảnh) ·
+  // J: điểm ảnh trên mm quanh vật [[xx, xy], [yx, yy]]. Trả về độ lệch trung bình của mỗi kiểu (điểm ảnh); kiểu nào nhỏ hơn là đúng
+  function soVien(I, day, tren, J) {
+    const W = I.W, H = I.H, xam = (x, y) => { const o = 4 * (y * W + x); return I.d[o] + I.d[o + 1] * 0.5 + I.d[o + 2] * 0.5; };
+    const S = (x, y) => { const i = Math.floor(x), j = Math.floor(y); if (i < 0 || j < 0 || i > W - 2 || j > H - 2) return NaN; const u = x - i, v = y - j; return (xam(i, j) * (1 - u) + xam(i + 1, j) * u) * (1 - v) + (xam(i, j + 1) * (1 - u) + xam(i + 1, j + 1) * u) * v; };
+    const hinh = (n, p) => { const V = [], R = n === 6 ? O_DAU.penta.R : O_DAU.cyl.R, m = n || 36; for (const [x, y, s] of [[p[0], p[1], p[4]], [p[2], p[3], p[4] * 1.1]]) for (let i = 0; i < m; i++) { const [a, b] = huongXY(p[5] + i * 360 / m); V.push([x + (J[0][0] * a + J[0][1] * b) * R * s, y + (J[1][0] * a + J[1][1] * b) * R * s]); } return bao(V); };
+    const dem = (P, f) => { for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 1e-6) f(a, b, l); } };
+    const tam = (P) => { let x = 0, y = 0; for (const q of P) { x += q[0] / P.length; y += q[1] / P.length; } return [x, y]; };
+    const vien = (P, r) => {                              // dọc pháp tuyến của viền P, chỗ sáng tối đổi mạnh nhất trong ±r
+      const Q = [], c = tam(P); let du = 0;
+      dem(P, (a, b, l) => { let nx = (b[1] - a[1]) / l, ny = -(b[0] - a[0]) / l; if (nx * (a[0] - c[0]) + ny * (a[1] - c[1]) < 0) { nx = -nx; ny = -ny; }
+        for (du = du; du < l; du += 1.2) { const x = a[0] + (b[0] - a[0]) * du / l, y = a[1] + (b[1] - a[1]) * du / l, G = []; for (let e = -r; e <= r; e += 0.5) G.push(S(x + nx * (e + 0.75), y + ny * (e + 0.75)) - S(x + nx * (e - 0.75), y + ny * (e - 0.75)));
+          let k = 1; for (let i = 1; i < G.length - 1; i++) if (Math.abs(G[i]) > Math.abs(G[k])) k = i; const [u, v, w] = [G[k - 1], G[k], G[k + 1]].map(Math.abs); if (!(v > 40) || u > v || w > v) continue; const e = -r + 0.5 * (k + ((u - w) / (2 * (u - 2 * v + w) || -1e9))); Q.push([x + nx * e, y + ny * e]); }
+        du -= l; });
+      return Q; };
+    const lech = (n, p, Q) => { const P = hinh(n, p), L = []; dem(P, (a, b, l) => L.push([a[0], a[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l, l])); let t = 0; for (const [x, y] of Q) { let m = 4; for (const [ax, ay, ux, uy, l] of L) { const dx = x - ax, dy = y - ay, k = Math.max(0, Math.min(l, dx * ux + dy * uy)), ex = dx - ux * k, ey = dy - uy * k, d = ex * ex + ey * ey; if (d < m) m = d; } t += m; } return t / Q.length; };
+    const khop = (n, p, Q, B) => { p = p.slice(); let d = lech(n, p, Q); for (const u of B) for (let lan = 0; lan < 15; lan++) { let hon = false; for (let i = 0; i < (n ? 6 : 5); i++) for (const e of [1, -1]) { const q = p.slice(); q[i] += e * u * (i < 4 ? 1 : i === 4 ? 0.04 : 4); if (q[4] < 0.75 || q[4] > 1.3) continue; const v = lech(n, q, Q); if (v < d - 1e-7) { d = v; p = q; hon = true; } } if (!hon) break; } return { d, p }; };
+    let g = { p: [...day, ...tren, 1, 0] }, Q = null;
+    for (const [r, B] of [[9, [3, 1.5, 0.7]], [6, [2, 1, 0.5]], [4, [1, 0.5, 0.25]]]) { Q = vien(hinh(0, g.p), r); if (Q.length < 40) return null; g = khop(0, g.p, Q, B); }
+    Q = vien(hinh(0, g.p), 3.5); if (Q.length < 40) return null;
+    const T = khop(0, g.p, Q, [0.5, 0.25, 0.12]); let L = null; for (let e = 0; e < 60; e += 10) { const q = g.p.slice(); q[5] = e; const v = khop(6, q, Q, [1, 0.5]); if (!L || v.d < L.d) L = v; } L = khop(6, L.p, Q, [0.5, 0.25, 0.12]);
+    return { tru: Math.sqrt(T.d), luc: Math.sqrt(L.d), so: Q.length, co: T.p[4] };
+  }
+  // số dương: viền có góc (lục giác) · số âm: viền tròn (trụ) · null: không thấy rõ viền
+  function lucHayTru(I, xy) {
+    const T = cfg.thuoc && cfg.thuoc.k === khoaDiem() ? cfg.thuoc : null, c0 = choCamera(); if (!I || !c0) return null;
+    const g0 = T ? T.cam : c0, nn = nanCam(c0), cam = [g0.x + nn[0], g0.y + nn[1], g0.cao + nn[2]], C = T ? apH(T.H, raAnh(xy)) : xy, ve = (q) => { const p = T ? apH(T.Hi, q) : raAnh(q); return [p[0] * I.W, p[1] * I.H]; };
+    const len = (z) => { const f = cam[2] / (cam[2] - (z - CAO_HC)); return ve([cam[0] + (C[0] - cam[0]) * f, cam[1] + (C[1] - cam[1]) * f]); }, o = ve(C), a = ve([C[0] + 1, C[1]]), b = ve([C[0], C[1] + 1]);
+    const r = soVien(I, len(0), len(50), [[a[0] - o[0], b[0] - o[0]], [a[1] - o[1], b[1] - o[1]]]); return r && Math.min(r.luc, r.tru) < 0.8 && Math.abs(r.tru - r.luc) > 0.07 ? r.tru - r.luc : null;
+  }
   // GÓC XOAY của vật: bóng cả khối gần như không đổi khi vật xoay vài độ nên đo góc bằng nét cạnh mặt trên. Sửa thẳng trong vat
   function suaGoc(vat, src, sw, sh) {
     let I = null;
@@ -4556,15 +4587,15 @@ const vision = (() => {
       v.goc = hay.goc;
     }
   }
-  // soi lại tên lục giác / trụ bằng nét cạnh, sửa thẳng trong vat
+  // soi lại tên lục giác / trụ bằng đường viền, sửa thẳng trong vat
   function suaLucTru(vat, src, sw, sh) {
     const ds = ['penta', 'cyl'].filter((k) => vat[k]), I = ds.length ? chupCa(src, sw, sh) : null; if (!I) return;
-    const hon = (k) => { const v = vat[k], L = [0, 20, 40].map((g) => netKhung(I, 'penta', v.xy, (v.goc || 0) + g)), T = netKhung(I, 'cyl', v.xy, 0); return T && L.every(Boolean) ? Math.max(...L.map((l) => l.d)) - T.d : 0; }, h = ds.map(hon);
-    if (ds.length === 2 ? h[0] >= h[1] : ds[0] === 'penta' ? h[0] > -1.5 : h[0] < 1.5) return;   // tên đang đúng
+    const h = ds.map((k) => lucHayTru(I, vat[k].xy)); if (h.some((v) => v == null)) return;
+    if (ds.length === 2 ? h[0] >= h[1] : ds[0] === 'penta' ? h[0] > 0 : h[0] < 0) return;   // tên đang đúng
     const cu = { ...vat }; for (const k of ds) delete vat[k];
     for (const k of ds) {
       const ten = k === 'penta' ? 'cyl' : 'penta', v = timRoi(src, sw, sh, { chi: [ten], quanh: [...cu[k].xy, 38] }).vat[ten];
-      if (v) { vat[ten] = v; log(`Soi nét cạnh: vật tưởng là ${LOP[k]} thật ra là ${LOP[ten]}.`); } else { delete vat.penta; delete vat.cyl; Object.assign(vat, cu); return; }
+      if (v) { vat[ten] = v; log(`Soi đường viền: vật tưởng là ${LOP[k]} thật ra là ${LOP[ten]}.`); } else { delete vat.penta; delete vat.cyl; Object.assign(vat, cu); return; }
     }
   }
   // tự tìm từng vật → ghi chỗ lấy và góc xoay. Trả về câu lỗi hoặc '' nếu được.
@@ -5172,7 +5203,7 @@ const vision = (() => {
   uiCam(); thamDo(); setInterval(thamDo, 2000);
   thongBao(cfg.tuBat ? 'Đang nối camera A03s…' : 'Bấm Bật camera khi chấm trạng thái xanh.');
   tinhLai(); ve();
-  return { phanTich, homography, apH, choCamera, choThu, doThu, nghiengLo, thanVat, daChac, buLo, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, xoayTha, conVat, buGap, hocGap, suaLucTru, suaGoc, nanTheoLo, thaTheo, canhKhuon, mocKhuon, khopKhuon, loLo, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
+  return { phanTich, homography, apH, choCamera, choThu, doThu, nghiengLo, thanVat, daChac, buLo, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, xoayTha, conVat, buGap, hocGap, suaLucTru, lucHayTru, suaGoc, nanTheoLo, thaTheo, canhKhuon, mocKhuon, khopKhuon, loLo, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
 })();
 
 // ================================================================ Mặt bàn thật
