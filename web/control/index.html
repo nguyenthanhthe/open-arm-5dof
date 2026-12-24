@@ -3196,6 +3196,23 @@ const vision = (() => {
     }
     return { H, w };
   }
+  // Góc (độ, 0–90) của khối vuông đứng trên giấy: dựng bóng của khối cao 50 mm nhìn từ camera, xoay tới khi khớp viền thấy trên hình nhất.
+  function gocKhoi(poly, cam) {
+    const Q = poly.map((p) => apH(Hm, p)), n = 72, U = Array.from({ length: n }, (_, i) => [Math.cos(i * 2 * Math.PI / n), Math.sin(i * 2 * Math.PI / n)]);
+    const xa = (P, u) => P.reduce((m, p) => Math.max(m, p[0] * u[0] + p[1] * u[1]), -Infinity), thay = U.map((u) => xa(Q, u));
+    const thu = (g) => {
+      const T = thanVat('cube', g), c = [0, 1].map((k) => Q.reduce((t, q) => t + q[k], 0) / Q.length); let r = [];
+      for (let l = 0; l < 6; l++) {
+        const M = T.map(([a, e, z]) => { const f = cam.cao / (cam.cao - (z - CAO_HC)); return [cam.x + (c[0] + a - cam.x) * f, cam.y + (c[1] + e - cam.y) * f]; });
+        r = U.map((u, i) => thay[i] - xa(M, u)); for (const k of [0, 1]) c[k] += 2 * r.reduce((t, v, i) => t + v * U[i][k], 0) / n;
+      }
+      const m = r.reduce((t, v) => t + v, 0) / n; return { g, e: r.reduce((t, v) => t + (v - m) ** 2, 0) / n };   // m: viền dày / mỏng đều quanh vật thì không tính
+    };
+    let hay = null; const xet = (g) => { const t = thu(g); if (!hay || t.e < hay.e) hay = t; };
+    for (let g = 0; g < 90; g += 3) xet(g);
+    for (let b = 1.5; b > 0.2; b /= 2) { const g = hay.g; xet(g - b); xet(g + b); }
+    return hay.e < 12 ? hay.g : null;                   // khớp kém hơn ~3,5 mm: không phải khối vuông đứng, bỏ góc
+  }
   function tinhLai() {
     Hm = null; rms = null; diemTot = cfg.pts; tinDiem = null;
     if (maBat()) {                                        // tờ mã: hình → cánh tay đã giải sẵn
@@ -3206,6 +3223,9 @@ const vision = (() => {
       if (g) { Hm = g.H; tinDiem = g.w; diemTot = cfg.pts.filter((_, i) => g.w[i] >= 0.3); if (diemTot.length < 4) diemTot = cfg.pts; }
       if (Hm) rms = Math.sqrt(diemTot.reduce((s, p) => { const q = apH(Hm, p.img); return s + (q[0] - p.xy[0]) ** 2 + (q[1] - p.xy[1]) ** 2; }, 0) / diemTot.length);
     }
+    // góc khối: đo lại theo cả hình khối cao 50 mm. Đo theo viền không thôi thì khi thấy hai mặt bên, góc ra sai tới 40°
+    const camKhoi = Hm && !maBat() && cfg.pts.some((p) => p.poly) ? choCamera() : null;
+    if (camKhoi) { const N = dao3(Hm); for (const p of cfg.pts) if (p.poly) { const g = gocKhoi(p.poly, camKhoi), c = apH(Hm, p.img); p.img2 = g == null ? null : apH(N, [c[0] + 14 * Math.cos(rad(g)), c[1] + 14 * Math.sin(rad(g))]); } }
     // độ lệch J5: từ các lần hiệu chỉnh bằng khối vuông (đối xứng 90°)
     const vu = diemTot.filter((p) => p.lop === 'cube' && p.img2);
     // khối vuông chỉ cho biết độ lệch theo chu kỳ 90°. Nhánh đúng là +90°: hình camera lúc kẹp cho thấy ở J5 = độ lệch
@@ -3234,7 +3254,7 @@ const vision = (() => {
   function chup1(b) {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
     if (!b) { cheDo = 'chup'; thongBao('Bấm vào vật vừa đặt trên hình (thứ có viền trắng).'); return; }
-    choChup = { img: b.n, img2: b.n2 || null, lop: b.lop };
+    choChup = { img: b.n, img2: b.n2 || null, lop: b.lop, ...(b.lop === 'cube' && b.polyN ? { poly: b.polyN.map((p) => p.map((v) => +v.toFixed(4))) } : {}) };
     thongBao(`Đã chụp ${LOP[b.lop]}. Giờ điều khiển cánh tay KẸP ĐÚNG vật đó (kẹp chúc xuống, má kẹp áp hai mặt phẳng), rồi bấm ② Lưu tư thế kẹp.`);
     ui();
   }
@@ -3385,11 +3405,11 @@ const vision = (() => {
         }
         chon.forEach((b, i) => {
           if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera thấy ${lanChup[i].bs.length} thứ, không chắc đâu là khối vuông`); return; }
-          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i] });
+          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i], ...(b.polyN ? { poly: b.polyN.map((p) => p.map((v) => +v.toFixed(4))) } : {}) });
         });
         if (moi.length >= (them ? 1 : 4)) {
           cfg.pts = [...giu, ...moi]; luu(); tinhLai(); const chieu = doChieuJ5();
-          thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + chieu);
+          thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + (rms > 3 ? ' ⚠ Sai số lớn: đế tay có thể đã trượt giữa chừng. Dán chặt đế rồi bấm 🤖 làm lại từ đầu (đừng bấm ➕, nút đó giữ điểm cũ).' : '') + chieu);
         } else {
           cfg.pts = cu; tinhLai();
           thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/${them ? 1 : 4}) nên giữ hiệu chỉnh cũ. Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
