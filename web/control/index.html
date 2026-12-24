@@ -937,17 +937,23 @@ let capNhatVat3D = () => {};
 let gocChan = null;                   // góc 4 chân đế trong CAD (độ, hệ cánh tay, 0° = hướng tay J1 = 0, ngược kim đồng hồ)
 let datGiaCam = () => '';            // (chân 1…4 | hướng camera trong hệ cánh tay, độ) → đặt giá A03s lên chân đó; trả về chân đã chọn          // vật camera thấy + lỗ khuôn đã dạy → cảnh 3D (gán ở phần 3D)
 
+// Tầm với THẬT của tay trong vùng gắp thay đổi nhanh hơn mô hình 1,32 lần (tay trĩu, răng servo lệch vài độ): đo từ 27 điểm hiệu chỉnh
+// của hai lượt 25/12. Mọi u, xy trên trang là mm thật trên bàn; chỉ ikPhang đổi ngược về góc khớp. Dưới 120 mm (tay gần đứng) co dần về 0.
+const VOI = 0.32, VOI_U = 120, VOI_T = VOI_U + VOI * (VOI_U - 185);
+const uThat = (u) => (u >= VOI_U ? u + VOI * (u - 185) : u * VOI_T / VOI_U);
+const uMay = (u) => (u >= VOI_T ? (u + VOI * 185) / (1 + VOI) : u * VOI_U / VOI_T);
+const doiVoi = (c) => { const u = Math.hypot(c[0], c[1]), k = u > 1 ? uThat(u) / u : 1; return [c[0] * k, c[1] * k, ...c.slice(2)]; };   // toạ độ do bản cũ lưu → mm thật
 function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
   const a2 = rad(q[1]), a23 = rad(q[1] + q[2]), a = rad(q[1] + q[2] + q[3]);
   return {
     th: q[0],
-    u: L1 * Math.sin(a2) + L2 * Math.sin(a23) + TOOL * Math.sin(a),
+    u: uThat(L1 * Math.sin(a2) + L2 * Math.sin(a23) + TOOL * Math.sin(a)),
     v: H_VAI + L1 * Math.cos(a2) + L2 * Math.cos(a23) + TOOL * Math.cos(a),
     phi: q[1] + q[2] + q[3],
   };
 }
 function ikPhang(u, v, phi, gan) { // điểm gắp (u, v) với hướng kẹp phi → [q2, q3, q4] hoặc null
-  const uw = u - TOOL * Math.sin(rad(phi)), vw = v - TOOL * Math.cos(rad(phi)) - H_VAI;
+  const uw = uMay(u) - TOOL * Math.sin(rad(phi)), vw = v - TOOL * Math.cos(rad(phi)) - H_VAI;
   const c3 = (uw * uw + vw * vw - L1 * L1 - L2 * L2) / (2 * L1 * L2);
   if (Math.abs(c3) > 1) return null;
   let best = null;
@@ -1984,6 +1990,13 @@ const vision = (() => {
   Object.assign(cfg, { canh: 'mau', daGiac: 6, nguong: 0, trung: 14, bong: 0.45, chiGiay: true, roi: null, nen: [], boQua: [], mauHinh: [], gia: 'chan', giaChan: 1, giaLech: 88 });
   for (const k of ['zones', 'canhMig', 'giaMig', 'nenLuc', 'hien3D']) delete cfg[k];
   if (cfg.khuonPB !== 2) { cfg.khuonPB = 2; cfg.khuonLo = []; delete cfg.khuonTot; delete cfg.khuonNho; }   // tên lỗ do bản cũ đặt có thể sai: nhận lại
+  if (cfg.voi !== VOI) {                               // điểm hiệu chỉnh do bản cũ lưu: đổi sang mm thật, khỏi đo lại
+    cfg.voi = VOI; for (const p of cfg.pts || []) { p.xy = doiVoi(p.xy); if (p.xy0) p.xy0 = doiVoi(p.xy0); }
+    for (const c of Object.values((cfg.ma && cfg.ma.cham) || {})) if (c && c.xy) c.xy = doiVoi(c.xy);
+    cfg.khuonLo = []; if (cfg.nguon) cfg.nguon.diem = {}; for (const k of ['ptsCu', 'camNan', 'thuoc', 'nanLo', 'lechLo', 'lechGap', 'lechTay']) delete cfg[k];
+    if (cfg.ma) cfg.ma.Hp = null;
+    try { localStorage.setItem(VKEY, JSON.stringify(cfg)); } catch {}
+  }
   try { localStorage.removeItem(VKEY + '.nenAnh'); } catch {}
   const luu = () => { try { localStorage.setItem(VKEY, JSON.stringify(cfg)); } catch {} };
   const vid = document.createElement('video'); vid.muted = true; vid.playsInline = true;
@@ -5396,6 +5409,7 @@ const vision = (() => {
     log(`Mặt bàn: điểm ${BAN.pts.length} tại tầm với ${p.u.toFixed(0)} mm, đầu ngón cao ${vTip.toFixed(1)} mm`);
   });
   $('banClr').addEventListener('click', () => { BAN.pts = []; khop(); luu(); hien(); capNhatBan3D(); log('Mặt bàn: đã xoá, coi như ngang đáy đế.'); });
+  if (BAN.voi !== VOI) { BAN.voi = VOI; BAN.pts = BAN.pts.map((p) => doiVoi(p)); }   // chỗ chạm bàn do bản cũ lưu: đổi sang mm thật
   khop(); luu(); hien();                                // tính lại theo mô hình mới mỗi lần tải trang
 })();
 
