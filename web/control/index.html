@@ -1737,11 +1737,15 @@ const demo = (() => {
     if (!(await teach.datKep(it.openW))) return false;
     // 3. Đi mượt tới điểm chờ phía trên vật
     if (!(await waitIfPaused())) return false;
-    if (!(await (cao ? teach.doiCho(null, cPick) : teach.diKhop(hPick.qTren)))) return false;
+    // opt.canGiua: má kẹp chỉ nắn vật theo chiều khép; dọc theo má lệch bao nhiêu thì mang nguyên sang lỗ bấy nhiêu (camera sai 4–7 mm).
+    // → kẹp nhẹ một cái theo chiều kia (j5) cho vật về giữa, mở vừa đủ, xoay cổ tay tại chỗ rồi mới kẹp thật.
+    const cg = cao && opt.canGiua, c0 = cg ? { ...cPick, j5: cg.j5, qTren: [...cPick.qTren.slice(0, 4), cg.j5] } : cPick;
+    if (!(await (cao ? teach.doiCho(null, c0) : teach.diKhop(hPick.qTren)))) return false;
     if (opt.truocKep && !(await opt.truocKep())) return 'xem';     // kẹp còn trống: nhìn lại vật vừa thả trước đã
     // 4. Hạ thẳng đứng (25 mm cuối tốc độ V_CHAM = 22 mm/s) → chốt tư thế → dừng 200 ms
     if (!(await waitIfPaused())) return false;
-    if (!(await (cao ? teach.haCao(cPick) : teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v)))) return false;
+    if (!(await (cao ? teach.haCao(c0) : teach.haXuong({ vMid: hPick.vMid, phiB: hPick.phiB }, pPick.v)))) return false;
+    if (cg && (!(await teach.datKep(cg.khep)) || !(await teach.datKep(cg.mo)) || !(await waitIfPaused()) || !(await teach.diKhop(it.pickPose.slice(0, 5))))) return false;
     it.pickPose.forEach((x, i) => setTarget(i, x));
     if (!(await teach.waitMs(200))) return false;
     // 5. Kẹp vật (đồng bộ S H + 300 ms clamp settle)
@@ -3900,7 +3904,7 @@ const vision = (() => {
     for (const H of n ? Array.from({ length: n }, (_, m) => V.psi + m * 360 / n) : Array.from({ length: 12 }, (_, m) => m * 15)) {
       const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, bg = buGap(c).map((v, i) => v + buTay(c)[i]), cc = [c[0] + bg[0], c[1] + bg[1]], th = dg(Math.atan2(cc[1], cc[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
       let ho = 99; for (const sg of [1, -1]) for (const v of khac) ho = Math.min(ho, Math.hypot(c[0] + sg * h[0] * (d.mo / 2 + 11) - v.c[0], c[1] + sg * h[1] * (d.mo / 2 + 11) - v.c[1]) - v.R - 9);
-      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
+      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + (lop === 'cyl' && !canGiua(lop, j5) ? 40 : 0) + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
       if (chiGap || !lo || (n && hGoc == null)) { ds.push({ c, cc, j5, Hg, gia }); continue; }
       const rho = n ? V.psi - Hg : 0, bu = buTay(lo.c), P0 = buLech([lo.c[0] + bu[0], lo.c[1] + bu[1]]);
       for (const Ht of n ? Array.from({ length: n }, (_, k) => hGoc - rho + k * 360 / n) : Array.from({ length: 24 }, (_, k) => (ngangD || 0) + k * 15)) {
@@ -3946,8 +3950,11 @@ const vision = (() => {
     const n = SO_CANH[lop] || 0, C = sang(lo.c), gMat = n ? lo.ang : 0, h1 = huongXY(gMat), k1 = sang([lo.c[0] + h1[0] * 12, lo.c[1] + h1[1] * 12]), G0 = n ? dg(Math.atan2(k1[1] - C[1], k1[0] - C[0])) : 0;
     const mau = (I, x, y) => { x = x | 0; y = y | 0; if (x < 1 || y < 1 || x > W - 2 || y > H - 2) return null; const o = 4 * (y * W + x), a = I.d[o], b = I.d[o + 1], c = I.d[o + 2], M = Math.max(a, b, c), m = Math.min(a, b, c); return M - m > 40 && M - m > 0.32 * M; };
     const cuong = (I, x, y) => { x = Math.round(x); y = Math.round(y); if (x < 2 || y < 2 || x > W - 3 || y > H - 3) return 0; let g = 0; for (let k = 0; k < 3; k++) { const v = (i, j) => I.d[4 * ((y + j) * W + x + i) + k]; g = Math.max(g, Math.hypot(v(1, 0) - v(-1, 0), v(0, 1) - v(0, -1))); } return g; };
-    const [px, py] = P2(C[0], C[1], z0 + 25), S = P2(C[0] + 10, C[1], z0), S0 = P2(C[0], C[1], z0), ti = Math.hypot(S[0] - S0[0], S[1] - S0[1]) / 10, R = (tam + 34) * ti, o = [];
-    for (let y = py - R; y < py + R; y += 2) for (let x = px - R; x < px + R; x += 2) { const a = mau(A, x, y); if (a !== false) continue; const b = mau(B, x, y); if (b != null) o.push([x, y, b]); }   // chỉ xét chỗ trước đó trắng
+    const [px, py] = P2(C[0], C[1], z0 + 25), S = P2(C[0] + 10, C[1], z0), S0 = P2(C[0], C[1], z0), ti = Math.hypot(S[0] - S0[0], S[1] - S0[1]) / 10, R = (tam + 34) * ti, o = [], sl = sangLo(lop, A);
+    for (let y = py - R; y < py + R; y += 2) for (let x = px - R; x < px + R; x += 2) {
+      if (sl && trongDaGiac([x, y], sl.P)) { const i = x | 0, j = y | 0; if (sl.sang(A, i, j) > sl.ng) o.push([x, y, sl.sang(B, i, j) <= sl.ng]); continue; }   // đáy lỗ ngả màu khuôn vì bóng: so độ sáng với chính nó lúc trống
+      const a = mau(A, x, y); if (a !== false) continue; const b = mau(B, x, y); if (b != null) o.push([x, y, b]);
+    }   // chỉ xét chỗ trước đó trắng
     const che = o.filter((v) => v[2]).length, th = thanVat(lop, G0 - (n ? O_DAU[lop].mat || 0 : 0) + (n ? 0 : 0));
     const cham = (dx, dy, g, sx = 0, sy = 0) => {
       const c = Math.cos(rad(g)), s = Math.sin(rad(g)), Q = th.map(([a, e, z]) => P2(C[0] + dx + a * c - e * s, C[1] + dy + a * s + e * c, z + z0, sx, sy)), L = bao(Q), dinh = Math.max(...th.map((v) => v[2])), tren = Q.filter((_, i) => th[i][2] === dinh);
@@ -3969,8 +3976,8 @@ const vision = (() => {
     const D = ve([C[0] + t.x, C[1] + t.y]);
     return { r: [D[0] - lo.c[0], D[1] - lo.c[1]], xoay: t.g, diem: t.d, vung: t.vung, canh: t.canh, che, mm: Math.hypot(t.x, t.y), L: t.L, tren: t.tren, cham, nhin: [t.sx, t.sy] };
   }
-  // PHẦN LỖ CÒN TRẮNG sau khi thả: 0 = lỗ đã kín, 0.3 = còn hở 30 %. Vật vào lỗ thật thì gần như không còn thấy đáy trắng.
-  function hoLo(lop, A, B) {
+  // ngưỡng sáng giữa đáy lỗ trắng và mặt khuôn, đo trên hình A lúc lỗ còn trống. T: các điểm ảnh trong lỗ
+  function sangLo(lop, A) {
     const lo = (cfg.khuonLo || []).find((h) => h.lop === lop && !h.trung), P = lo && lo.polyN && lo.polyN.map(([x, y]) => [x * A.W, y * A.H]); if (!P || P.length < 3) return null;
     const x0 = Math.min(...P.map((v) => v[0])), x1 = Math.max(...P.map((v) => v[0])), y0 = Math.min(...P.map((v) => v[1])), y1 = Math.max(...P.map((v) => v[1]));
     // đáy lỗ bị hắt bóng nên ngả màu khuôn: không xét "có màu hay không" mà so độ sáng với chính đáy lỗ đó lúc còn trống và với mặt khuôn quanh lỗ
@@ -3979,7 +3986,11 @@ const vision = (() => {
     for (const [x, y] of P) for (const k of [1.35, 1.5]) { const u = Math.round(cx + (x - cx) * k), v = Math.round(cy + (y - cy) * k); if (u > 0 && v > 0 && u < A.W && v < A.H) V.push(sang(A, u, v)); }
     if (T.length < 40 || V.length < 4) return null;
     const w = giua(T.map(([x, y]) => sang(A, x, y))), m = giua(V); if (w - m < 40) return null;   // khuôn và đáy lỗ sáng như nhau: không xét được
-    const ng = m + 0.45 * (w - m); let a = 0, b = 0; for (const [x, y] of T) if (sang(A, x, y) > ng) { a++; if (sang(B, x, y) > ng) b++; }
+    return { T, P, sang, ng: m + 0.45 * (w - m) };
+  }
+  // PHẦN LỖ CÒN TRẮNG sau khi thả: 0 = lỗ đã kín, 0.3 = còn hở 30 %. Vật vào lỗ thật thì gần như không còn thấy đáy trắng.
+  function hoLo(lop, A, B) {
+    const S = sangLo(lop, A); if (!S) return null; let a = 0, b = 0; for (const [x, y] of S.T) if (S.sang(A, x, y) > S.ng) { a++; if (S.sang(B, x, y) > S.ng) b++; }
     return a > 40 ? b / a : null;
   }
   // MẶT TRÊN của vật đang đứng trên khuôn: so các cạnh mới hiện ra với hình lục giác / vuông / tam giác / tròn ở mọi chỗ, mọi góc.
@@ -4095,6 +4106,8 @@ const vision = (() => {
       const m = doMat(lop, A, B), dat = m && m.diem >= (ho > 0.9 || e ? 0.46 : 0.39);
       log(`${LOP[lop]}: lỗ còn hở ${Math.round(ho * 100)} %` + (m ? `, vật lệch ${m.mm.toFixed(1)} mm, xoay ${m.xoay.toFixed(0)}° (khớp ${m.diem.toFixed(2)}).` : '.'));
       if (dat && ho > 0.6 && m.mm > 12) return { loi: 'vật bị ngã trên khuôn hoặc đứng lệch quá xa. Dựng nó đứng lại trên giấy rồi chạy tiếp', ho, m };   // thò tay xuống gắp vật đang nằm sẽ đâm vào nó
+      // vật che một phần lỗ thì phần trắng còn lại đủ để biết nó đứng đâu, kể cả khi mặt trên mờ. Trụ: luôn dùng cách này (vòng tròn cùng màu khuôn rất dễ khớp nhầm)
+      if (ho < 0.6 && t.vung >= 0.55 && t.mm >= 1.5 && t.mm < 18 && (!dat || !SO_CANH[lop])) { log(`${LOP[lop]}: đo theo phần lỗ còn hở: lệch ${t.mm.toFixed(1)} mm.`); return { lech: t.r, xoay: SO_CANH[lop] ? t.xoay : 0, ho, t }; }
       return dat ? { lech: m.r, xoay: m.xoay, ho, m } : { loi: e || `vật chưa vào lỗ (lỗ còn hở ${Math.round(ho * 100)} %), không đo được chỗ đứng`, ho, m };
     }
     // lỗ trông kín vẫn có thể là vật đứng lệch che mất lỗ. Vật nằm trong lỗ thì không xoay quá ~5° được: soi góc và chỗ của mặt trên
@@ -4676,6 +4689,12 @@ const vision = (() => {
     return false;
   }
   // đưa các vật trong ds vào khuôn. Trả về câu lỗi nếu chưa chạy được
+  // góc cổ tay để kẹp căn giữa trước khi gắp: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm
+  function canGiua(lop, j5) {
+    const g = { cube: 90, cyl: 90, penta: 60 }[lop], d = O_DAU[lop]; if (!g) return null;
+    const c = [j5 + g, j5 - g].filter(trongJ5).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (c == null) return null;
+    return { j5: +c.toFixed(1), khep: Math.round(d.rong - 12), mo: Math.round(d.rong * (lop === 'cube' ? 1.42 : 1.16) + 7) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
+  }
   function gapNguon(ds) {
     const loi = (s) => { thongBao(s); return s; };
     if (maBat() && maHoi) return loi('Hai dải giấy vừa chạy chỗ trên hình: trả lời câu hỏi trong ô cam ở bước 1 trước.');
@@ -4736,7 +4755,7 @@ const vision = (() => {
           const kq = await chay1(lop, { ...T, q: lay, qd }, { openW: 45, conCho: async () => { const S = await choHinh(), m = S && doMat(lop, A, S); return !!m && m.diem >= 0.39 && Math.hypot(m.r[0] - x.lech[0], m.r[1] - x.lech[1]) < 6; } });
           if (kq !== true && kq !== 'truot') return false;
           if (kq === 'truot') { kieu++; truocL = null; log(`${LOP[lop]}: gắp lại bị hụt, đổi chỗ nhắm.`); }
-          else { P = { ...T, qd }; vua = Math.hypot(...con) * sua; if (laMep && he && P1.Hg != null) mep = { di, Hr, Hg: P1.Hg }; }
+          else { P = { ...T, qd }; vua = Math.hypot(...con) * sua; if (laMep && he && P1.Hg != null && !canGiua(lop, P1.q[4])) mep = { di, Hr, Hg: P1.Hg }; }
           if (!(await veThang())) return false;
         }
       };
@@ -4746,7 +4765,7 @@ const vision = (() => {
           const V = D()[lop]; if (!V || !V.co) return true;
           const P = poseNguon(lop), cu = V.xy.slice(); if (P.loi) { hong.set(lop, P.loi); return true; }
           thongBao(`${LOP[lop]}: gắp rồi thả thẳng vào lỗ… (xong ${xong.length + (cho ? 1 : 0)})`);
-          const kq = await chay1(lop, P, { openW: O_DAU[lop].mo, truocKep: ngoNhanh, conCho: async () => !(await choHinh()) || conVat(lop, cu) });
+          const kq = await chay1(lop, P, { openW: O_DAU[lop].mo, canGiua: canGiua(lop, P.q[4]), truocKep: ngoNhanh, conCho: async () => !(await choHinh()) || conVat(lop, cu) });
           if (kq === 'xem') { if (!(await veThang()) || !(await kiemTra())) return false; continue; }
           if (kq === true) { cho = { lop, P, cu, ...moc }; V.co = false; tranhH = null; return true; }
           if (kq !== 'truot') return false;
