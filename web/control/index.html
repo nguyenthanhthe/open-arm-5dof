@@ -233,7 +233,7 @@
             <button id="maXoa" style="width:100%;margin:6px 0 8px">Xoá 4 ô, làm lại từ đầu</button>
           </div>
           <div class="hc-cu">
-          <div class="hint" style="margin:0 0 6px">Làm lại mỗi khi camera hoặc đế tay bị dời. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, rồi bấm:</div>
+          <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, rồi bấm:</div>
           <button id="vsTuHC" class="primary" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
           <button id="vsDuaHC" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh có bạn đưa khối (chắc hơn)</button>
           <button id="vsThemHC" style="width:100%;margin:0 0 8px;display:none">➕ Tự thêm điểm ở chỗ còn thiếu (giữ điểm cũ)</button>
@@ -3272,6 +3272,68 @@ const vision = (() => {
   // Người dùng kẹp khối vuông 1 lần (kẹp chúc xuống, sát bàn). Cánh tay tự đặt khối vuông ở ~8 chỗ rải khắp vùng
   // với góc xoay kẹp khác nhau → mỗi chỗ: nhả, nhấc ra khỏi hình, camera chụp, ghi cặp (ảnh ↔ tư thế kẹp), kẹp lại.
   // Tư thế ghi lại chính là tư thế sẽ dùng để gắp → sai lệch servo/võng của cánh tay thật được bù luôn.
+  // ---- ĐẾ TAY BỊ XÊ? Hình vành quanh chân đế (r 62–106 mm, phía camera thấy) lúc hiệu chỉnh được giữ lại. Trước mỗi lượt gắp, tay đứng thẳng,
+  // web tìm xem vành đó đã dịch / xoay bao nhiêu rồi dời các điểm hiệu chỉnh theo → đế hay camera xê vài mm vài độ thì khỏi hiệu chỉnh lại.
+  function anhXam(A) {
+    if (!A) return null; const { W, H, d } = A, g = new Float32Array(W * H), o = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) g[i] = 0.3 * d[4 * i] + 0.59 * d[4 * i + 1] + 0.11 * d[4 * i + 2];
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; o[i] = (4 * g[i] + 2 * (g[i - 1] + g[i + 1] + g[i - W] + g[i + W]) + g[i - W - 1] + g[i - W + 1] + g[i + W - 1] + g[i + W + 1]) / 16; }
+    return { W, H, g: o };
+  }
+  function luoiDe(cam) {
+    const G = [], h = Math.atan2(cam.y, cam.x);
+    for (let y = -108; y <= 108; y += 2) for (let x = -108; x <= 108; x += 2) { const r = Math.hypot(x, y); if (r > 62 && r < 106 && Math.cos(Math.atan2(y, x) - h) > -0.087) G.push([x, y]); }
+    return G;
+  }
+  function layDe(I, N, cam, G, T, buoc = 1) {          // độ sáng ở các điểm của vành khi đế dịch T = [x, y, độ] · N: cánh tay → hình
+    const c = Math.cos(rad(T[2])), s = Math.sin(rad(T[2])), f = cam.cao / (cam.cao + CAO_HC - 4), o = [];
+    for (let i = 0; i < G.length; i += buoc) {
+      const [x, y] = G[i], X = cam.x + (c * x - s * y + T[0] - cam.x) * f, Y = cam.y + (s * x + c * y + T[1] - cam.y) * f, w = N[6] * X + N[7] * Y + N[8];
+      const u = (N[0] * X + N[1] * Y + N[2]) / w * I.W, v = (N[3] * X + N[4] * Y + N[5]) / w * I.H, a = Math.floor(u), b = Math.floor(v);
+      if (a < 1 || b < 1 || a > I.W - 3 || b > I.H - 3) { o.push(NaN); continue; }
+      const p = u - a, q = v - b, k = b * I.W + a, g = I.g; o.push((1 - q) * ((1 - p) * g[k] + p * g[k + 1]) + q * ((1 - p) * g[k + I.W] + p * g[k + I.W + 1]));
+    }
+    return o;
+  }
+  function giongDe(a, b, buoc = 1, bo = null) {         // hệ số tương quan; bo: những điểm bị vật / khuôn che
+    let n = 0, sa = 0, sb = 0, aa = 0, bb = 0, ab = 0;
+    for (let i = 0; i < a.length; i++) { const x = a[i], y = b[i * buoc]; if (!(x >= 0) || !(y >= 0) || bo && bo[i * buoc]) continue; n++; sa += x; sb += y; aa += x * x; bb += y * y; ab += x * y; }
+    if (n < 0.45 * a.length) return { v: -1 };
+    const va = aa - sa * sa / n, vb = bb - sb * sb / n, k = (ab - sa * sb / n) / (va + 1e-9);
+    return { v: (ab - sa * sb / n) / Math.sqrt(va * vb + 1e-9), k, m: sb / n - k * sa / n };
+  }
+  function doDe(I, R) {                                // R = { H, cam, A }: hình vành lúc trước → { T: [x, y, độ], v }
+    if (!I || !R) return null; const N = dao3(R.H), G = luoiDe(R.cam); if (G.length !== R.A.length) return null;
+    let T = [0, 0, 0], bo = null, tot = -2;
+    const dem = (t, b) => giongDe(layDe(I, N, R.cam, G, t, b), R.A, b, bo).v;
+    const min = (b0) => { let b = b0; tot = dem(T, 1); while (b[0] > 0.08) { let hon = false; for (let k = 0; k < 3; k++) for (const d of [-1, 1]) { const t = T.slice(); t[k] += d * b[k]; const v = dem(t, 1); if (v > tot) { tot = v; T = t; hon = true; } } if (!hon) b = b.map((x) => x / 2); } };
+    for (let g = -14; g <= 14; g += 2) for (let x = -20; x <= 20; x += 4) for (let y = -20; y <= 20; y += 4) { const v = dem([x, y, g], 5); if (v > tot) { tot = v; T = [x, y, g]; } }
+    min([2, 2, 1]);
+    for (let l = 0; l < 3; l++) {                       // có vật / khuôn đứng sát đế: bỏ chỗ khác hẳn lúc trước rồi tìm lại
+      const a = layDe(I, N, R.cam, G, T), f = giongDe(a, R.A, 1, bo), e = a.map((x, i) => (x >= 0 && R.A[i] >= 0 ? Math.abs(f.k * x + f.m - R.A[i]) : 1e9)), sx = e.filter((x) => x < 1e9).sort((p, q) => p - q);
+      if (!sx.length) return null; const nguong = Math.max(8, 4 * sx[sx.length >> 1]); bo = e.map((x) => x > nguong); min([1, 1, 0.5]);
+    }
+    return { T: T.map((x) => +x.toFixed(2)), v: tot, bo: bo.filter(Boolean).length / G.length };
+  }
+  const goiDe = (A) => btoa(String.fromCharCode(...A.map((x) => (x >= 0 ? clamp(Math.round(x), 1, 255) : 0)))), moDe = (t) => Array.from(atob(t), (c) => c.charCodeAt(0) || NaN);
+  const quaDe = (c, T, nguoc) => { const a = rad(T[2]) * (nguoc ? -1 : 1), C = Math.cos(a), S = Math.sin(a), x = nguoc ? c[0] - T[0] : c[0], y = nguoc ? c[1] - T[1] : c[1]; return [C * x - S * y + (nguoc ? 0 : T[0]), S * x + C * y + (nguoc ? 0 : T[1])]; };
+  function dungDe(I) { const cam = choCamera(); if (!I || !cam || !Hm) { cfg.deGoc = null; return; } const c = { x: cam.x, y: cam.y, cao: cam.cao }; cfg.deGoc = { H: Hm.slice(), cam: c, A: goiDe(layDe(I, dao3(Hm), c, luoiDe(c), [0, 0, 0])), T: [0, 0, 0] }; }
+  const deCu = () => cfg.deGoc && { ...cfg.deGoc, A: moDe(cfg.deGoc.A) };
+  function doiDe(T) {                                  // đế đang ở T so với lúc hiệu chỉnh: đổi mọi toạ độ sang gốc đế mới
+    const g = cfg.deGoc, cu = g.T, k0 = khoaDiem(), qua = (c) => quaDe(quaDe(c, cu), T, true), xoay = cu[2] - T[2], tron = (c) => qua(c).map((v) => +v.toFixed(2));
+    for (const p of cfg.pts) { if (!p.xy0) { p.xy0 = quaDe(p.xy, cu); p.j0 = p.q[0] + cu[2]; } p.xy = quaDe(p.xy0, T, true); p.q = [p.j0 - T[2], ...p.q.slice(1)]; }
+    for (const h of cfg.khuonLo || []) { if (h.c) h.c = tron(h.c); if (h.ang != null) h.ang += xoay; }
+    for (const d of Object.values(nguon().diem || {})) { if (d.xy) d.xy = tron(d.xy); if (d.goc != null) d.goc += xoay; }
+    g.T = T; tinhLai();
+    for (const n of ['lechTay', 'lechGap']) if (cfg[n] && cfg[n].k === k0) cfg[n].k = khoaDiem();   // độ lệch riêng của tay vẫn đúng
+    luu(); uiKhuon();
+  }
+  function xetDe() {                                   // tay đang đứng thẳng: đế có xê so với lúc hiệu chỉnh không, có thì tự bù
+    if (maBat() || !Hm || !cfg.deGoc) return ''; const r = doDe(anhXam(chupCa()), deCu()); if (!r) return '';
+    if (r.v < 0.85) { log(`Không nhìn rõ chân đế (giống ${(r.v * 100).toFixed(0)}%): không kiểm tra được đế có xê không. Dời khuôn / vật ra khỏi sát chân đế, hoặc làm lại bước 1 nếu đế vừa bị dời xa.`); return ''; }
+    const cu = cfg.deGoc.T, mm = Math.hypot(r.T[0] - cu[0], r.T[1] - cu[1]), g = Math.abs(r.T[2] - cu[2]); if (mm < 0.8 && g < 0.3) return '';
+    doiDe(r.T); const t = `Đế (hoặc camera) đã xê ${mm.toFixed(1)} mm, xoay ${g.toFixed(1)}° so với lần trước: đã tự bù, không cần hiệu chỉnh lại.`; thongBao(t); return t;
+  }
   let tuHC = false;
   // n chỗ đặt khối vuông, rải đều vùng tay hạ kẹp được VÀ camera nhìn thấy: mỗi lần lấy chỗ xa nhất so với các chỗ đã có
   // (q0, co = những điểm hiệu chỉnh đang giữ). Kẹp luôn giữ thẳng đứng (lệch ≤ 2°): gần đế mà phải nghiêng kẹp mới tới được thì bỏ, khối nhả ra sẽ đổ.
@@ -3286,9 +3348,10 @@ const vision = (() => {
       return null;
     };
     // rải đều hai bên chỗ kẹp đầu tiên (khối đặt thẳng trước mặt): servo J1 lắp lệch răng thì "thẳng" không phải J1 = 0
+    // luôn trải từ 160 mm ra: chỗ gắp / khuôn nằm ngoài vành đã hiệu chỉnh thì web phải đoán, sai tới 1 cm
     for (let th = q0[0] - 75; th <= q0[0] + 75; th += 12.5) {
       if (!inLim(0, th)) continue;
-      for (let u = clamp(Math.ceil((p0.u - 25) / 5) * 5, 145, 185); u <= clamp(p0.u + 25, 195, 220); u += 5) {
+      for (let u = clamp(Math.ceil((p0.u - 25) / 5) * 5, 145, 160); u <= clamp(p0.u + 25, 195, 220); u += 5) {
         const q = viTri(u, th); if (!q) continue; const xy = xyQ(q); if (!hong.some((h) => Math.hypot(h[0] - xy[0], h[1] - xy[1]) < 30)) uv.push({ q, xy }); }   // xa nhất: 195 mm, hoặc hơn chỗ kẹp đầu tiên 25 mm (tay thật trĩu vươn ngắn hơn mô hình 2–4 cm)
     }
     // đã có hiệu chỉnh: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
@@ -3374,7 +3437,7 @@ const vision = (() => {
             dangO = cu1; k--; continue;
           }
           truoc2 = truoc; truoc = bs; hut = 0;
-          lanChup.push({ q, bs });                               // lọc đồ đứng yên sau khi chụp đủ các chỗ
+          lanChup.push({ q, bs, de: anhXam(chupCa()) });                               // lọc đồ đứng yên sau khi chụp đủ các chỗ
           log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1} (camera thấy ${bs.length} thứ)`);
           if (dua) continue;
           // quay lại kẹp khối vuông
@@ -3405,10 +3468,21 @@ const vision = (() => {
         }
         chon.forEach((b, i) => {
           if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera thấy ${lanChup[i].bs.length} thứ, không chắc đâu là khối vuông`); return; }
-          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i], ...(b.polyN ? { poly: b.polyN.map((p) => p.map((v) => +v.toFixed(4))) } : {}) });
+          moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i], lan: i, ...(b.polyN ? { poly: b.polyN.map((p) => p.map((v) => +v.toFixed(4))) } : {}) });
         });
         if (moi.length >= (them ? 1 : 4)) {
-          cfg.pts = [...giu, ...moi]; luu(); tinhLai(); const chieu = doChieuJ5();
+          const cuoi = lanChup[lanChup.length - 1].de, dGiu = giu.length && cfg.deGoc ? doDe(cuoi, deCu()) : null;
+          if (dGiu && dGiu.v >= 0.85) { cfg.pts = giu; doiDe(dGiu.T); }          // ➕: các điểm cũ dời theo đế trước
+          for (const p of giu) { delete p.xy0; delete p.j0; }
+          const goc0 = moi.map((p) => ({ xy: p.xy, j: p.q[0] })); cfg.pts = [...giu, ...moi]; tinhLai();
+          let xeDe = 0;                                        // đế xê ngay trong lúc hiệu chỉnh: đưa mọi điểm về gốc đế của lần chụp cuối
+          for (let l = 0; l < 2 && Hm && cuoi; l++) {
+            dungDe(cuoi); if (!cfg.deGoc) break; const R = deCu();
+            moi.forEach((p, i) => { const r = doDe(lanChup[p.lan].de, R); if (!r || r.v < 0.85) return; p.xy = quaDe(goc0[i].xy, r.T); p.q = [goc0[i].j + r.T[2], ...p.q.slice(1)]; xeDe = Math.max(xeDe, Math.hypot(r.T[0], r.T[1])); });
+            tinhLai();
+          }
+          for (const p of moi) delete p.lan; if (Hm) dungDe(cuoi); if (xeDe > 1.5) log(`Trong lúc hiệu chỉnh đế đã xê ${xeDe.toFixed(1)} mm: đã tính bù.`);
+          luu(); const chieu = doChieuJ5();
           thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + (rms > 3 ? ' ⚠ Sai số lớn: đế tay có thể đã trượt giữa chừng. Dán chặt đế rồi bấm 🤖 làm lại từ đầu (đừng bấm ➕, nút đó giữ điểm cũ).' : '') + chieu);
         } else {
           cfg.pts = cu; tinhLai();
@@ -3557,7 +3631,7 @@ const vision = (() => {
       for (let y = 9; y < NH - 9; y++) for (let x = 9; x < NW - 9; x++) { s += Math.abs(A[y * NW + x] - B[(y + dy) * NW + x + dx]); n++; }
       s /= n; if (!best || s < best.s) best = { s, dx, dy };
     }
-    const doi = Math.hypot(best.dx, best.dy) >= 2;
+    const doi = !cfg.deGoc && Math.hypot(best.dx, best.dy) >= 2;   // có hình chân đế thì web tự bù (xetDe), khỏi báo
     doiLan = doi ? doiLan + 1 : 0;
     if (doiLan >= 2) {
       el.style.display = '';
@@ -4644,6 +4718,7 @@ const vision = (() => {
   // tự tìm từng vật → ghi chỗ lấy và góc xoay. Trả về câu lỗi hoặc '' nếu được.
   function tuTimVat(ky) {                             // ky: nắn lại góc camera (nút Tự tìm) · không thì dùng góc đã nắn, nhanh hơn nhiều
     if (!stream || tuoiAnh() > 1500) return 'chưa có hình camera';
+    if (!chay && Math.max(...target.slice(1, 4).map(Math.abs)) < 3) xetDe();
     if ((cfg.khuonLo || []).filter((v) => v.lop && !v.trung).length < 2) return 'làm bước 2 (nhận lỗ khuôn) trước, để web không nhầm khuôn với vật';
     const r = timRoi(vid, vid.videoWidth, vid.videoHeight, { ky });
     if (r.loi) return r.loi;
@@ -4747,8 +4822,9 @@ const vision = (() => {
         const p0 = fk(target);                            // đang thấp giữa các vật: nhấc thẳng lên trước rồi mới đứng thẳng
         if (p0.v - banV(p0.th, p0.u) < 110 && p0.phi > 120) { const kl = teach.keHoachLen(target.slice(0, 5), p0.v + 60, p0.phi); if (kl && !(await teach.nhacLen(kl))) return; }
         if (!(await teach.diKhop(dungThang())) || !(await teach.waitMs(500))) return;
+        await choHinh(); xetDe();                                          // đế bị xê thì dời hiệu chỉnh theo trước khi tìm vật
         if (nguon().tu && !maBat() && nguon().tren === 'ban') {   // tay đang đứng thẳng, không che hình: tìm lại chỗ vật
-          if (!(await teach.waitMs(400))) return;
+          if (!(await teach.waitMs(400))) return; await choHinh();   // hình khựng một nhịp thì chờ, không bỏ lượt
           const e = tuTimVat(); if (e) { bo.push(`tự tìm vật: ${e}`); return; }
         }
         if (tuDo()) { const B = chupCa(); if (B) for (const lop of ['cube', 'penta', 'prism']) { const lo = (cfg.khuonLo || []).find((h) => h.lop === lop && !h.trung); if (lo && loDay(lo) === true && nanTheoLo(lop, null, B)) break; } }
@@ -5240,7 +5316,7 @@ const vision = (() => {
   $('vsThemHC').addEventListener('click', () => tuHieuChinh(false, true));
   $('vsTuHC').addEventListener('click', () => (tuHC ? teach.abort() : tuHieuChinh()));
   $('vsCap2').addEventListener('click', chup2);
-  $('vsClr').addEventListener('click', () => { if (!confirm('Xoá toàn bộ điểm hiệu chỉnh camera?')) return; cfg.pts = []; cfg.hcAnh = null; choChup = null; luu(); tinhLai(); thongBao('Đã xoá hiệu chỉnh.'); });
+  $('vsClr').addEventListener('click', () => { if (!confirm('Xoá toàn bộ điểm hiệu chỉnh camera?')) return; cfg.pts = []; cfg.hcAnh = null; cfg.deGoc = null; choChup = null; luu(); tinhLai(); thongBao('Đã xoá hiệu chỉnh.'); });
   setTimeout(uiGia, 0); addEventListener('oa-mohinh', uiGia);
   $('vsJ5Dao').addEventListener('change', (e) => { cfg.j5dao = e.target.checked; luu(); tinhLai(); });
   $('maBat').addEventListener('change', (e) => batMa(e.target.checked));
@@ -5251,7 +5327,7 @@ const vision = (() => {
   uiCam(); thamDo(); setInterval(thamDo, 2000);
   thongBao(cfg.tuBat ? 'Đang nối camera A03s…' : 'Bấm Bật camera khi chấm trạng thái xanh.');
   tinhLai(); ve();
-  return { phanTich, homography, apH, choCamera, choThu, doThu, nghiengLo, thanVat, daChac, buLo, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, xoayTha, conVat, buGap, hocGap, hocTay, buTay, saiTay, suaLucTru, lucHayTru, suaGoc, nanTheoLo, thaTheo, canhKhuon, mocKhuon, khopKhuon, loLo, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
+  return { phanTich, homography, apH, choCamera, choThu, doThu, nghiengLo, thanVat, daChac, buLo, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, xoayTha, conVat, buGap, hocGap, hocTay, buTay, saiTay, suaLucTru, lucHayTru, suaGoc, nanTheoLo, thaTheo, canhKhuon, anhXam, doDe, dungDe, deCu, doiDe, xetDe, quaDe, diemTuHC, mocKhuon, khopKhuon, loLo, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha, buLo, hocLech };
 })();
 
 // ================================================================ Mặt bàn thật
