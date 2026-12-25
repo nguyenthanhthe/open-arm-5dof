@@ -15,8 +15,7 @@ Trước khi đo đạc trên robot thật, toàn bộ các thành phần cơ kh
     [Đồng nhất SolidWorks ↔ OCP], [Hiệu đối xứng `step/*.step` với `twin/*.step` (`cad/stl/README.md`); kiểm giao lắp (`zero.json`)], [`0.000 mm³` lệch; 11 cặp giao nhau trong `zero.json` đều là khớp then/horn chủ ý], [Đạt],
     [Quét va chạm toàn hành trình], [Quét OCP B-Rep (`oa_sweep.py`, `summary.json`) qua J1–J5, kẹp, gắp và giá đỡ A03s], [`106` tư thế (`52` cánh tay + `54` giá đỡ), `0` cặp va chạm ngoài ý muốn], [Đạt],
     [Định tuyến dây servo], [Kiểm tra giao cắt B-Rep đầy đủ không loại trừ `04` (`oa_cables.py`, `cables.txt`)], [`clashes: 0`; độ chùng `30.9 – 72.7 mm` ở cả 5 khớp], [Đạt],
-    [Áo má kẹp tuỳ chọn (trứng `Ø52–60 mm`)], [4 cổng tự động (`oa_gripper_egg_sleeves.py`) quét 8 vị trí `0..45.85 mm`], [Chồng lấn `0.000 mm³`; mở `76.62 mm`; thành `2.40 mm`], [Đạt],
-    [Lưới STL in 3D PETG], [`VERIFY_PRINT_REPORT.json` (18 chi tiết đợt 2) + `cad/stl/README.md` (5 chi tiết đợt 1)], [23/23 STL cơ sở + 2 áo kẹp kín nước, `body = 1`, `0%` support], [Đạt],
+    [Lưới STL in 3D PETG], [`VERIFY_PRINT_REPORT.json` (18 chi tiết đợt 2) + `cad/stl/README.md` (5 chi tiết đợt 1)], [23/23 STL cơ sở kín nước, `body = 1`, `0%` support], [Đạt],
     [Động học thuận MATLAB (T1–T4)], [Đối chiếu cộng đoạn tay với chuỗi ma trận 4×4 trên `2 000` tư thế], [Sai lớn nhất `1.2 × 10⁻¹³ mm`], [Đạt],
     [Vòng kín FK→IK→FK (T5–T7)], [`5 000` tư thế ngẫu nhiên; kiểm biên `200 mm` và từ chối `400 mm`], [Giải được `100.0%`, sai lớn nhất `6.9 × 10⁻¹³ mm`], [Đạt],
     [Quỹ đạo bậc 5 (T8)], [Mô phỏng chu kỳ gắp–thả với $omega_"max" = 67.5°\/"s"$], [`T = 8.76 s` (`≤ 15 s`), $v_"max" = 67.46°\/"s"$], [Đạt],
@@ -53,7 +52,7 @@ Trước khi đo đạc trên robot thật, toàn bộ các thành phần cơ kh
 Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm năm bước chuẩn hoá:
 1. *Cố định đế và cấp nguồn:* Bắt chặt chân đế lên mặt bàn phẳng, kiểm tra nguồn DC `6.0 V / ≥ 5 A` cấp riêng vào cầu đấu `V+ / GND` của shield PCA9685, cáp USB nối Arduino Uno R3 với máy tính.
 2. *Hiệu chuẩn góc giữa từng servo:* Nạp `firmware/open_arm_calibrate_90` (cấu hình dao động `27 MHz`) để giữ 6 servo tại `1500 µs`, gắn đĩa horn nhôm 25T thẳng đứng; sau đó nạp `open_arm_5dof.ino` và tinh chỉnh bằng lệnh `R a us` (@tab:pca-channels).
-3. *Kiểm tra tay kẹp:* Lắp cặp ngón `10_tc_finger_a/b`, gửi `G 0` và `G 45` để kiểm tra hai ngón khép chạm giữa và mở đủ `45 mm`. Áo má kẹp `10_tc_sleeve_egg_a/b` chỉ lắp khi thử trứng `Ø52–60 mm`.
+3. *Kiểm tra tay kẹp:* Lắp cặp ngón `10_tc_finger_a/b`, gửi `G 0` và `G 45` để kiểm tra hai ngón khép chạm giữa và mở đủ `45 mm`.
 4. *Bố trí vùng cấp phôi và khay thả:* Đặt vùng cấp 5 vật (Trứng, Lăng trụ tam giác, Lục giác, Lập phương, Trụ) và khay đích trong vùng tối ưu `R = 147 – 227 mm` (`ϕ ∈ [170°, 180°]`); nếu xê dịch khay thì cho camera nhận lại ô trên `web/control/`.
 5. *Thực hiện phép đo:* Đo tầm với thực tế, giữ tải `50 g` trong `30 s`, lặp `5–10` lần trên 5 điểm khả thi đã kiểm chứng IK (`P1–P5`) và thực hiện `10` chu trình gắp – thả cho từng vật thể.
 
@@ -157,4 +156,4 @@ Phần này ghi lại kết quả chạy thuật toán ở Mục 4.6 trên robot
   caption: [Tổng hợp chi phí linh kiện điện tử, cơ cấu chấp hành, phụ kiện cơ khí chính và vật tư bổ sung],
 ) <tab:chi-phi>
 
-Tổng chi phí tạm tính của bảy hạng mục đã có giá là `756 000 VNĐ`, chiếm `50.4%` ngân sách dự kiến `1 500 000 VNĐ`, để lại biên dự phòng `744 000 VNĐ` cho bộ nguồn `6 V / ≥ 5 A`, nhựa in PETG (`~731 g`), bộ vít tự taro, đệm EVA và tuỳ chọn tay điều khiển mini-model.
+Tổng chi phí tạm tính của bảy hạng mục đã có giá là `756 000 VNĐ`, chiếm `50.4%` ngân sách dự kiến `1 500 000 VNĐ`, để lại biên dự phòng `744 000 VNĐ` cho bộ nguồn `6 V / ≥ 5 A`, nhựa in PETG (`~731 g`), bộ vít tự taro và tuỳ chọn tay điều khiển mini-model.

@@ -82,22 +82,16 @@ Tháp đế `01_base_tower` có dạng trụ tròn đường kính ngoài `Ø108
 - *Khớp J1–J4 (MG996R + horn nhôm 25T):* Cả bốn chi tiết nhận lực (`02`, `03`, `04`, `05`) đều có hốc định vị đồng trục `Ø20.6 × 2.5 mm` (khe hở hướng kính `0.30 mm`/bên) ôm đĩa horn nhôm 25 răng (`Ø20.0 × 2.0 mm`, `PCD 14 mm`). Bốn vít `M3×6` (J1 dùng `3×`) chịu cắt thuần tuý kèm `1×` vít tâm `M3`. Má B của J2, J3, J4 có trục phụ đối xứng bằng vít `M4×12` chống vặn xoắn. Riêng J4 bổ sung ống lót `05b_j4_bushing` (`OD 10.0 / ID 4.3 mm`, gờ `Ø13.0 × 1.0 mm`) lồng trong lỗ `Ø10.4 mm`, ăn ren `5.90 mm` vào `04_forearm_joint3`.
 - *Khớp J5 xoay cổ tay (MG90S + cổ bạc trượt):* Theo `cad/params.json` và `cad/stl/README.md`, chi tiết `05_wrist_pitch_joint4` mang cổ trụ đực `Ø32.0 × 11.3 mm` (đoạn lồng ghép `11.0 mm`), trượt trong váy bích `06_wrist_roll_adapter` (lỗ danh định `Ø32.30 mm`, kèm 3 dưỡng thử khe hở `32.30 / 32.40 / 32.50 mm` có thể tích `1.89 / 1.86 / 1.83 cm³`) với cữ cứng cơ khí `±95.0°`. Sừng nhựa 4 cánh `MG90S-Horn-4` *bắt buộc doa từ `Ø1.0` lên `Ø1.8 mm`* trước khi bắt vít `M1.7×5` vào lỗ mồi mù `Ø1.40 mm` trên `06` (ăn ren `2.70 mm`, khuyên ưu tiên 2 cánh dài `±X`).
 
-=== Cụm tay kẹp song song J6 và áo má kẹp tuỳ chọn cho trứng lớn
+=== Cụm tay kẹp song song J6
 
 Cụm tay kẹp cơ sở (`07..10b`) dẫn động bằng MG90S qua bánh răng chủ động $m = 0.7$, $z = 24$ ($R_"pitch" = 8.4" mm"$, cổ `Ø6.2 mm`, mái côn trong `41°` tự đỡ không support), cung cấp 3 biến thể lỗ trục (`spline0.05`, `spline0.10`, `broach480`), khoá bằng vít tâm `M2.5×6`. Đế `07` bắt vào bích `06` bằng `4× M4×12` (mẫu `45 × 25 mm`, ăn ren `7.50 mm`, phải xoay `J5 = ±90°` trước khi siết để tránh vướng vai `05`) và bắt ray chữ T `08` bằng `4× M4×12` (`31 × 18.8 mm`, ăn ren `10.60 mm`).
 
-Cặp ngón `10_tc_finger_a/b` mở tối đa `45 mm`, lớn hơn bề ngang của cả năm vật thử (lớn nhất là trứng `Ø32 mm`), nên cả bộ vật trong báo cáo dùng chung cặp ngón này.
-
-Với trứng cỡ thật `Ø52–60 mm`, vượt quá độ mở của ngón, nhóm thiết kế thêm phụ kiện tuỳ chọn: cặp *áo má kẹp chụp trượt miệng phễu mở rộng* (`10_tc_sleeve_egg_a/b.stl`) bằng phép trừ Boolean B-Rep từ biên dạng `10_tc_finger_a/b.step` (khe hở `0.25 mm`). @fig:egg-sleeve trình bày kết quả kiểm chứng 4 cổng tự động:
-- Thể tích `9.09 cm³`/chiếc, thành mỏng nhất `2.40 mm`, in nằm ngang `0%` support; mặt lưng có lỗ vít khoá `M3` (`Ø2.6 mm`) và rãnh dây rút `4.2 × 1.4 mm` dự phòng.
-- Mở hết cỡ (`G 45`): độ rộng họng đạt `70.9 mm` (sau dán đệm `4 mm`/bên còn `62.9 mm`), *miệng phễu mở rộng `76.62 mm`* (`+16.6 mm` khe dẫn hướng tự định tâm trên trứng `Ø60 mm`).
-- Khép ôm vật: lòng chữ C có rãnh V dọc sâu `2.5 mm` khoá đỉnh `60°` của lăng trụ tam giác, có chỗ dán đệm EVA/silicon mềm.
-- Quét 8 vị trí toàn hành trình (`0..45.85 mm`): chồng lấn lớn nhất `0.000000 mm³`.
+Cặp ngón `10_tc_finger_a/b` mở tối đa `45 mm`, lớn hơn bề ngang của cả năm vật thử (lớn nhất là trứng `Ø32 mm`), nên cả bộ vật dùng chung cặp ngón này (@fig:cum-kep).
 
 #figure(
-  image("../../cad/img/egg_sleeve_verify.png", width: 92%),
-  caption: [Kiểm chứng 4 cổng CAD của cặp áo má kẹp tuỳ chọn cho trứng `Ø52–60 mm` (`10_tc_sleeve_egg_a/b`): (1) mở rộng `76.6 mm` trên trứng `Ø60 mm`, (2) kẹp đóng `Ø60/Ø52 mm`, (3) mặt cắt rãnh V kẹp lăng trụ tam giác `25 mm`, (4) lưới in 3D kín nước],
-) <fig:egg-sleeve>
+  image("../assets/cum-kep-stl.png", width: 30%),
+  caption: [Cụm cổ tay J5 và tay kẹp song song J6 dựng từ bộ STL hiện tại (xanh: hai ngón `10_tc_finger_a/b`)],
+) <fig:cum-kep>
 
 #photo-figure(
   photo-box(
@@ -128,7 +122,7 @@ Dây servo được đi hoàn toàn ở *mặt sau* cánh tay (phía `−Z`, tr�
   caption: [Chiều dài và độ chùng dây servo qua từng khớp (`cad/interference/cables.txt`)],
 ) <tab:cable-slack>
 
-*Quy tắc DFM in 3D:* Toàn bộ `23` tệp STL cơ sở kèm `2` tệp áo má kẹp tuỳ chọn (Phụ lục A, @tab:phu-luc-stl) đặt sẵn mặt in ở `z = 0`, vừa bàn `220 × 220 × 250 mm`, in PETG (vòi `0.4 mm`, lớp `0.2 mm`, riêng bánh răng `0.12–0.16 mm`), 4 vỏ, `30–40%` gyroid infill, *100% không support*. Tổng thể tích đặc 23 tệp cơ sở là `1152 cm³` (`~731 g` PETG với hệ số hiệu dụng `k = 0.5`).
+*Quy tắc DFM in 3D:* Toàn bộ `23` tệp STL cơ sở (Phụ lục A, @tab:phu-luc-stl) đặt sẵn mặt in ở `z = 0`, vừa bàn `220 × 220 × 250 mm`, in PETG (vòi `0.4 mm`, lớp `0.2 mm`, riêng bánh răng `0.12–0.16 mm`), 4 vỏ, `30–40%` gyroid infill, *100% không support*. Tổng thể tích đặc 23 tệp cơ sở là `1152 cm³` (`~731 g` PETG với hệ số hiệu dụng `k = 0.5`).
 
 == Tính toán mô-men, lực kẹp, nguồn điện và kiểm bền FEA
 
@@ -157,11 +151,11 @@ Tại tư thế duỗi thẳng nằm ngang mang vật `50 g` ở đầu ngón (`
   caption: [Phân tích mô-men tĩnh duỗi ngang mang tải `50 g`: (a) so sánh J2–J5 với ngưỡng MG996R ở `6 V` và `4.8 V`; (b) đường cong mô-men J2 theo góc nghiêng $q_2$],
 ) <fig:momen>
 
-Đối với tay kẹp J6 dùng MG90S ($tau_"stall" = 1.8" kgf·cm"$ ở `4.8 V`) dẫn động bánh răng $m = 0.7$, $z = 24$ ($R_"pitch" = 0.84" cm"$), áp dụng @eq:grip-mass với $eta = 0.5$ và hệ số ma sát đệm EVA/silicon tối thiểu $mu = 0.4$ (gia tốc trọng trường $g$ triệt tiêu giữa `kgf` và `kg`):
+Đối với tay kẹp J6 dùng MG90S ($tau_"stall" = 1.8" kgf·cm"$ ở `4.8 V`) dẫn động bánh răng $m = 0.7$, $z = 24$ ($R_"pitch" = 0.84" cm"$), áp dụng @eq:grip-mass với $eta = 0.5$ và hệ số ma sát giả định giữa ngón nhựa và vật nhựa $mu = 0.2$ (ngón không dán đệm) (gia tốc trọng trường $g$ triệt tiêu giữa `kgf` và `kg`):
 
-$ m_"max" = (2 times 0.5 times 0.4 times 1.8" kgf·cm" times 9.81" m/s"^2) / (9.81" m/s"^2 times 0.84" cm") approx 0.857" kg" = 857" g" $
+$ m_"max" = (2 times 0.5 times 0.2 times 1.8" kgf·cm" times 9.81" m/s"^2) / (9.81" m/s"^2 times 0.84" cm") approx 0.429" kg" = 429" g" $
 
-Khi nhân thêm hiệu suất ray trượt chữ T (`~80%`), khối lượng giữ bảo toàn vẫn đạt tối thiểu *`686 g`* — hệ số an toàn *`FoS ≥ 13.7×`* so với tải yêu cầu `50 g`. Kết quả tỷ lệ thuận với hệ số ma sát: nếu dùng ngón trần không dán đệm và lấy $mu = 0.2$ thì còn khoảng `343 g` (`FoS ≈ 6.9×`).
+Khi nhân thêm hiệu suất ray trượt chữ T (`~80%`), khối lượng giữ được còn khoảng *`343 g`* — hệ số an toàn *`FoS ≥ 6.8×`* so với tải yêu cầu `50 g`.
 
 === Kiểm bền phần tử hữu hạn (SolidWorks Static FEA)
 

@@ -66,7 +66,7 @@ Các nâng cấp cốt lõi của phiên bản mới `open_arm_5dof` so với ph
 
 == Cơ sở tham khảo và bản quyền
 
-Cơ cấu kẹp song song cơ sở (đế giữ servo kẹp, ray trượt chữ T và hai thanh răng – ngón kẹp ban đầu) kế thừa thiết kế mã nguồn mở của *Techniccontroller* phát hành theo giấy phép MIT [8]. Toàn bộ các tệp bản quyền gốc được lưu giữ nguyên vẹn trong thư mục `cad/vendor/techniccontroller/license.txt`. Nhóm đã chỉnh sửa trực tiếp trên mô hình B-Rep để lấp đặc đáy đế `07`, bổ sung mặt bích bắt vít `M4×12` tự taro, vát gân `45°` tự đỡ cho ray chữ T (loại bỏ hoàn toàn nhu cầu support), thiết kế lại bánh răng chủ động mô-đun `0.7` gồm `24` răng với ba biến thể lỗ trục và bổ sung cặp áo má kẹp chụp trượt tuỳ chọn cho trứng lớn.
+Cơ cấu kẹp song song cơ sở (đế giữ servo kẹp, ray trượt chữ T và hai thanh răng – ngón kẹp ban đầu) kế thừa thiết kế mã nguồn mở của *Techniccontroller* phát hành theo giấy phép MIT [8]. Toàn bộ các tệp bản quyền gốc được lưu giữ nguyên vẹn trong thư mục `cad/vendor/techniccontroller/license.txt`. Nhóm đã chỉnh sửa trực tiếp trên mô hình B-Rep để lấp đặc đáy đế `07`, bổ sung mặt bích bắt vít `M4×12` tự taro, vát gân `45°` tự đỡ cho ray chữ T (loại bỏ hoàn toàn nhu cầu support), thiết kế lại bánh răng chủ động mô-đun `0.7` gồm `24` răng với ba biến thể lỗ trục.
 
 Toàn bộ phần thân cánh tay 5 bậc tự do (`01_base_tower` tới `06_wrist_roll_adapter`), đế tháp tích hợp điện tử hai tầng, giá đỡ camera Galaxy A03s, mã tính toán động học MATLAB, firmware Arduino Uno R3, mô phỏng vật lý MuJoCo và ứng dụng điều khiển web đều do nhóm tự thiết kế và xây dựng.
 

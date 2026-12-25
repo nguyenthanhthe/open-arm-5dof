@@ -60,7 +60,7 @@ Khi trục servo truyền mô-men $tau_"servo"$ (đơn vị `N·m`) vào bánh r
 
 $ F_n = tau_"servo" / R_"pitch" $ <eq:rack-f>
 
-Do hai ngón kẹp ép đồng thời từ hai phía lên vật thể có hệ số ma sát tiếp xúc $mu$ giữa vật và bề mặt đệm má kẹp, tổng lực ma sát giữ vật chống lại trọng lực là:
+Do hai ngón kẹp ép đồng thời từ hai phía lên vật thể có hệ số ma sát tiếp xúc $mu$ giữa vật và bề mặt má kẹp, tổng lực ma sát giữ vật chống lại trọng lực là:
 
 $ F_"giữ" = 2 mu F_n = (2 mu tau_"servo") / R_"pitch" $ <eq:grip-hold>
 

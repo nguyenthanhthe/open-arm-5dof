@@ -83,6 +83,6 @@
   ([Dây nối dài servo 3 chân 30 cm], [5], [6 000], [30 000]),
   ([Nguồn DC 6 V / ≥ 5 A cấp riêng servo], [1], [[Cần điền]], [[Cần điền]]),
   ([Nhựa in 3D PETG (~731 g, k = 0.5)], [1 cuộn], [[Cần điền]], [[Cần điền]]),
-  ([Vít tự taro M4×12, M3×6, M2×6, đệm EVA 4 mm], [1 bộ], [[Cần điền]], [[Cần điền]]),
+  ([Vít tự taro M4×12, M3×6, M2×6], [1 bộ], [[Cần điền]], [[Cần điền]]),
   ([Mini-model tuỳ chọn: 6× WH148 + CD74HC4067], [1 bộ], [[Cần điền]], [[Cần điền]]),
 )

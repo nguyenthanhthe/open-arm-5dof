@@ -121,7 +121,7 @@ def fig_architecture():
                 fontsize=7.2, fontweight="bold", color=SLATE, zorder=1)
 
     # Cột 1
-    box(3.2, 33.8, 21.1, 8.2, "Web Control", "WebSerial · IK · Quỹ đạo\nDemo 4 vật · MediaPipe", fc="white", ec=BLUE)
+    box(3.2, 33.8, 21.1, 8.2, "Web Control", "WebSerial · IK · Quỹ đạo\nCamera tự gắp · MediaPipe", fc="white", ec=BLUE)
     box(3.2, 24.0, 21.1, 7.6, "Tay cầm Xbox / Script", "Python · Đường cong bậc 2\nVùng chết 0.12", fc="white", ec=BLUE)
     box(3.2, 14.8, 21.1, 7.0, "Mini-model (tuỳ chọn)", "6× biến trở WH148\nMux CD74HC4067 → A0", fc="white", ec=SLATE)
 
@@ -136,7 +136,7 @@ def fig_architecture():
     # Cột 3
     box(73.5, 32.5, 25.0, 9.2, "4× Servo MG996R", "J1 Đế · J2 Vai\nJ3 Khuỷu · J4 Cổ tay pitch\n(Kênh 0, 1, 2, 3)", fc="white", ec=AMBER)
     box(73.5, 21.3, 25.0, 8.9, "2× Servo MG90S", "J5 Xoay bàn tay (Kênh 4)\nJ6 Kẹp bánh răng (Kênh 5)", fc="white", ec=AMBER)
-    box(73.5, 14.6, 25.0, 4.9, "Áo má kẹp + Đệm EVA", "Miệng phễu 76.62 mm (4 vật)", fc="#fef3c7", ec=AMBER)
+    box(73.5, 14.6, 25.0, 4.9, "Ngón kẹp song song", "Mở 0–45 mm · 5 vật thử", fc="#fef3c7", ec=AMBER)
 
     # Hàng dưới: Nguồn & Camera
     box(3.2, 2.0, 25.5, 7.6, "Camera Galaxy A03s", "Giá đỡ chân đế #4 (FOV 54.6°)\nGóc chúc 71.18° · USB ADB", fc="#f8fafc", ec=SLATE)
