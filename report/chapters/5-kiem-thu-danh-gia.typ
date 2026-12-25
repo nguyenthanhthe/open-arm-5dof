@@ -89,13 +89,13 @@ Thử nghiệm trên robot được thực hiện theo các bước sau:
 
 #photo-figure(
   photo-box(
-    img-content: if photo-config.testbed-4objects.enabled { image("../assets/photos/" + photo-config.testbed-4objects.filename, width: 92%) },
+    img-content: if photo-config.testbed-4objects.enabled { image("../assets/photos/" + photo-config.testbed-4objects.filename, width: 66%) },
     enabled: photo-config.testbed-4objects.enabled,
     filename: photo-config.testbed-4objects.filename,
     hint: photo-config.testbed-4objects.hint,
     height: 3.6cm,
   ),
-  caption: [Bố trí thử nghiệm gồm cánh tay, năm vật và khuôn],
+  caption: [Bố trí thử nghiệm gồm cánh tay, năm vật, khuôn và giá camera (đã tách nền)],
 ) <fig:photo-testbed>
 
 == Kết quả đo trên robot thực tế

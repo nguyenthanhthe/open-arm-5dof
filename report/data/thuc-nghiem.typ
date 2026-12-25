@@ -7,12 +7,12 @@
 
 #let photo-config = (
   full-arm: (
-    enabled: false,
+    enabled: true,
     filename: "photo_01_full_arm.jpg",
     hint: "Toàn cảnh cánh tay đã lắp xong trên bàn, chụp chéo để thấy đủ các khớp.",
   ),
   wrist-gripper: (
-    enabled: false,
+    enabled: true,
     filename: "photo_02_wrist_gripper.jpg",
     hint: "Cận cảnh cổ tay và tay kẹp, thấy rõ hai ngón.",
   ),
@@ -22,7 +22,7 @@
     hint: "Cận cảnh Arduino, mạch PCA9685, dây nguồn 6 V và sáu dây servo.",
   ),
   testbed-4objects: (
-    enabled: false,
+    enabled: true,
     filename: "photo_04_testbed_4objects.jpg",
     hint: "Toàn cảnh bàn thử: cánh tay, đủ năm vật và khuôn.",
   ),
