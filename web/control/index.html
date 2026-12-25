@@ -4144,12 +4144,14 @@ const vision = (() => {
     }
     // lỗ trông kín vẫn có thể là vật đứng lệch che mất lỗ. Vật nằm trong lỗ thì không xoay quá ~5° được: soi góc và chỗ của mặt trên
     if (ho != null && SO_CANH[lop]) {
-      const m6 = doMat(lop, A, B, DAY_KHUON), m = doMat(lop, A, B), r = m6 && m && (m.diem > m6.diem ? m : m6);   // m6: coi như nằm trong lỗ · m: coi như đứng trên mặt khuôn
-      if (r && r.diem >= 0.38 && (Math.abs(r.xoay) > 8 || m.diem > m6.diem + 0.08 || (r === m6 && m6.mm > 7))) {
+      // m6: coi như nằm trong lỗ, chỉ soi quanh tâm lỗ (soi rộng thì bắt nhầm hình giống nó ở cách 17 mm, vật vào rồi vẫn bị gắp lại) · m: coi như đứng trên mặt khuôn
+      const m6 = doMat(lop, A, B, DAY_KHUON, 6), m = doMat(lop, A, B), S = sangLo(lop, A), L = m && t.cham(m.t[0], m.t[1], m.xoay).L;
+      const cheKin = !!m && (!S || S.T.filter((q) => trongDaGiac(q, L)).length >= 0.75 * S.T.length), r = m6 && m && (cheKin && m.diem > m6.diem ? m : m6);   // đứng ở chỗ đó thì có che kín được lỗ không
+      if (r && r.diem >= 0.38 && (r === m ? Math.abs(m.xoay) > 8 || m.diem > m6.diem + 0.08 : cheKin && Math.abs(m6.xoay) > 12)) {
         log(`${LOP[lop]}: lỗ bị che kín nhưng vật còn đứng trên khuôn, xoay ${m.xoay.toFixed(0)}°, lệch ${m.mm.toFixed(1)} mm (khớp ${m.diem.toFixed(2)} / trong lỗ ${m6.diem.toFixed(2)}).`);
         return { lech: m.r, xoay: m.xoay, ho, m };
       }
-      if (r && ho < 0.04 && m6.diem >= 0.42 && m6.diem > m.diem + 0.03 && v.diem >= 0.3) return { vao: true, chac: true };
+      if (r === m6 && r && ho < 0.04 && m6.diem >= 0.42 && m6.diem > m.diem + 0.03 && v.diem >= 0.3) return { vao: true, chac: true };
     }
     log(`${LOP[lop]}: khớp trong lỗ ${v.diem.toFixed(2)}, khớp trên mặt khuôn ${t.diem.toFixed(2)} (lệch ${t.mm.toFixed(1)} mm).`);
     if (lop === 'egg' && !e && t.mm < 14) return { vao: true };   // quả trứng tròn: tâm còn nằm trên miệng lỗ (Ø36) thì chỉ có thể lọt xuống, không đứng trên mặt khuôn được
