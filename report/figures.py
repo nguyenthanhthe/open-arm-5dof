@@ -74,118 +74,68 @@ def save_svg(fig, name: str):
 # 1. Sơ đồ kiến trúc tổng thể hệ thống (đường nối sạch, không cắt qua hộp)
 # ---------------------------------------------------------------------------
 def fig_architecture():
-    fig, ax = plt.subplots(figsize=(9.4, 4.7))
-    ax.set_xlim(0, 102)
-    ax.set_ylim(0, 50)
+    """Sơ đồ khối: tín hiệu đi từ camera, máy tính tới servo; nguồn servo tách riêng."""
+    fig, ax = plt.subplots(figsize=(9.4, 3.7))
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 40)
     ax.axis("off")
 
-    def box(x, y, w, h, title, sub="", fc=LIGHT, ec=NAVY, lw=1.2, tc="#0f172a"):
-        ax.add_patch(FancyBboxPatch(
-            (x, y), w, h,
-            boxstyle="round,pad=0.3,rounding_size=0.9",
-            facecolor=fc, edgecolor=ec, linewidth=lw, zorder=3,
-        ))
-        if sub:
-            ax.text(x + w / 2, y + h * 0.66, title, ha="center", va="center",
-                    fontsize=8.3, fontweight="bold", color=tc, zorder=4)
-            ax.text(x + w / 2, y + h * 0.30, sub, ha="center", va="center",
-                    fontsize=7.0, color=SLATE, linespacing=1.25, zorder=4)
-        else:
-            ax.text(x + w / 2, y + h / 2, title, ha="center", va="center",
-                    fontsize=8.3, fontweight="bold", color=tc, zorder=4)
+    def box(x, y, w, h, title, sub, fc, ec):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.2,rounding_size=1.0",
+                                    facecolor=fc, edgecolor=ec, linewidth=1.5, zorder=3))
+        ax.text(x + w / 2, y + h * 0.70, title, ha="center", va="center", fontsize=9.3,
+                fontweight="bold", color="#0f172a", zorder=4)
+        ax.text(x + w / 2, y + h * 0.32, sub, ha="center", va="center", fontsize=8.8,
+                color=SLATE, linespacing=1.3, zorder=4)
 
-    def orth_arrow(pts, color=NAVY, ls="-", lw=1.15, arrow=True):
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        if arrow:
-            ax.plot(xs[:-1], ys[:-1], color=color, ls=ls, lw=lw, zorder=2)
-            ax.add_patch(FancyArrowPatch(
-                pts[-2], pts[-1], arrowstyle="-|>", mutation_scale=10.5,
-                linewidth=lw, color=color, linestyle=ls, zorder=2,
-            ))
-        else:
-            ax.plot(xs, ys, color=color, ls=ls, lw=lw, zorder=2)
+    def arrow(a, b, txt, color=NAVY, dy=1.6, dx=0, ha="center"):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=14, linewidth=1.7,
+                                     color=color, zorder=2, shrinkA=0, shrinkB=0))
+        ax.text((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy, txt, ha=ha, va="center",
+                fontsize=8.4, color=color)
 
-    groups = [
-        (1.5, 13.0, 24.5, 34.5, "LỚP ĐIỀU KHIỂN & NHẬN THỨC", LIGHT_BLUE, "#93c5fd"),
-        (33.5, 13.0, 31.0, 34.5, "LỚP XỬ LÝ & ĐIỀU CHẾ XUNG", LIGHT_TEAL, "#5eead4"),
-        (71.5, 13.0, 29.0, 34.5, "LỚP CƠ CẤU CHẤP HÀNH", LIGHT_AMBER, "#fcd34d"),
-    ]
-    for gx, gy, gw, gh, gl, gfc, gec in groups:
-        ax.add_patch(FancyBboxPatch(
-            (gx, gy), gw, gh,
-            boxstyle="round,pad=0.25,rounding_size=1.2",
-            facecolor=gfc, edgecolor=gec, linewidth=1.0, linestyle="--", zorder=0,
-        ))
-        ax.text(gx + gw / 2, gy + gh - 2.2, gl, ha="center", va="center",
-                fontsize=7.2, fontweight="bold", color=SLATE, zorder=1)
+    y, h, w = 21, 13, 18.5
+    box(0.5, y, w, h, "Camera", "Điện thoại A03s\nnhìn từ trên xuống", LIGHT, SLATE)
+    box(27, y, w, h, "Máy tính", "Nhận dạng vật,\ntính góc các khớp", LIGHT_BLUE, BLUE)
+    box(53.5, y, w, h, "Mạch Arduino", "cùng mạch PCA9685,\nđổi góc thành xung", LIGHT_TEAL, TEAL)
+    box(80.5, y, w, h, "6 servo", "5 khớp quay\nvà tay kẹp", LIGHT_AMBER, AMBER)
+    arrow((19.3, 27.5), (26.7, 27.5), "hình", SLATE)
+    arrow((45.8, 27.5), (53.2, 27.5), "góc", BLUE)
+    arrow((72.3, 27.5), (80.2, 27.5), "xung", AMBER)
 
-    # Cột 1
-    box(3.2, 33.8, 21.1, 8.2, "Web Control", "WebSerial · IK · Quỹ đạo\nCamera tự gắp · MediaPipe", fc="white", ec=BLUE)
-    box(3.2, 24.0, 21.1, 7.6, "Tay cầm Xbox / Script", "Python · Đường cong bậc 2\nVùng chết 0.12", fc="white", ec=BLUE)
-    box(3.2, 14.8, 21.1, 7.0, "Mini-model (tuỳ chọn)", "6× biến trở WH148\nMux CD74HC4067 → A0", fc="white", ec=SLATE)
-
-    # Cột 2
-    box(35.5, 29.2, 27.0, 12.6, "Arduino Uno R3",
-        "Giao thức v3 (115 200 bps)\nVòng lặp 50 Hz không trôi\nQuỹ đạo bậc 5 · S H/M/L\nEEPROM hoãn 3.5 s",
-        fc="white", ec=TEAL, lw=1.35)
-    box(35.5, 14.8, 27.0, 10.0, "Shield PCA9685 (0x40)",
-        "16 kênh PWM 12-bit · 50 Hz\nOscillator 27 MHz · Kênh 0–5\nXung 500–2500 µs (J6: 600–2144)",
-        fc="white", ec=TEAL, lw=1.35)
-
-    # Cột 3
-    box(73.5, 32.5, 25.0, 9.2, "4× Servo MG996R", "J1 Đế · J2 Vai\nJ3 Khuỷu · J4 Cổ tay pitch\n(Kênh 0, 1, 2, 3)", fc="white", ec=AMBER)
-    box(73.5, 21.3, 25.0, 8.9, "2× Servo MG90S", "J5 Xoay bàn tay (Kênh 4)\nJ6 Kẹp bánh răng (Kênh 5)", fc="white", ec=AMBER)
-    box(73.5, 14.6, 25.0, 4.9, "Ngón kẹp song song", "Mở 0–45 mm · 5 vật thử", fc="#fef3c7", ec=AMBER)
-
-    # Hàng dưới: Nguồn & Camera
-    box(3.2, 2.0, 25.5, 7.6, "Camera Galaxy A03s", "Giá đỡ đặt đối diện cánh tay\nNhìn từ trên xuống · USB ADB", fc="#f8fafc", ec=SLATE)
-    box(35.5, 2.0, 27.0, 7.6, "Nguồn logic USB 5 V", "Cấp riêng Arduino Uno R3\n(tách biệt nguồn công suất)", fc="#f8fafc", ec=TEAL)
-    box(69.5, 2.0, 29.0, 7.6, "Nguồn 6.0 V / ≥ 5 A", "Cấp trực tiếp cầu đấu V+/GND\nshield PCA9685 (khuyên 8–10 A)", fc=LIGHT_RED, ec=RED, tc=RED)
-
-    # Đường nối trực giao qua khoảng trống x=26..33.5 và x=64.5..71.5
-    orth_arrow([(24.6, 37.9), (35.2, 37.9)], color=BLUE)
-    ax.text(29.8, 39.7, "USB Serial", fontsize=6.5, color=BLUE, ha="center",
-            bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
-
-    orth_arrow([(24.6, 27.8), (29.8, 27.8), (29.8, 35.4), (35.2, 35.4)], color=BLUE)
-    ax.text(29.8, 30.8, "USB", fontsize=6.2, color=BLUE, ha="center",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-
-    orth_arrow([(24.6, 18.3), (31.6, 18.3), (31.6, 32.0), (35.2, 32.0)], color=SLATE, ls="--")
-    ax.text(29.8, 19.7, "A0 / D2–5", fontsize=6.1, color=SLATE, ha="center",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-
-    # Camera -> Web Control dọc biên trái ngoài các hộp (x=0.8)
-    orth_arrow([(3.0, 5.8), (0.7, 5.8), (0.7, 37.9), (2.9, 37.9)], color=SLATE, ls=":")
-    ax.text(2.1, 11.1, "USB ADB video", fontsize=6.2, color=SLATE, ha="left",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-
-    # Uno -> PCA9685
-    orth_arrow([(49.0, 28.9), (49.0, 25.1)], color=TEAL)
-    ax.text(56.0, 27.0, "I2C 400 kHz (A4/A5)", fontsize=6.4, color=TEAL, ha="center", va="center")
-
-    # PCA9685 -> Servos (qua khe x=64.5..71.5)
-    orth_arrow([(62.8, 21.5), (67.8, 21.5), (67.8, 37.1), (73.2, 37.1)], color=AMBER)
-    ax.text(67.8, 39.2, "CH0–3", fontsize=6.4, color=AMBER, ha="center", fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-    orth_arrow([(62.8, 18.5), (69.6, 18.5), (69.6, 25.8), (73.2, 25.8)], color=AMBER)
-    ax.text(67.8, 23.0, "CH4–5", fontsize=6.4, color=AMBER, ha="center", fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-
-    # Servo J6 -> Áo kẹp
-    orth_arrow([(86.0, 21.0), (86.0, 19.7)], color=AMBER)
-
-    # Nguồn 5V -> Uno/Shield (dưới khe x=49)
-    orth_arrow([(49.0, 9.9), (49.0, 14.5)], color=TEAL)
-    ax.text(52.0, 11.4, "5 V logic", fontsize=6.3, color=TEAL, ha="left")
-
-    # Nguồn 6V -> PCA9685 V+/GND
-    orth_arrow([(84.0, 9.9), (84.0, 11.6), (59.5, 11.6), (59.5, 14.5)], color=RED)
-    ax.text(72.0, 10.6, "6 V / GND chung", fontsize=6.4, color=RED, ha="center",
-            bbox=dict(boxstyle="round,pad=0.1", fc="white", ec="none"))
-
+    box(27, 2, w, 9.5, "Nguồn 5 V", "từ cổng USB", LIGHT, TEAL)
+    box(80.5, 2, w, 9.5, "Nguồn 6 V riêng", "tối thiểu 5 A", LIGHT_RED, RED)
+    ax.plot([45.8, 62.7], [6.7, 6.7], color=TEAL, lw=1.7, zorder=2)
+    arrow((62.7, 6.7), (62.7, 20.6), "nuôi mạch\nđiều khiển", TEAL, dy=1.5, dx=-1, ha="right")
+    arrow((89.7, 11.9), (89.7, 20.6), "nuôi servo", RED, dy=0, dx=-1, ha="right")
+    ax.text(50, 38.2, "Mũi tên ngang: đường đi của tín hiệu.   Mũi tên dọc: đường cấp điện.",
+            ha="center", va="center", fontsize=8.8, color=SLATE, style="italic")
     save_svg(fig, "kien-truc-he-thong.svg")
+
+
+def fig_joints():
+    """Ghi tên từng khớp lên hình dựng từ STL."""
+    img = plt.imread(OUT / "mo-hinh-lap-rap-stl.png")
+    fig, ax = plt.subplots(figsize=(8.0, 5.9))
+    ax.imshow(img)
+    ax.set_xlim(-330, 1000)
+    ax.set_ylim(850, 30)
+    ax.axis("off")
+    for (x, y), ty, name, sub in [
+        ((262, 112), 95, "J6  Kẹp", "đóng, mở hai ngón"),
+        ((288, 205), 200, "J5  Xoay bàn tay", "xoay vật cho khớp ô"),
+        ((282, 284), 305, "J4  Gập cổ tay", "giữ bàn tay chúc xuống"),
+        ((282, 413), 420, "J3  Khuỷu", "vươn ra, co vào"),
+        ((282, 592), 545, "J2  Vai", "nâng, hạ cả cánh tay"),
+        ((225, 660), 665, "J1  Đế", "quay trái, phải"),
+    ]:
+        ax.annotate("", (x, y), xytext=(28, ty), arrowprops=dict(arrowstyle="-", color=RED, lw=1.3))
+        ax.scatter([x], [y], s=26, color=RED, zorder=5)
+        ax.text(20, ty - 13, name, ha="right", va="center", fontsize=11, fontweight="bold", color=NAVY)
+        ax.text(20, ty + 19, sub, ha="right", va="center", fontsize=9, color=SLATE)
+    ax.text(615, 235, "Khay giữ\nđiện thoại", ha="center", va="center", fontsize=10, color=NAVY, fontweight="bold")
+    ax.text(845, 450, "Giá đỡ\ncamera", ha="left", va="center", fontsize=10, color=NAVY, fontweight="bold")
+    save_svg(fig, "cac-khop.svg")
 
 
 # ---------------------------------------------------------------------------
@@ -226,9 +176,9 @@ def fig_kinematics():
     ax1.annotate("J2 (vai)", (pts[1, 0], pts[1, 1]), xytext=(-12, 130), fontsize=7.6, color="#0f172a", fontweight="bold", ha="right")
     ax1.annotate("J3 (khuỷu)", (pts[2, 0], pts[2, 1]), xytext=(pts[2, 0] - 8, pts[2, 1] + 24),
                  fontsize=7.6, color="#0f172a", fontweight="bold", ha="center")
-    ax1.annotate("J4 (pitch)", (pts[3, 0], pts[3, 1]), xytext=(pts[3, 0] + 16, pts[3, 1] + 16),
+    ax1.annotate("J4 (cổ tay)", (pts[3, 0], pts[3, 1]), xytext=(pts[3, 0] + 16, pts[3, 1] + 16),
                  fontsize=7.6, color="#0f172a", fontweight="bold", ha="left")
-    ax1.annotate("J5 (roll)", (pts[4, 0], pts[4, 1]), xytext=(pts[4, 0] + 14, pts[4, 1] + 2),
+    ax1.annotate("J5 (xoay)", (pts[4, 0], pts[4, 1]), xytext=(pts[4, 0] + 14, pts[4, 1] + 2),
                  fontsize=7.5, color=TEAL, fontweight="bold", ha="left")
     ax1.annotate("Đầu kẹp\n(r, Y)", (pts[5, 0], pts[5, 1]), xytext=(pts[5, 0] + 14, pts[5, 1] + 6),
                  fontsize=7.4, color=TEAL, fontweight="bold", ha="left", va="center")
@@ -264,9 +214,9 @@ def fig_kinematics():
     ax1.set_xlim(-86, 290)
     ax1.set_ylim(-44, 332)
     ax1.set_aspect("equal")
-    ax1.set_title("(a) Mặt phẳng đứng của tay máy (đơn vị: mm)", fontsize=9.1, fontweight="bold", pad=8)
+    ax1.set_title("(a) Nhìn từ bên hông (mm)", fontsize=9.1, fontweight="bold", pad=8)
     ax1.set_xlabel("Khoảng cách phía trước r (mm)", fontsize=8.4)
-    ax1.set_ylabel("Độ cao Y (mm)", fontsize=8.4)
+    ax1.set_ylabel("Độ cao so với mặt bàn (mm)", fontsize=8.4)
     ax1.grid(True, linestyle=":", alpha=0.5, color=GRID)
 
     # Panel phải: mặt bằng (X, Z) bù lệch e = -17.9 mm
@@ -303,7 +253,7 @@ def fig_kinematics():
     ax2.set_ylim(-218, 188)
     ax2.invert_yaxis()
     ax2.set_aspect("equal")
-    ax2.set_title("(b) Mặt bằng (X, Z): bù độ lệch trục J5", fontsize=9.1, fontweight="bold", pad=8)
+    ax2.set_title("(b) Nhìn từ trên xuống", fontsize=9.1, fontweight="bold", pad=8)
     ax2.set_xlabel("Trục X (mm)", fontsize=8.4)
     ax2.set_ylabel("Trục Z (mm)", fontsize=8.4)
     ax2.legend(loc="lower left", fontsize=6.9, framealpha=0.95)
@@ -352,7 +302,6 @@ def fig_workspace():
             ok.append(found)
         return rs[np.array(ok)]
 
-    rs_cad = feasible_band(25.0, -135.0, 45.0, -90.0)
     rs_fw = feasible_band(25.0, -80.0, 90.0, -85.0)
     sc_mask = (a.ravel() >= np.deg2rad(75)) & (b.ravel() <= np.deg2rad(-120)) & (c.ravel() <= np.deg2rad(-60)) & keep
 
@@ -360,12 +309,12 @@ def fig_workspace():
     rng = np.random.default_rng(7)
     idx = rng.choice(len(r_k), size=min(4800, len(r_k)), replace=False)
     ax.scatter(r_k[idx], h_k[idx], s=3.2, color="#93c5fd", alpha=0.42, edgecolors="none",
-               label="Vùng với tới (giới hạn CAD)")
+               label="Đầu kẹp tới được")
     if sc_mask.any():
         sc_idx = np.where(sc_mask)[0]
         sc_idx = rng.choice(sc_idx, size=min(500, len(sc_idx)), replace=False)
         ax.scatter(r[sc_idx], h[sc_idx], s=4.8, color="#ef4444", alpha=0.58, edgecolors="none",
-                   label="Tự va chạm (J2≥75°, J3≤−120°, J4≤−60°)")
+                   label="Tay chạm vào đế (đã khoá)")
 
     ax.axhline(0, color=SLATE, linewidth=1.5)
     ax.add_patch(Rectangle((-54, 0), 108, 83, facecolor="#e2e8f0", edgecolor=SLATE, linewidth=0.9, zorder=3))
@@ -373,28 +322,25 @@ def fig_workspace():
 
     if len(rs_fw):
         ax.plot([rs_fw.min(), rs_fw.max()], [25, 25], color="#0ea5e9", linewidth=6.2, alpha=0.55,
-                solid_capstyle="round", label=f"ϕ=180° FW: {rs_fw.min():.0f}–{rs_fw.max():.0f} mm", zorder=4)
-    if len(rs_cad):
-        ax.plot([rs_cad.min(), rs_cad.max()], [25, 25], color=TEAL, linewidth=4.8,
-                solid_capstyle="round", label=f"ϕ=180° CAD: {rs_cad.min():.0f}–{rs_cad.max():.0f} mm", zorder=5)
+                solid_capstyle="round", label=f"Gắp thẳng đứng: {rs_fw.min():.0f}–{rs_fw.max():.0f} mm", zorder=4)
     ax.scatter([200], [25], marker="*", s=130, color="#f59e0b", edgecolor="#78350f", linewidth=0.7,
-               label="Điểm chuẩn r = 200 mm", zorder=6)
+               label="Mốc yêu cầu 200 mm", zorder=6)
 
     ax.scatter([L1 + L2 + L34], [H], s=42, color=BLUE, zorder=6)
-    ax.annotate(f"({L1+L2+L34:.2f}, {H:.0f})",
+    ax.annotate("Vươn ngang 335 mm",
                 (L1 + L2 + L34, H), xytext=(228, 182), fontsize=7.3, color=NAVY, fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=BLUE, lw=0.85))
     ax.scatter([0], [H + L1 + L2 + L34], s=42, color=NAVY, zorder=6)
-    ax.annotate(f"(0, {H+L1+L2+L34:.2f})",
+    ax.annotate("Cao nhất 463 mm",
                 (0, H + L1 + L2 + L34), xytext=(-165, 444), fontsize=7.3, color=NAVY, fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=NAVY, lw=0.85))
 
     ax.set_xlim(-205, 365)
     ax.set_ylim(-15, 495)
     ax.set_aspect("equal")
-    ax.set_xlabel("Khoảng cách hướng tâm r (mm)", fontsize=8.8)
-    ax.set_ylabel("Độ cao Y (mm)", fontsize=8.8)
-    ax.set_title("(a) Không gian làm việc & dải gắp ϕ = 180°", fontsize=9.2, fontweight="bold", pad=8)
+    ax.set_xlabel("Khoảng cách tới trục đế (mm)", fontsize=8.8)
+    ax.set_ylabel("Độ cao so với mặt bàn (mm)", fontsize=8.8)
+    ax.set_title("(a) Vùng đầu kẹp tới được (nhìn từ bên hông)", fontsize=9.2, fontweight="bold", pad=8)
     ax.grid(True, linestyle=":", alpha=0.55, color=GRID)
     ax.legend(loc="upper right", fontsize=6.6, framealpha=0.95, edgecolor=GRID)
     save_svg(fig, "vung-lam-viec.svg")
@@ -418,9 +364,9 @@ def fig_poses():
     ax.add_patch(Rectangle((-42, 0), 84, 34, facecolor="#e2e8f0", edgecolor=SLATE, linewidth=0.9))
 
     configs = [
-        ([0, 0, 0, 0, 0], NAVY, "Đứng thẳng (q = 0)", "-o"),
-        ([0, 90, 0, 0, 0], BLUE, "Duỗi ngang (q₂ = 90°)", "-s"),
-        ([0, 71.8, 26.8, 81.4, 0], TEAL, "Gắp r = 200 mm (h = 25 mm)", "-^"),
+        ([0, 0, 0, 0, 0], NAVY, "Đứng thẳng", "-o"),
+        ([0, 90, 0, 0, 0], BLUE, "Duỗi ngang", "-s"),
+        ([0, 71.8, 26.8, 81.4, 0], TEAL, "Gắp vật cách đế 200 mm", "-^"),
     ]
     for q_deg, col, lbl, mk in configs:
         rh = fk_rh(q_deg)
@@ -428,19 +374,19 @@ def fig_poses():
                 markerfacecolor="white", markeredgewidth=1.8, label=lbl, zorder=4)
 
     ax.scatter([200], [25], marker="*", s=130, color="#f59e0b", edgecolor="#78350f", linewidth=0.7, zorder=6)
-    ax.annotate("Tầm với 334.55 mm", (334.55, 128), xytext=(205, 168),
+    ax.annotate("Tầm với 335 mm", (334.55, 128), xytext=(205, 168),
                 fontsize=7.3, color=BLUE, fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=BLUE, lw=0.85))
-    ax.annotate("Y = 462.55 mm", (0, 462.55), xytext=(26, 444),
+    ax.annotate("Cao 463 mm", (0, 462.55), xytext=(26, 444),
                 fontsize=7.3, color=NAVY, fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=NAVY, lw=0.85))
 
     ax.set_xlim(-55, 365)
     ax.set_ylim(-15, 495)
     ax.set_aspect("equal")
-    ax.set_xlabel("Khoảng cách hướng tâm r (mm)", fontsize=8.8)
-    ax.set_ylabel("Độ cao Y (mm)", fontsize=8.8)
-    ax.set_title("(b) Ba tư thế đặc trưng kiểm chứng MATLAB", fontsize=9.2, fontweight="bold", pad=8)
+    ax.set_xlabel("Khoảng cách tới trục đế (mm)", fontsize=8.8)
+    ax.set_ylabel("Độ cao so với mặt bàn (mm)", fontsize=8.8)
+    ax.set_title("(b) Ba tư thế tiêu biểu", fontsize=9.2, fontweight="bold", pad=8)
     ax.grid(True, linestyle=":", alpha=0.55, color=GRID)
     ax.legend(loc="upper right", fontsize=7.0, framealpha=0.95, edgecolor=GRID)
     save_svg(fig, "tu-the-dac-trung.svg")
@@ -450,59 +396,27 @@ def fig_poses():
 # 5. Biểu đồ mô-men tĩnh khớp J2–J5 (đúng cad/stl/README.md: oa_export.loads)
 # ---------------------------------------------------------------------------
 def fig_torque():
-    labels = [
-        "J2 — Vai\n(k=0.5)",
-        "J2 — Vai\n(k=1.0, đặc)",
-        "J3 — Khuỷu\n(k=0.5)",
-        "J4 — Cổ tay\n(k=0.5)",
-        "J5 — Xoay\n(k=0.5)",
-    ]
-    values = [8.46, 11.58, 3.57, 1.35, 0.01]
-    colors = [TEAL, RED, BLUE, "#64748b", "#94a3b8"]
-
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 3.9), gridspec_kw={"width_ratios": [1.22, 1.0]})
-
-    x = np.arange(len(labels))
-    bars = ax1.bar(x, values, width=0.58, color=colors, edgecolor=SLATE, linewidth=0.8)
-    ax1.axhline(11.0, color=RED, linestyle="--", linewidth=1.3, label="Mô-men kẹt MG996R (6 V): 11.0 kgf·cm")
-    ax1.axhline(9.4, color=AMBER, linestyle=":", linewidth=1.3, label="Mô-men kẹt MG996R (4.8 V): 9.4 kgf·cm")
-
-    for i, (b, v) in enumerate(zip(bars, values)):
-        stall = 2.2 if i == 4 else 11.0
-        pct = 100.0 * v / stall
-        ax1.text(b.get_x() + b.get_width() / 2, v + 0.25, f"{v:.2f}\n({pct:.1f}%)",
-                 ha="center", va="bottom", fontsize=7.1, fontweight="bold", color="#0f172a")
-
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, fontsize=7.2)
-    ax1.set_ylabel("Mô-men tĩnh τ (kgf·cm)", fontsize=8.9)
-    ax1.set_ylim(0, 14.5)
-    ax1.set_title("(a) Mô-men duỗi ngang (vật 50 g, oa_export.loads)", fontsize=9.0, fontweight="bold", pad=7)
-    ax1.grid(axis="y", linestyle=":", alpha=0.55, color=GRID)
-    ax1.legend(loc="upper right", fontsize=6.7, framealpha=0.95)
-
-    ang = np.linspace(0, 90, 181)
-    tau_infill = 8.46 * np.sin(np.deg2rad(ang))
-    tau_solid = 11.58 * np.sin(np.deg2rad(ang))
-    ax2.plot(ang, tau_infill, color=TEAL, linewidth=2.2, label="Infill 30–40% (k = 0.5)")
-    ax2.plot(ang, tau_solid, color=RED, linewidth=2.0, linestyle="--", label="In đặc 100% (k = 1.0)")
-    ax2.axhline(11.0, color=RED, linestyle=":", linewidth=1.1, label="Ngưỡng kẹt 6 V (11.0 kgf·cm)")
-    ax2.fill_between(ang, 0, 11.0, color="#dcfce7", alpha=0.35)
-    ax2.fill_between(ang, 11.0, 13.8, color="#fee2e2", alpha=0.45)
-    ax2.text(8, 11.9, "Vùng quá tải servo", fontsize=7.2, color=RED, fontweight="bold")
-    ax2.scatter([60], [8.46 * math.sin(math.radians(60))], color=AMBER, s=42, zorder=5)
-    ax2.annotate("Tư thế gắp mẫu\nq₂=60°: 7.33 kgf·cm", (60, 7.33), xytext=(12, 7.9),
-                 fontsize=7.2, color=AMBER, arrowprops=dict(arrowstyle="->", color=AMBER, lw=0.9))
-
-    ax2.set_xlim(0, 90)
-    ax2.set_ylim(0, 13.8)
-    ax2.set_xlabel("Góc nghiêng khớp vai q₂ (độ)", fontsize=8.9)
-    ax2.set_ylabel("Mô-men tĩnh J2 (kgf·cm)", fontsize=8.9)
-    ax2.set_title("(b) Mô-men khớp vai theo góc nghiêng q₂", fontsize=9.0, fontweight="bold", pad=7)
-    ax2.grid(True, linestyle=":", alpha=0.55, color=GRID)
-    ax2.legend(loc="lower right", fontsize=6.9, framealpha=0.95)
-
-    fig.tight_layout(w_pad=1.6)
+    names = ["J2 vai", "J3 khuỷu", "J4 cổ tay"]
+    light = [8.46, 3.57, 1.35]
+    solid = [11.58, 4.76, 1.76]
+    x = np.arange(3)
+    fig, ax = plt.subplots(figsize=(7.6, 3.7))
+    for off, val, col, lab in [(-0.2, light, TEAL, "In 30–40 % (bản đang dùng)"),
+                               (0.2, solid, "#94a3b8", "In đặc 100 %")]:
+        bars = ax.bar(x + off, val, 0.38, color=col, label=lab, zorder=3)
+        for b, v in zip(bars, val):
+            ax.text(b.get_x() + b.get_width() / 2, v + 0.2, f"{v:.1f}\n({v / 11 * 100:.0f} %)",
+                    ha="center", va="bottom", fontsize=9, zorder=5,
+                    bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.85))
+    ax.axhline(11.0, color=RED, lw=1.8, ls="--", zorder=4)
+    ax.text(2.55, 11.2, "Sức tối đa của servo MG996R: 11 kgf·cm", color=RED, fontsize=9.5,
+            ha="right", va="bottom", fontweight="bold")
+    ax.set_xticks(x, names, fontsize=10.5)
+    ax.set_xlim(-0.6, 2.6)
+    ax.set_ylim(0, 14.6)
+    ax.set_ylabel("Mô-men phải chịu (kgf·cm)", fontsize=9.5)
+    ax.grid(axis="y", linestyle=":", alpha=0.55, color=GRID, zorder=0)
+    ax.legend(loc="center right", fontsize=9.5)
     save_svg(fig, "bieu-do-momen.svg")
 
 
@@ -538,7 +452,7 @@ def fig_trajectory():
     QQ = np.vstack(QQ)
     VV = np.vstack(VV)
 
-    names = ["J1 (đế)", "J2 (vai)", "J3 (khuỷu)", "J4 (cổ tay pitch)", "J5 (xoay tay)"]
+    names = ["J1 (đế)", "J2 (vai)", "J3 (khuỷu)", "J4 (cổ tay)", "J5 (xoay)"]
     colors = [AMBER, TEAL, BLUE, "#7c3aed", RED]
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8.8, 5.1), sharex=True)
@@ -546,32 +460,44 @@ def fig_trajectory():
         ax1.plot(tt, QQ[:, j], label=names[j], color=colors[j], linewidth=1.8)
         ax2.plot(tt, VV[:, j], label=names[j], color=colors[j], linewidth=1.4)
 
-    ax2.axhline(wmax_deg, color=SLATE, linestyle="--", linewidth=1.0, label="Giới hạn ±67.5 °/s")
+    ax2.axhline(wmax_deg, color=SLATE, linestyle="--", linewidth=1.0)
     ax2.axhline(-wmax_deg, color=SLATE, linestyle="--", linewidth=1.0)
+    ax2.text(tt[-1] / 2, wmax_deg + 4, "Đường đứt: tốc độ tối đa cho phép", fontsize=8.2, color=SLATE, ha="center")
 
-    t_exact = float(MATLAB["Tcyc"])  # 8.764 s -> 8.76 s
-    v_exact = float(MATLAB["vmax"])  # 67.46 °/s
-    fig.suptitle(f"Quỹ đạo đa thức bậc năm một chu kỳ gắp – thả (T = {t_exact:.2f} s, v_max = {v_exact:.2f} °/s)",
-                 fontsize=10.0, fontweight="bold", y=0.99)
+    # Tên từng giai đoạn trên đầu đồ thị
+    phases = ["tới vật", "hạ", "kẹp", "nâng", "xoay sang ô", "hạ", "thả", "nâng", "về chỗ cũ"]
+    T_seg = [max(1.875 * np.max(np.abs(poses_deg[k + 1] - poses_deg[k])) / wmax_deg, 0.3)
+             for k in range(len(poses_deg) - 1)]
+    spans = []
+    for k, T in enumerate(T_seg):
+        spans.append(T)
+        if k in (1, 4):
+            spans.append(dwell)
+    assert len(spans) == len(phases)
+    t0 = 0.0
+    for k, (T, ten) in enumerate(zip(spans, phases)):
+        for ax in (ax1, ax2):
+            ax.axvspan(t0, t0 + T, color="#e2e8f0" if k % 2 else "white", alpha=0.55, zorder=0, lw=0)
+        ax1.text(t0 + T / 2, 101, ten, ha="center", va="bottom", fontsize=8.4, color=NAVY, fontweight="bold")
+        t0 += T
 
-    ax1.set_ylabel("Góc khớp (°)", fontsize=8.9)
+    ax1.set_ylabel("Góc khớp (°)", fontsize=9.5)
     ax1.set_ylim(-6, 98)
-    ax1.grid(True, linestyle=":", alpha=0.55, color=GRID)
-    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.03), ncol=5, fontsize=7.4, frameon=False)
-
-    ax2.set_ylabel("Vận tốc (°/s)", fontsize=8.9)
-    ax2.set_xlabel("Thời gian t (s)", fontsize=8.9)
+    ax2.set_ylabel("Tốc độ (°/s)", fontsize=9.5)
+    ax2.set_xlabel("Thời gian (giây)", fontsize=9.5)
     ax2.set_xlim(0, tt[-1])
-    ax2.set_ylim(-82, 82)
-    ax2.grid(True, linestyle=":", alpha=0.55, color=GRID)
-    ax2.legend(loc="lower right", ncol=3, fontsize=6.9, framealpha=0.95)
-
-    fig.tight_layout(rect=[0, 0, 1, 0.94], h_pad=0.9)
+    ax2.set_ylim(-84, 90)
+    for ax in (ax1, ax2):
+        ax.grid(True, linestyle=":", alpha=0.55, color=GRID)
+    h, l = ax1.get_legend_handles_labels()
+    fig.legend(h, l, loc="lower center", ncol=5, fontsize=9, frameon=False)
+    fig.tight_layout(rect=[0, 0.05, 1, 1], h_pad=0.9)
     save_svg(fig, "quy-dao-bac5.svg")
 
 
 if __name__ == "__main__":
     fig_architecture()
+    fig_joints()
     fig_kinematics()
     fig_workspace()
     fig_poses()

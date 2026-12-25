@@ -18,22 +18,37 @@
 )
 
 #front-page("Tóm tắt")[
-  Báo cáo trình bày quá trình thiết kế, chế tạo mô hình, mô phỏng và xây dựng quy trình kiểm thử cánh tay robot để bàn năm bậc tự do (`open_arm_5dof`) tích hợp tay kẹp song song bánh răng – thanh răng, phục vụ bài toán gắp – thả phân loại năm loại vật thể gồm: trứng, khối lăng trụ tam giác, khối lục giác, khối lập phương và khối trụ. Hệ thống gồm năm khớp quay nối tiếp (đế J1, vai J2, khuỷu J3, cổ tay pitch J4, xoay bàn tay roll J5) cùng cơ cấu kẹp J6; dẫn động bằng bốn servo MG996R (J1–J4) và hai servo MG90S (J5–J6), điều khiển bởi Arduino Uno R3 thông qua shield PCA9685 16 kênh đặt gọn trong khoang đế tháp hai tầng.
+  *Bài toán.* Đề tài làm một cánh tay robot để bàn, tự nhặt năm vật có hình khác nhau (quả trứng, khối tam giác, lục giác, vuông và trụ) rồi đặt mỗi vật vào đúng ô của nó trên khuôn.
 
-  Bộ 23 tệp STL cơ sở (kèm bộ vật thử và khay năm ô) được thiết kế tham số bằng OpenCASCADE (OCP) [10] và SolidWorks 2026 [11], tối ưu in 3D bằng nhựa PETG *100% không cần vật liệu đỡ (support)*, liên kết bằng vít tự taro. Thay thế cơ cấu đai răng cao su ở cổ tay của phiên bản 4 bậc tự do trước đó, các khớp J4 và J5 được truyền động trực tiếp với ổ định vị horn nhôm 25 răng đồng trục (`Ø20.6 × 2.5 mm`), bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`. Mô hình đạt tầm với duỗi ngang `334.55 mm` theo tâm đầu ngón động học (`337.45 mm` theo mép ngoài CAD), vượt yêu cầu `200 mm`; mô-men tĩnh cực đại tại khớp vai J2 khi vươn ngang mang vật `50 g` là `8.46 kgf·cm` (tương ứng `76.9%` mô-men kẹt của MG996R ở `6 V` khi in `30–40%` mật độ lấp đầy — infill); lực kẹp của J6 theo tính toán giữ được khoảng `171 g` (hệ số an toàn `≥ 3.4×`).
+  *Cách làm.* Cánh tay có năm khớp quay và một tay kẹp, chạy bằng sáu servo, thân in 3D bằng nhựa PETG. Một điện thoại đặt trên cao làm camera. Máy tính nhìn hình để tìm vật và ô, tính góc các khớp rồi gửi lệnh cho Arduino quay servo.
 
-  Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể; với khuôn đích có miệng vát, mô phỏng nhận đủ năm vật trong `28/30` lượt khi độ lệch chuẩn là `1.0 mm` và `2°`. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s và giao diện Web Control có chế độ gắp – thả tự động bằng camera. Trên robot thật, chế độ này đã đưa được trứng vào đúng ô trong cả hai lượt thử ngày `25/12/2026`; khối trụ chưa lọt ô và thời gian mỗi vật còn `58–99 s`. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
+  *Kết quả.* @tab:tom-tat ghi các kết quả chính, tách rõ phần đã chạy thật với phần mới tính toán hoặc mô phỏng.
+
+  #figure(
+    table(
+      columns: (1.35fr, 0.95fr, 1.75fr, 0.95fr),
+      align: (left, center, left, center),
+      table.header[*Nội dung*][*Yêu cầu*][*Kết quả*][*Dựa trên*],
+      [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [Robot thật],
+      [Tầm với khi duỗi ngang], [≥ 200 mm], [335 mm], [Tính toán],
+      [Vật nặng nhất giữ được], [≥ 50 g], [Khoảng 170 g], [Tính toán],
+      [Đưa cả năm vật vào khuôn mới], [Đúng ô], [30/30 lượt khi tay không lệch; 28/30 lượt khi lệch cỡ 1 mm và 2°], [Mô phỏng],
+      [Tự gắp bằng camera, khuôn cũ], [Đúng ô], [Trứng vào ô 2/2 lượt; khối trụ 0/2 lượt], [Robot thật],
+      [Thời gian mỗi vật], [≤ 15 giây], [58–99 giây], [Robot thật],
+    ),
+    caption: [Kết quả chính của đề tài],
+  ) <tab:tom-tat>
+
+  *Việc còn lại.* Khuôn mới có ô rộng hơn và miệng vát chưa được thử trên robot thật. Nhóm cũng cần giảm sai số của camera (đang là 3.3 mm) và rút ngắn thời gian cho mỗi vật.
 
   #v(0.3em)
-  *Quy ước trình bày:* Để đồng nhất với mã nguồn CAD, MATLAB và firmware, báo cáo sử dụng dấu chấm (`.`) làm dấu thập phân và khoảng trắng hẹp phân cách hàng nghìn (ví dụ `1 500 000 VNĐ`).
-
-  *Từ khoá:* cánh tay robot 5 bậc tự do, động cơ servo, động học nghịch, tay kẹp bánh răng – thanh răng, in 3D PETG không support, quỹ đạo bậc năm, MuJoCo.
+  *Từ khoá:* cánh tay robot, servo, động học nghịch, tay kẹp, in 3D, camera, mô phỏng.
 ]
 
 #front-page("Lời cảm ơn và phân công công việc")[
   Nhóm xin bày tỏ lòng biết ơn chân thành tới TS. Nguyễn Quang Định và KS. Mai Hoàng Tùng đã tận tình hướng dẫn, góp ý về kết cấu cơ khí, lựa chọn cơ cấu chấp hành và phương pháp kiểm thử trong suốt quá trình thực hiện học phần *Các cơ cấu chấp hành Robot*.
 
-  Phần cơ cấu kẹp song song cơ sở (đế ray trượt chữ T, bánh răng dẫn động và hai ngón kẹp gốc) được kế thừa từ thiết kế mã nguồn mở của *Techniccontroller* theo giấy phép MIT [8]. Toàn bộ phần thân cánh tay 5 bậc tự do, đế tháp hai tầng, cụm cổ tay J4–J5, giá đỡ camera Galaxy A03s, mô hình động học MATLAB, firmware điều khiển, mô phỏng vật lý MuJoCo và ứng dụng web đều do nhóm tự thiết kế và phát triển.
+  Tay kẹp dựa trên thiết kế mã nguồn mở của *Techniccontroller* (giấy phép MIT) [8]. Các phần còn lại do nhóm tự làm.
 
   #v(0.5cm)
   #align(center, text(weight: "bold")[BẢNG PHÂN CÔNG NHIỆM VỤ THÀNH VIÊN (TỶ LỆ 50/50)])
@@ -74,37 +89,29 @@
   #outline(title: none, target: figure.where(kind: table))
 ]
 
-#front-page("Danh mục ký hiệu và từ viết tắt")[
+#front-page("Ký hiệu và từ viết tắt")[
   #abbreviations(
-    ("ADC", "Analog-to-Digital Converter", "Bộ chuyển đổi tín hiệu tương tự sang số."),
-    ("BOM", "Bill of Materials", "Bảng định mức vật tư và linh kiện chế tạo."),
-    ("CAD", "Computer-Aided Design", "Thiết kế có sự trợ giúp của máy tính (OCP, SolidWorks 2026)."),
-    ("D-H", "Denavit–Hartenberg", "Quy ước mô tả quan hệ hình học giữa hai khâu liên tiếp."),
-    ("DFM", "Design for Manufacturing", "Thiết kế tối ưu cho khả năng gia công (in 3D không support)."),
-    ("DOF", "Degree of Freedom", "Bậc tự do của cơ cấu robot."),
-    ("EEPROM", "Electrically Erasable Programmable ROM", "Bộ nhớ không bay hơi lưu góc khớp khi mất nguồn."),
-    ("FEA", "Finite Element Analysis", "Phân tích phần tử hữu hạn kiểm bền chi tiết cơ khí."),
-    ("FoS", "Factor of Safety", "Hệ số an toàn chịu tải của kết cấu hoặc lực kẹp."),
-    ("I2C", "Inter-Integrated Circuit", "Chuẩn truyền thông nối tiếp hai dây giữa Uno và PCA9685."),
-    ("IK / FK", "Inverse / Forward Kinematics", "Động học nghịch và động học thuận của tay máy."),
-    ("OCP", "OpenCASCADE Python", "Thư viện nhân hình học B-Rep dùng sinh CAD tham số."),
-    ("PETG", "Polyethylene Terephthalate Glycol", "Nhựa nhiệt dẻo in 3D bền dai hơn PLA."),
-    ("PWM", "Pulse Width Modulation", "Điều chế độ rộng xung điều khiển vị trí servo RC."),
-    ("STEP / STL", "Standard for Exchange / Stereolithography", "Định dạng trao đổi mô hình khối rắn và lưới in 3D."),
-    ("USB", "Universal Serial Bus", "Chuẩn giao tiếp nối tiếp giữa máy tính và Arduino Uno R3."),
-    ($theta_i, d_i, a_i, alpha_i$, "", "Bốn tham số Denavit–Hartenberg của khớp thứ i."),
-    ($A_i, T$, "", "Ma trận biến đổi thuần nhất 4×4 giữa hai khâu và từ đế tới đầu kẹp."),
-    ($H_2, L_1, L_2$, "", "Cao trục vai J2 (128.0 mm), cánh tay trên (120.0 mm), cẳng tay (87.0 mm)."),
-    ($L_3, L_G, e$, "", "Đoạn J4 → mặt horn J5 (35.5 mm), tay kẹp (92.05 mm), độ lệch Z (−17.9 mm)."),
-    ($q_1 dots.h q_5$, "", "Các góc khớp năm bậc tự do (q = 0 khi tay đứng thẳng)."),
-    ($phi$, "", [Góc nghiêng bàn tay so với phương đứng hướng lên ($phi = q_2 + q_3 + q_4$; $180 degree$ khi chúc xuống).]),
-    ($r, Y, rho$, "", "Khoảng cách hướng tâm trong mặt phẳng tay, độ cao so với bàn và bán kính chiếu (X, Z)."),
-    ($m, z, d_p, R_"pitch"$, "", "Mô-đun, số răng, đường kính và bán kính vòng chia bánh răng kẹp."),
-    ($tau_"stall", F_n, F_"giữ"$, "", "Mô-men kẹt servo, lực đẩy thanh răng và lực ma sát giữ vật."),
-    ($mu, eta, k, lambda_i$, "", "Hệ số ma sát, hệ số an toàn mô-men, hệ số khối lượng in FDM và tỷ lệ tải tĩnh khớp i."),
-    ($sigma_y, sigma_"max"$, "", "Giới hạn chảy vật liệu và ứng suất von Mises cực đại trong FEA."),
-    ($omega_"max", T_"min"$, "", "Vận tốc góc cực đại (67.5 °/s) và thời gian tối thiểu mỗi đoạn quỹ đạo (0.3 s)."),
+    ("J1 … J6", "", "Sáu trục của robot: đế, vai, khuỷu, cổ tay, xoay bàn tay, kẹp (xem Hình 3.1)."),
+    ("Servo", "", "Động cơ có sẵn hộp số và mạch tự giữ góc."),
+    ("Khuôn cũ", "", "Khuôn năm ô, mỗi ô rộng hơn vật 0.55 mm mỗi bên."),
+    ("Khuôn mới", "", "Khuôn năm ô, mỗi ô rộng hơn vật 1 mm mỗi bên và có miệng vát."),
+    ("Mô-men kẹt", "", "Mô-men lớn nhất servo sinh ra được trước khi đứng lại."),
+    ("Động học thuận", "", "Biết góc các khớp, tính vị trí đầu kẹp."),
+    ("Động học nghịch", "", "Biết vị trí cần tới, tính góc các khớp."),
+    ("D-H", "Denavit–Hartenberg", "Quy ước mô tả vị trí giữa hai khâu liền nhau bằng bốn số."),
+    ("PCA9685", "", "Mạch tạo xung điều khiển cho nhiều servo."),
+    ("PETG", "", "Loại nhựa in 3D dùng cho thân cánh tay."),
+    ("STL", "", "Định dạng tệp dùng cho máy in 3D."),
+    ("MuJoCo", "", "Phần mềm mô phỏng có trọng lực, ma sát và va chạm."),
+    ("kgf·cm", "", "Đơn vị mô-men: lực 1 kg đặt cách trục 1 cm, bằng 0.098 N·m."),
+    ($q_1 dots.h q_5$, "", "Góc của năm khớp quay; bằng 0 khi tay đứng thẳng."),
+    ($phi$, "", [Góc nghiêng của bàn tay; $180 degree$ là chúc thẳng xuống.]),
+    ($r, Y$, "", "Độ vươn và độ cao của đầu kẹp."),
+    ($e$, "", "Độ lệch sang bên của bàn tay so với cánh tay (−17.9 mm)."),
+    ($tau, mu$, "", "Mô-men; hệ số ma sát."),
   )
+  #v(0.4em)
+  #text(10.5pt)[Báo cáo dùng dấu chấm cho phần thập phân, ví dụ 1.5 mm.]
 ]
 
 #show: main-matter
@@ -117,41 +124,39 @@
 
 = Kết luận
 
-== Tổng kết kết quả đạt được
+== Đã làm được gì?
 
-Đề tài đã hoàn thiện thiết kế cơ khí, mô hình động học – quỹ đạo, phân tích bền FEA, chương trình vi điều khiển, mô phỏng vật lý MuJoCo và quy trình kiểm thử cho cánh tay robot để bàn năm bậc tự do `open_arm_5dof` tích hợp tay kẹp song song. @tab:doi-chieu-ket-luan tổng hợp mức độ đáp ứng các yêu cầu kỹ thuật của học phần.
+Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thiết kế, in 3D, mạch điện tới chương trình điều khiển. Robot đã tự tìm vật bằng camera, tự gắp và đưa được quả trứng vào đúng ô. @tab:doi-chieu-ket-luan đối chiếu với từng yêu cầu của đề bài.
 
 #figure(
   table(
-    columns: (1.25fr, 1.0fr, 1.5fr, 0.75fr),
+    columns: (1fr, 0.95fr, 1.75fr, 1.15fr),
     align: (left, center, left, center),
-    table.header[*Yêu cầu*][*Mục tiêu*][*Kết quả thiết kế / kiểm chứng*][*Đánh giá*],
-    [Cấu hình bậc tự do], [≥ 4 khớp + kẹp], [5 khớp quay (J1–J5) + kẹp song song J6], [Vượt yêu cầu],
-    [Tầm với làm việc], [≥ 200 mm], [334.55 mm (MATLAB) / 337.45 mm (CAD)], [Vượt yêu cầu],
-    [Tải trọng giữ ổn định], [≥ 50 g], [J2: 76.9% stall (6 V, k = 0.5); J6: FoS ≥ 3.4×], [Đạt (mô hình)],
-    [Độ chính xác lặp lại], [≤ ±3 mm], [CAD B-Rep 0.000 mm³; IK sai 6.9×10⁻¹³ mm], [Chờ đo thật],
-    [Chu kỳ gắp – thả], [≤ 15 s], [8.76 s (quỹ đạo tính toán); `58–99 s` khi chạy thật bằng camera], [Chưa đạt trên robot thật],
-    [Chế tạo in 3D], [Tối ưu DFM], [23 STL cơ sở kín nước, 0% support], [Đạt],
-    [Ngân sách], [~1 500 000 VNĐ], [7 mục chính: 756 000 VNĐ (50.4% ngân sách)], [Tạm tính],
+    table.header[*Yêu cầu*][*Mục tiêu*][*Kết quả*][*Đánh giá*],
+    [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [*Đạt*],
+    [Tầm với], [≥ 200 mm], [335 mm khi duỗi ngang; 204 mm khi bàn tay chúc thẳng xuống], [Đạt theo tính toán],
+    [Tải trọng], [≥ 50 g], [Tay kẹp giữ được khoảng 170 g; khớp vai dùng 77 % sức khi nâng 50 g], [Đạt theo tính toán],
+    [Độ lặp lại], [≤ 3 mm], [Chưa có số đo], [Chờ đo],
+    [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
+    [Thời gian mỗi vật], [≤ 15 giây], [8.8 giây theo tính toán; 58–99 giây khi chạy thật bằng camera], [*Chưa đạt*],
+    [Ngân sách], [1 500 000 VNĐ], [756 000 VNĐ, chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
   ),
-  caption: [Đối chiếu yêu cầu của đề bài với kết quả đạt được của `open_arm_5dof`],
+  caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>
 
-Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so với mẫu 4 bậc tự do trước đó bao gồm: (i) bổ sung khớp xoay cổ tay J5 độc lập giúp định hướng vật thể theo góc tự do trên khay thả; (ii) thay thế truyền động đai răng cao su GT2 bằng liên kết trực tiếp dùng ổ định vị horn 25T đồng trục `Ø20.6 × 2.5 mm`, bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`, triệt tiêu hiện tượng dão dây; (iii) tay kẹp song song mở `45 mm` gắp được cả năm vật thử bằng một cặp ngón; và (iv) hoàn thiện chuỗi công cụ khép kín từ CAD tham số, MATLAB, firmware giao thức v3 (`60/60` phép thử đạt) đến mô phỏng vật lý MuJoCo và Web Control.
+== Còn hạn chế gì?
 
-== Hạn chế còn tồn tại
-
-- *Chế độ camera còn chậm và chưa ổn định:* Mỗi vật mất `58–99 s`, khối trụ chưa lọt ô trong hai lượt thử. Khe hở ô chỉ `0.55 mm` mỗi bên trong khi sai số hiệu chỉnh khoảng `3.3 mm`, nên kết quả còn phụ thuộc vào bước nghiêng vật và gắp lại.
-- *Điều khiển vòng hở:* Động cơ servo RC không đưa tín hiệu phản hồi vị trí thực về Arduino Uno, nên sai số định vị vẫn chịu ảnh hưởng bởi độ rơ hộp giảm tốc và độ võng khâu khi chịu tải nặng.
-- *Giới hạn góc khớp trên phần cứng thực:* Do hành trình `180°` quanh xung chuẩn của servo và cữ cơ khí, biên âm của J3 và J5 bị giới hạn lần lượt ở `−80°` và `−28°` (làm hẹp góc gập về sau của J3 và biên xoay âm của J5). Ngược lại, việc mở biên dương của J3 từ `+45°` (CAD) lên `+90°` (firmware) thực tế đã *mở rộng* dải bán kính gắp thẳng đứng `ϕ = 180°` từ `191–204 mm` lên `147–204 mm`.
-- *Nhạy cảm với sụt áp nguồn và mật độ in:* Khi nhiều khớp MG996R khởi động đồng thời hoặc in quá đặc (`100%` infill), mô-men J2 (`11.58 kgf·cm`) vượt ngưỡng kẹt trục danh định ở `6 V` (`11.0 kgf·cm`).
-- *Giới hạn tính toán của Arduino Uno R3:* Dù đã tối ưu hoãn ghi EEPROM `3.5 s` và nâng xung I2C lên `400 kHz`, vi điều khiển 8-bit vẫn cần máy tính trung gian để xử lý thị giác máy tính và giao diện web.
+- *Vật hình khối khó vào ô.* Ô của khuôn cũ chỉ rộng hơn vật 0.55 mm mỗi bên, trong khi sai số của camera là 3.3 mm.
+- *Chạy chậm.* Tay phải đi vòng cao, hạ chậm và dừng cho camera kiểm tra.
+- *Servo không báo góc thật.* Chương trình không biết ngay khi một khớp bị kẹt hoặc bị võng.
+- *Khớp vai không dư sức nhiều.* Nếu in chi tiết đặc hơn hoặc gắp vật nặng hơn, servo vai có thể không nâng nổi.
 
 == Hướng phát triển
 
-- *Bổ sung phản hồi vòng kín:* Chuyển sang servo thông minh nối tiếp (như STS3215 hoặc AX-12A) hoặc gắn cảm biến góc từ tính AS5600 tại J2–J4 để bù sai số trọng lực và phát hiện va chạm trực tiếp.
-- *Hoàn thiện chế độ camera:* Tăng tốc các đoạn di chuyển an toàn, dùng khay có miệng vát và khe hở rộng hơn, bổ sung hiệu chuẩn ống kính (*camera calibration*) và thử đủ số lượt cho từng loại vật để có tỷ lệ thành công tin cậy.
-- *Mở rộng điều khiển thông minh:* Sử dụng mô hình MuJoCo đã xây dựng để huấn luyện chính sách điều khiển tối ưu năng lượng hoặc học bắt chước (*imitation learning*) từ tay điều khiển mini-model 6× WH148.
+- Thử khuôn mới trên robot thật, chạy đủ số lượt cho cả năm vật.
+- Hiệu chỉnh camera kỹ hơn để giảm sai số 3.3 mm.
+- Rút ngắn đường đi và số lần dừng để giảm thời gian.
+- Thay servo ở vai, khuỷu và cổ tay bằng loại có báo góc thật, để chương trình tự bù khi tay bị lệch.
 
 #heading(numbering: none)[Tài liệu tham khảo]
 #{
@@ -174,8 +179,10 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
   ]
 }
 
-#appendix-section("A", "Danh mục chi tiết STL in 3D PETG và lịch vít tự taro")[
-  Tất cả chi tiết trong @tab:phu-luc-stl được xuất tệp STEP AP203 từ SolidWorks [11] sang lưới STL kín nước (*watertight*), đặt sẵn hướng in tại `z = 0`, vừa bàn `220 × 220 × 250 mm`, khuyến nghị in nhựa PETG, vòi `0.4 mm`, lớp `0.2 mm` (riêng bánh răng `09_tc_spur_gear*` in `0.12–0.16 mm`), 4 vỏ, `30–40%` gyroid infill, *100% không support*. Cột *Úp >45°* ghi tổng diện tích mặt nghiêng cục bộ lớn hơn `45°` (chủ yếu là cầu ngang ngắn `≤ 20.5 mm`, mép rãnh vát và lỗ giọt nước mà PETG tự bắc cầu không cần vật liệu đỡ). Tổng thể tích đặc 23 tệp cơ sở là `1152 cm³` (ứng với `~731 g` PETG theo hệ số khối lượng hiệu dụng `k = 0.5`). Vật thử và khay được liệt kê ở @tab:stl-vat-thu.
+#appendix-section("A", "Danh sách tệp in và vít")[
+  Phụ lục này dành cho người muốn in và lắp lại cánh tay. Các tệp nằm trong thư mục `cad/stl/`, đã xoay sẵn đúng chiều in.
+
+  *Cài đặt máy in:* nhựa PETG, đầu phun 0.4 mm, lớp 0.2 mm (riêng bánh răng 0.12–0.16 mm), 4 lớp vỏ, in rỗng 30–40 %, không dùng vật liệu đỡ, bàn in từ 220 × 220 mm. Cả bộ cần khoảng 731 g nhựa. Cột cuối của @tab:phu-luc-stl là diện tích mặt úp nghiêng quá 45°; phần này nhỏ nên máy in vẫn tự đắp được.
 
   #show figure.where(kind: table): set block(breakable: true)
   #figure(
@@ -207,7 +214,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       [`a03s_stand_mast_high.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0 mm²],
       [`a03s_stand_cradle_boom.stl`], [1], [116.56], [171.4 × 190.8 × 44.1], [6 mm²],
     ),
-    caption: [Danh mục 23 tệp STL cơ sở (`cad/stl/README.md`)],
+    caption: [Các tệp in của cánh tay, tay kẹp và giá camera],
   ) <tab:phu-luc-stl>
 
   #figure(
@@ -220,11 +227,11 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       [`block_hexagon.stl`], [17.63], [23.3 × 20.2 × 50.0], [Khối lục giác đều],
       [`block_square.stl`], [23.11], [21.5 × 21.5 × 50.0], [Khối vuông],
       [`block_cylinder.stl`], [18.14], [21.5 × 21.5 × 50.0], [Khối trụ `Ø21.5 mm`],
-      [`shape_sorter_tray.stl`], [210.59], [220.0 × 52.0 × 22.0], [Khay năm ô dùng khi thử; khe hở `0.55 mm` mỗi bên],
-      [`khuon_1_dau.stl`], [223.18], [220.0 × 52.0 × 22.0], [Khuôn cấp vật (thiết kế bổ sung)],
-      [`khuon_2_dich.stl`], [206.44], [220.0 × 52.0 × 22.0], [Khuôn đích ô rộng hơn, miệng vát (thiết kế bổ sung)],
+      [`shape_sorter_tray.stl`], [210.59], [220.0 × 52.0 × 22.0], [*Khuôn cũ*, ô rộng hơn vật 0.55 mm mỗi bên],
+      [`khuon_1_dau.stl`], [223.18], [220.0 × 52.0 × 22.0], [Khuôn để sẵn vật trước khi gắp],
+      [`khuon_2_dich.stl`], [206.44], [220.0 × 52.0 × 22.0], [*Khuôn mới*, ô rộng hơn vật 1 mm mỗi bên, miệng vát],
     ),
-    caption: [Vật thử và khay trong `cad/stl/` (thể tích và kích thước đo trên lưới STL)],
+    caption: [Các tệp in của vật thử và khuôn],
   ) <tab:stl-vat-thu>
 
   #show figure.where(kind: table): set block(breakable: false)
@@ -244,21 +251,21 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       [`M2 × 6` tự taro], [4], [2 tai MG90S J5 (`05`) + 2 tai MG90S J6 (`07`)], [3.30],
       [`M1.7 × 5` horn], [4], [4 cánh horn nhựa J5 (doa `Ø1.8`) vào lỗ mồi `Ø1.40` trên `06`], [2.70],
     ),
-    caption: [Lịch 45 vít M4×12, 17 vít M3×6, 4 vít M2×6 và 4 vít horn MG90S (kèm 4 vít tâm M3 và 2 vít tâm M2.5×6 theo servo)],
+    caption: [Loại vít và chỗ bắt (chưa kể vít giữa trục đi kèm servo)],
   ) <tab:phu-luc-vit>
-  #text(9.5pt, style: "italic")[(\*) Theo bản cập nhật cuối `cad/stl/README.md` (v2 tự taro toàn phần); một bản ghi kiểm toán cũ (`FULL_CAD_AUDIT_REPORT.md`) trước đó từng mô tả phương án `6× M4×16` kèm đai ốc. Khi lắp thực tế cần kiểm tra lỗ trên chi tiết in là lỗ mồi mù `Ø3.4 mm` hay lỗ xuyên.]
+  #text(9.5pt, style: "italic")[(\*) Một bản thiết kế trước dùng vít M4×16 kèm đai ốc ở chỗ này. Khi lắp, xem lỗ trên chi tiết là lỗ kín (dùng vít tự ren) hay lỗ xuyên.]
 ]
 
-#appendix-section("B", "Bản vẽ lắp tổng thể 2D (OA-00)")[
+#appendix-section("B", "Bản vẽ lắp tổng thể")[
   #figure(
     image("../cad/drawings/OA-00.png", width: 97%),
-    caption: [Bản vẽ lắp ráp tổng thể 2D `OA-00` của cánh tay `open_arm_5dof` xuất từ SolidWorks 2026],
+    caption: [Bản vẽ lắp tổng thể của cánh tay],
   ) <fig:phu-luc-oa00>
-  #text(9.5pt, style: "italic")[Ghi chú: Khung tên trên bản vẽ 2D gốc xuất ngày 11/11/2026 mang mã học phần nội bộ cũ của nhóm (`RBE3012`) và chỉ ghi tên một giảng viên hướng dẫn; thông tin học phần chính thức của bản nộp là `2627I_ELT3240_1` theo trang bìa.]
+  #text(9.5pt, style: "italic")[Ghi chú: bản vẽ có bốn chân đế, cánh tay đang dùng không lắp các chân này. Khung tên ghi mã học phần cũ; mã đúng là 2627I_ELT3240_1 như trên trang bìa.]
 ]
 
-#appendix-section("C", "Trích đoạn hàm động học thuận và nghịch trên MATLAB")[
-  Trích từ tệp `matlab/open_arm_5dof_kinematics.m` (đã vượt qua `8/8` phép kiểm thử tự động). Lưu ý mảng `P.qmin` / `P.qmax` kết hợp giới hạn vai hiệu dụng (`−30°..+90°`) với biên rộng CAD của J3 (`−135°..+45°`) và J5 (`±90°`) để khảo sát hình học; trên phần cứng thực tế, firmware `open_arm_5dof.ino` siết biên bảo vệ servo ở `J3 ∈ [−80°, +90°]`, `J4 ∈ [−85°, +90°]` và `J5 ∈ [−28°, +90°]`.
+#appendix-section("C", "Đoạn mã MATLAB tính góc khớp")[
+  Đoạn mã dưới đây thực hiện các công thức ở Mục 4.1 và 4.2, trích từ tệp `matlab/open_arm_5dof_kinematics.m`. Hàm `fk` tính vị trí từ góc, hàm `ik` tính góc từ vị trí. Giới hạn khớp trong đoạn mã này là của mô hình 3D; giới hạn dùng trên robot thật nằm ở @tab:gioi-han-khop.
 
 ```matlab
 function P = params()
@@ -314,4 +321,132 @@ function [q, ok, info] = ik(p, phi, roll)
     if ok, q = best; else, q = nan(1, 5); end
 end
 ```
+]
+
+#appendix-section("D", "Chi tiết kỹ thuật")[
+  Phần này ghi các chi tiết cho người muốn kiểm tra lại hoặc làm lại sản phẩm.
+
+  #show figure.where(kind: table): set block(breakable: false)
+
+  *D.1. Tìm gì ở đâu.* Toàn bộ tệp của đề tài nằm tại https://github.com/nguyenthanhthe/open-arm-5dof.
+
+  #figure(
+    table(
+      columns: (1.5fr, 1.6fr),
+      align: left,
+      table.header[*Nội dung*][*Thư mục hoặc tệp*],
+      [Bản vẽ 3D và tệp in], [`cad/`, `cad/stl/`],
+      [Công thức tính góc khớp], [`matlab/open_arm_5dof_kinematics.m`],
+      [Chương trình Arduino], [`firmware/open_arm_5dof/`],
+      [Trang web điều khiển], [`web/control/`],
+      [Lấy hình từ camera], [`tools/a03s_pipeline/`],
+      [Mô phỏng], [`sim/mujoco/`],
+      [Sơ đồ và hướng dẫn nối dây], [`docs/`],
+    ),
+    caption: [Vị trí các tệp của đề tài],
+  )
+
+  *D.2. Kiểm tra trên máy tính.* @tab:d-kiem-chung là bản đầy đủ của @tab:kiem-chung.
+
+  #figure(
+  table(
+    columns: (1.2fr, 1.55fr, 1.3fr, 0.55fr),
+    align: (left, left, left, center),
+    table.header[*Hạng mục*][*Phương pháp & Tệp bằng chứng*][*Kết quả đo được*][*Trạng thái*],
+    [Đồng nhất SolidWorks ↔ OCP], [Hiệu đối xứng `step/*.step` với `twin/*.step` (`cad/stl/README.md`); kiểm giao lắp (`zero.json`)], [`0.000 mm³` lệch; 11 cặp giao nhau trong `zero.json` đều là khớp then/horn chủ ý], [Đạt],
+    [Quét va chạm toàn hành trình], [Quét OCP B-Rep (`oa_sweep.py`, `summary.json`) qua J1–J5, kẹp, gắp và giá đỡ A03s], [`106` tư thế (`52` cánh tay + `54` giá đỡ), `0` cặp va chạm ngoài ý muốn], [Đạt],
+    [Định tuyến dây servo], [Kiểm tra giao cắt B-Rep đầy đủ không loại trừ `04` (`oa_cables.py`, `cables.txt`)], [`clashes: 0`; độ chùng `30.9 – 72.7 mm` ở cả 5 khớp], [Đạt],
+    [Lưới STL in 3D PETG], [`VERIFY_PRINT_REPORT.json` (18 chi tiết đợt 2) + `cad/stl/README.md` (5 chi tiết đợt 1)], [23/23 STL cơ sở kín nước, `body = 1`, `0%` support], [Đạt],
+    [Động học thuận MATLAB (T1–T4)], [Đối chiếu cộng đoạn tay với chuỗi ma trận 4×4 trên `2 000` tư thế], [Sai lớn nhất `1.2 × 10⁻¹³ mm`], [Đạt],
+    [Vòng kín FK→IK→FK (T5–T7)], [`5 000` tư thế ngẫu nhiên; kiểm biên `200 mm` và từ chối `400 mm`], [Giải được `100.0%`, sai lớn nhất `6.9 × 10⁻¹³ mm`], [Đạt],
+    [Quỹ đạo bậc 5 (T8)], [Mô phỏng chu kỳ gắp–thả với $omega_"max" = 67.5°\/"s"$], [`T = 8.76 s` (`≤ 15 s`), $v_"max" = 67.46°\/"s"$], [Đạt],
+    [Kiểm thử đơn vị Firmware], [Biên dịch `open_arm_5dof.ino` với stub Serial/PCA9685/EEPROM (`g++ -std=c++17`)], [`60/60` phép thử đạt, `0` cảnh báo biên dịch], [Đạt],
+  ),
+  caption: [Chi tiết các phép kiểm tra trên máy tính và tệp bằng chứng],
+) <tab:d-kiem-chung>
+
+  Hai mô hình dùng mốc đo hơi khác nhau: tính tới tâm vùng kẹp thì tay vươn 334.55 mm, tính tới mép ngoài của ngón thì 337.45 mm. Báo cáo dùng số thứ nhất.
+
+  *D.3. Lệnh điều khiển Arduino.* Mỗi lệnh là một dòng chữ gửi qua cáp USB (@tab:proto-v3).
+
+  #figure(
+  table(
+    columns: (1.2fr, 2.35fr, 1.3fr),
+    align: (left, left, left),
+    table.header[*Lệnh Serial*][*Chức năng điều khiển*][*Phản hồi từ Uno*],
+    [`J q1 q2 q3 q4 q5`], [Đặt góc 5 khớp (độ), giới hạn tốc độ và gia tốc bám đều], [Im lặng; `WARN CLAMPED`],
+    [`G w`], [Độ mở kẹp `w` mm (`0..45`); bậc 5 khi lệch `> 2 mm` và `F ≤ 67.5 °/s`, ngược lại bám trực tiếp], [Như trên],
+    [`M t q1..q5`], [Chuyển động mượt đồng bộ 5 trục bậc 5 trong `t` giây], [`OK M <t thật>` (+ `WARN`)],
+    [`F v`], [Đặt giới hạn tốc độ `v` (`22.5..180 °/s`); mặc định `67.5 °/s`], [`OK F <v thật>`],
+    [`H` / `Z`], [`H`: đứng thẳng (đưa `F` về `67.5`); `Z`: 6 servo về `1500 µs`], [`OK H` / `OK Z`],
+    [`R a us`], [Xuất xung thô `us` (µs) cho trục `a = 0..5` để căn chỉnh], [`OK R`],
+    [`!` / `E`], [`!`: thả lỏng khẩn cấp; `E`: giữ tại chỗ (đều đặt lại `F = 67.5`)], [`OK LIMP` / `OK HOLD`],
+    [`?` / `V`], [`?`: hỏi trạng thái 6 trục; `V`: hỏi phiên bản giao thức], [`S <H|M|L> ...` / `V 3 <v>`],
+  ),
+  caption: [Các lệnh gửi từ máy tính xuống Arduino (`115 200 bps`, kết thúc bằng `\n`)],
+) <tab:proto-v3>
+
+  *D.4. Nối dây servo.* @tab:pca-channels cho biết servo nào cắm vào kênh nào, @tab:cable-slack là độ dài dây cần chừa.
+
+  #figure(
+  table(
+    columns: (0.85fr, 0.85fr, 0.8fr, 1.0fr, 1.5fr),
+    align: (center, center, center, center, left),
+    table.header[*Khớp*][*Servo*][*Kênh PCA9685*][*Xung chuẩn thẳng*][*Thông số `GOC_GIUA` / `CHIEU`*],
+    [J1 (Đế)], [MG996R], [0], [1500 µs], [`GOC_GIUA = 90.0°`, chiều `+1`],
+    [J2 (Vai)], [MG996R], [1], [1560 µs], [`GOC_GIUA = 95.4°`, chiều `−1`],
+    [J3 (Khuỷu)], [MG996R], [2], [1550 µs], [`GOC_GIUA = 94.5°`, chiều `−1`],
+    [J4 (Cổ tay)], [MG996R], [3], [1520 µs], [`GOC_GIUA = 91.8°`, chiều `−1`],
+    [J5 (Xoay)], [MG90S], [4], [1180 µs], [`GOC_GIUA = 61.2°`, chiều `+1`],
+    [J6 (Kẹp)], [MG90S], [5], [600 – 2144 µs], [Khép `2144 µs` (0 mm), mở `600 µs` (45 mm)],
+  ),
+  caption: [Kênh nối dây và xung ứng với góc 0° của từng servo],
+) <tab:pca-channels>
+
+  #figure(
+  table(
+    columns: (1.05fr, 1.25fr, 1.05fr, 0.9fr, 0.95fr),
+    align: (left, center, center, center, center),
+    table.header[*Vị trí qua khớp*][*Các dây đi qua*][*Chiều dài căng (mm)*][*Độ co giãn*][*Vòng dư khuyến nghị*],
+    [J1 (Mâm → Đế)], [J2, J3, J4, J5, J6], [15.0 … 55.1], [40.1 mm], [60 mm],
+    [J2 (Tay trên → Mâm)], [J3, J4, J5, J6], [69.1 … 141.8], [72.7 mm], [93 mm],
+    [J3 (Cẳng → Tay trên)], [J4, J5, J6], [48.1 … 115.9], [67.7 mm], [88 mm],
+    [J4 (Cổ tay → Cẳng)], [J5, J6], [2.8 … 55.0], [52.2 mm], [72 mm],
+    [J5 (Bàn tay → Cổ tay)], [J6], [16.6 … 47.5], [30.9 mm], [51 mm],
+  ),
+  caption: [Độ dài dây servo cần chừa ở mỗi khớp],
+) <tab:cable-slack>
+
+  *D.5. Mô phỏng: kết quả của từng vật.* @tab:d-mujoco là bản đầy đủ của @tab:mujoco-khuon. Sai lệch là độ lệch chuẩn của phân bố ngẫu nhiên, cộng vào vị trí và góc cả lúc gắp lẫn lúc thả. Vật được tính là vào ô khi đứng thẳng và chạm đáy ô. Hệ số ma sát 0.2, lực mỗi ngón tối đa 4.2 N.
+
+  #let kq = json("../sim/mujoco/ket_qua_khuon_dich.json")
+  #figure(
+    table(
+      columns: (1.2fr, 1.5fr, 0.6fr, 0.8fr, 1fr, 1.05fr, 0.8fr, 1fr),
+      align: center,
+      table.header[*Khuôn*][*Sai lệch*][*Trụ*][*Vuông*][*Lục giác*][*Tam giác*][*Trứng*][*Đủ 5 vật*],
+      ..kq.pairs().map(((ten, b)) => {
+        let t = ten.split(" ")
+        (if t.at(0) == "moi" [Mới] else [Cũ], [#t.at(1) mm; #t.at(3)°],
+         ..("tru", "vuong", "luc_giac", "tam_giac", "trung").map(k => [#b.at(k)]), [*#b.du_5/#b.luot*])
+      }).flatten(),
+    ),
+    caption: [Số lượt mỗi vật vào đúng ô, trên 30 lượt],
+  ) <tab:d-mujoco>
+
+  Mô phỏng coi servo quay đúng như lệnh. Nó chưa có độ rơ, độ võng, bước nhận dạng bằng camera và va chạm giữa thân tay với vật.
+
+  Nhóm còn một mô phỏng khác với khuôn cũ (@fig:mujoco). Mô phỏng này dùng ô đơn giản hoá, rộng hơn ô thật, nên chỉ để kiểm tra đường đi và khả năng giữ vật.
+
+  #figure(
+  image("../sim/mujoco/demo_5objects_keyframes_grid.png", width: 92%),
+  caption: [Mô phỏng gắp năm vật với khuôn cũ, có hình nhìn từ camera ở góc],
+) <fig:mujoco>
+
+  *D.6. Mô hình điều khiển thu nhỏ.* Sáu biến trở nối vào Arduino qua mạch chọn kênh CD74HC4067. Người dùng xoay khớp nào của mô hình thì khớp đó của cánh tay thật quay theo.
+
+  #figure(
+    image("../docs/mach-dien/so_do_mini_arm.png", width: 88%),
+    caption: [Sơ đồ nối dây của mô hình điều khiển thu nhỏ],
+  ) <fig:mini-arm>
 ]

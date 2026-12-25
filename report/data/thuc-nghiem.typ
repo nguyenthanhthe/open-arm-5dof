@@ -9,22 +9,22 @@
   full-arm: (
     enabled: false,
     filename: "photo_01_full_arm.jpg",
-    hint: "Góc 3/4 toàn cảnh cánh tay open_arm_5dof đã lắp hoàn chỉnh trên bàn (đế tháp, 5 khớp, tay kẹp, dây đi gọn mặt sau).",
+    hint: "Toàn cảnh cánh tay đã lắp xong trên bàn, chụp chéo để thấy đủ các khớp.",
   ),
   wrist-gripper: (
     enabled: false,
     filename: "photo_02_wrist_gripper.jpg",
-    hint: "Cận cảnh cụm cổ tay J4–J5 và tay kẹp song song J6 với hai ngón kẹp.",
+    hint: "Cận cảnh cổ tay và tay kẹp, thấy rõ hai ngón.",
   ),
   electronics-base: (
     enabled: false,
     filename: "photo_03_electronics_base.jpg",
-    hint: "Cận cảnh bố trí mạch điện trong/mở nắp đế tháp: Arduino Uno R3, shield PCA9685, cầu đấu nguồn 6 V và giắc 6 servo kênh 0–5.",
+    hint: "Cận cảnh Arduino, mạch PCA9685, dây nguồn 6 V và sáu dây servo.",
   ),
   testbed-4objects: (
     enabled: false,
     filename: "photo_04_testbed_4objects.jpg",
-    hint: "Toàn cảnh bàn thực nghiệm: cánh tay, vùng cấp phôi gồm 5 vật (Trứng, Lăng trụ tam giác, Lục giác, Lập phương, Trụ) và khay định hình.",
+    hint: "Toàn cảnh bàn thử: cánh tay, đủ năm vật và khuôn.",
   ),
   pick-egg-action: (
     enabled: true,
@@ -38,38 +38,38 @@
   ),
 )
 
-// Bảng 5.2: Kiểm tra tầm với và tải trọng tĩnh thực tế
+// Kiểm tra tầm với và tải trọng tĩnh thực tế
 #let reach-payload-rows = (
-  ([Bán kính gắp xa nhất (chúc xuống)], [≥ 200 mm], [204 mm (ϕ=180°); 334.55 mm (duỗi)], [[Cần điền mm]], [Thước từ trục đế J1]),
-  ([Giữ tải 50 g trong 30 s vươn xa], [Không rơi / sụt], [76.9% stall J2 (6 V, k=0.5)], [[Cần điền]], [Ghi trượt / sụt góc]),
-  ([Nhiệt độ vỏ servo J2 sau 30 s], [< 60 °C], [—], [[Cần điền °C]], [Cảm biến hồng ngoại]),
-  ([Độ mở lớn nhất của ngón kẹp], [> 32 mm (trứng)], [45 mm (CAD)], [[Cần điền mm]], [Đo khi gửi lệnh `G 45`]),
+  ([Điểm gắp xa nhất khi bàn tay chúc thẳng xuống], [≥ 200 mm], [204 mm], [[Cần điền mm]], [Thước, đo từ trục đế]),
+  ([Giữ vật 50 g trong 30 giây khi vươn xa], [Không rơi, không sụt], [Servo vai dùng 77 % sức], [[Cần điền]], [Quan sát tay có sụt hay không]),
+  ([Nhiệt độ vỏ servo vai sau 30 giây], [< 60 °C], [—], [[Cần điền °C]], [Nhiệt kế hồng ngoại]),
+  ([Độ mở lớn nhất của tay kẹp], [> 32 mm (trứng)], [45 mm], [[Cần điền mm]], [Thước kẹp, khi mở hết]),
 )
 
-// Bảng 5.3: Độ chính xác lặp lại tại 5 điểm KHẢ THI CẢ CAD LẪN FIRMWARE (Y = 25 mm, q5 = 0°)
+// Độ lặp lại ở 5 điểm. Khi đo: cao 25 mm, J5 = 0°, góc nghiêng bàn tay lần lượt 185°, 180°, 165°, 180°, 175°
 #let repeatability-rows = (
-  ([P1 — Gần tâm], [(−185, 25, −17.9)], [185°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P2 — Điểm chuẩn], [(−200, 25, −17.9)], [180°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P3 — Vươn xa], [(−230, 25, −17.9)], [165°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P4 — Lệch trái], [(−180, 25, +80.0)], [180°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P5 — Lệch phải], [(−170, 25, −110.0)], [175°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P1, gần], [186 mm], [−185; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P2, giữa], [201 mm], [−200; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P3, xa], [231 mm], [−230; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P4, lệch một bên], [197 mm], [−180; 80], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P5, bên còn lại], [202 mm], [−170; −110], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
 )
 
-// Bảng 5.4: Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho 5 vật thể (mục tiêu ≤ 15 s)
+// Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho 5 vật thể (mục tiêu ≤ 15 s)
 #let cycle-4objects-rows = (
-  ([1. Trứng (Ø32 mm)], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([2. Lăng trụ tam giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([3. Khối lục giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([4. Khối lập phương], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([5. Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([Trứng], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([Khối tam giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([Khối lục giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([Khối vuông], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
 )
 
-// Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt của Bảng 5.4)
+// Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt)
 #let camera-runs-rows = (
-  ([1 (06:47)], [Trứng], [68 s], [Vào ô ở lần thả đầu tiên]),
-  ([1 (06:47)], [Trụ], [91 s], [Tựa lên miệng ô, ô còn hở 18 %, chưa lọt]),
-  ([2 (07:02)], [Trứng], [58 s], [Vào ô ở lần thả đầu tiên]),
-  ([2 (07:02)], [Trụ], [99 s], [Đổ khi mở kẹp (khớp J5 bị kẹt, không xoay theo lệnh)]),
+  ([1], [Trứng], [68 giây], [*Vào ô* ngay lần thả đầu]),
+  ([1], [Khối trụ], [91 giây], [Chưa lọt, khối tựa trên miệng ô]),
+  ([2], [Trứng], [58 giây], [*Vào ô* ngay lần thả đầu]),
+  ([2], [Khối trụ], [99 giây], [Khối đổ khi mở kẹp vì khớp J5 bị kẹt]),
 )
 
 // Bảng chi phí vật tư thực tế (so với ngân sách dự kiến 1 500 000 VNĐ)
@@ -77,12 +77,12 @@
   ([Servo MG996R (J1–J4)], [4], [75 000], [300 000]),
   ([Servo MG90S (J5–J6)], [2], [45 000], [90 000]),
   ([Arduino Uno R3], [1], [140 000], [140 000]),
-  ([Shield PCA9685 16 kênh], [1], [126 000], [126 000]),
-  ([Horn nhôm đĩa tròn 25T (PCD 14 mm)], [4], [16 000], [64 000]),
-  ([Giắc DC 5.5 × 2.1 mm bắt panel], [1], [6 000], [6 000]),
-  ([Dây nối dài servo 3 chân 30 cm], [5], [6 000], [30 000]),
-  ([Nguồn DC 6 V / ≥ 5 A cấp riêng servo], [1], [[Cần điền]], [[Cần điền]]),
-  ([Nhựa in 3D PETG (~731 g, k = 0.5)], [1 cuộn], [[Cần điền]], [[Cần điền]]),
-  ([Vít tự taro M4×12, M3×6, M2×6], [1 bộ], [[Cần điền]], [[Cần điền]]),
-  ([Mini-model tuỳ chọn: 6× WH148 + CD74HC4067], [1 bộ], [[Cần điền]], [[Cần điền]]),
+  ([Mạch PCA9685 điều khiển 16 servo], [1], [126 000], [126 000]),
+  ([Đĩa nhôm gắn trục servo], [4], [16 000], [64 000]),
+  ([Giắc cắm nguồn], [1], [6 000], [6 000]),
+  ([Dây nối dài servo 30 cm], [5], [6 000], [30 000]),
+  ([Nguồn 6 V, từ 5 A trở lên], [1], [[Cần điền]], [[Cần điền]]),
+  ([Nhựa PETG (dùng khoảng 731 g)], [1 cuộn], [[Cần điền]], [[Cần điền]]),
+  ([Ốc vít các loại], [1 bộ], [[Cần điền]], [[Cần điền]]),
+  ([Mô hình điều khiển thu nhỏ (tuỳ chọn)], [1 bộ], [[Cần điền]], [[Cần điền]]),
 )

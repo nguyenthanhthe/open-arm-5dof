@@ -142,6 +142,20 @@
   ]
 }
 
+// Khung đầu chương: người đọc lướt chỉ cần xem khung này.
+#let y-chinh(body) = block(
+  width: 100%,
+  inset: (x: 11pt, y: 9pt),
+  stroke: (left: 3pt + rgb("#0f766e")),
+  fill: rgb("#f0fdfa"),
+  breakable: false,
+  below: 0.9em,
+)[
+  #set par(first-line-indent: 0pt, justify: true, leading: 0.52em)
+  #set text(12pt)
+  #text(weight: "bold", fill: rgb("#0f766e"))[Ý chính. ]#body
+]
+
 #let report(draft: false, body) = {
   set document(title: "Báo cáo môn học Các cơ cấu chấp hành Robot - open_arm_5dof")
   set page(
