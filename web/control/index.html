@@ -3952,12 +3952,13 @@ const vision = (() => {
     // Kẹp phải nghiêng NHƯ NHAU lúc gắp và lúc thả (lệch ≤ 2,5°): đổi độ nghiêng thì vật nghiêng theo, không vào lỗ và đổ khi mở kẹp.
     // Nghiêng nhiều chỉ được khi má khép ngang tay (nghiêng dọc theo mặt má, không đẩy lệch vật).
     // Quá 7,5° thì vật thả vào bị nghiêng, cấn miệng lỗ và hất khuôn đi: báo dời lại gần. Lỗ trứng rộng nên được nghiêng hơn.
-    for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, ...(lop === 'egg' ? [10, -10, 12.5, -12.5, 15, -15] : [])]) for (const x of ds.slice(0, 40)) {
+    // lech: trước hết tìm tư thế nghiêng y như nhau lúc gắp và lúc thả (vật đứng thẳng khi vào lỗ), không có mới cho lệch 2,5°.
+    for (const lech of chiGap ? [0] : [0, 2.5]) for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, ...(lop === 'egg' ? [10, -10, 12.5, -12.5, 15, -15] : [])]) for (const x of ds.slice(0, 40)) {
       const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))); if (Math.abs(dp) * doc > 5) continue;
       const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
       kq1 = kq1 || { q: G.q, u: G.u }; if (chiGap) return kq1;
       if (!x.Q) return { ...kq1, loi: lo ? 'chưa biết hướng lỗ' : 'chưa có lỗ ở khuôn đích' };
-      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, x.jT, 45, 30, gan, cao.u, [dp, dp + 2.5, dp - 2.5].filter((v) => lop === 'egg' || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
+      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
       const kq = { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } };
       return kq;                                         // tư thế thẳng đứng nhất tới được; thả thẳng, không nghiêng vật để lùa vào lỗ nữa (lúc lệch thì động tác đó bẩy khuôn đi)
     }
@@ -4761,7 +4762,8 @@ const vision = (() => {
       const vao = (lop) => { xong.push(LOP[lop]); hong.delete(lop); log(`Đã đưa ${LOP[lop]} vào khuôn.`); };
       const chay1 = (lop, P, them = {}) => { const d = O_DAU[lop]; return demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45, mangCao: teach.CAO_VAT, thoat: thoatNgon(lop),
         heW: Math.round(d.rong - 5),   // kẹp thật chạm vật khi lệnh nhỏ hơn bề rộng ~10 mm, giữ chắc từ ~12 mm
-        an: lop === 'egg' ? 0 : 3, nghieng: null, ...them }); };
+        // đưa đáy vật sâu vào lỗ ~11 mm rồi mới mở kẹp (nhả ở miệng lỗ thì vật chưa được thành lỗ giữ, ngả ra ngoài); đầu ngón vẫn cách mặt khuôn ≥ 8 mm
+        an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
       // tay đang treo trên vật kế tiếp: ngó xem vật vừa thả đã vào lỗ chưa. Chắc chắn đã vào thì làm tiếp luôn, còn lại trả về false để đứng thẳng lên nhìn kỹ
       const ngoNhanh = async () => {
         const c = cho, lo = c && loCua(c.lop); if (!c) return true; if (!lo || tayChe(target, lo.c) || !(await teach.waitMs(300))) return false;
