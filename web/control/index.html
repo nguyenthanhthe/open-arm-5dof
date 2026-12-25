@@ -3297,7 +3297,7 @@ const vision = (() => {
   function diemTuHC(q0, n, co, hong = [], them = false) {   // hong: chỗ lần trước bị loại vì lệch → không quay lại
     const thang = them && Number.isFinite(cfg.huongThang) ? cfg.huongThang : q0[0];
     const trongO = ([x, y]) => { const u = Math.hypot(x, y), g = rad(dg(Math.atan2(y, x)) - thang), t = u * Math.cos(g); return t >= O_KE.truoc[0] && t <= O_KE.truoc[1] && Math.abs(u * Math.sin(g)) <= O_KE.ngang; };
-    const p0 = fk(q0), J5 = [0, 12, -18, 6, -10, 10, -15, 3, -6, 8], uv = [];   // cộng 90° vẫn trong tầm J5 để ép vuông
+    const p0 = fk(q0), J5 = [-25, -21, -17, -23, -19, -25, -18, -22, -20, -24], uv = [];   // sát đầu thấp của J5: xoay thêm 90° để ép vuông chỉ lên 65–73°
     const xyQ = (q) => { const p = fk(q), t = rad(p.th); return [p.u * Math.cos(t), p.u * Math.sin(t)]; };
     const viTri = (u, th) => {
       for (const dp of [0, 2, -2]) {
@@ -3362,8 +3362,8 @@ const vision = (() => {
     finally { el.style.display = 'none'; b.onclick = null; }
   }
   // Khối kẹp hai mặt thì vẫn trượt được dọc má kẹp (đo thật: −6…+12 mm, dồn dần qua từng điểm) → đặt xuống xong xoay kẹp 90° khép thêm lần nữa
-  // cho khối về đúng giữa cả hai phương. null = J5 không còn chỗ xoay (trên 105° dễ kẹt cổ tay)
-  const j5Ep = (q) => (q[4] + 90 <= 104 ? q[4] + 90 : q[4] - 90 >= JOINTS[4].min ? q[4] - 90 : null);
+  // cho khối về đúng giữa cả hai phương. Phải đủ 90°: xoay thiếu thì má kẹp vặn chéo khối. null = xoay sẽ quá 80°, góc cao dễ kẹt cổ tay
+  const j5Ep = (q) => (q[4] + 90 <= 80 ? q[4] + 90 : q[4] - 90 >= JOINTS[4].min ? q[4] - 90 : null);
   // tuDua: ngay từ đầu người dùng đưa khối vào kẹp ở từng điểm; không thì cánh tay tự mang, kẹp hụt 2 lần mới nhờ người đưa
   // them: giữ các điểm đang có, chỉ đặt khối ở những chỗ còn trống
   async function tuHieuChinh(tuDua = false, them = false) {
