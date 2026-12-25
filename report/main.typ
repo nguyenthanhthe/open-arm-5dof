@@ -33,13 +33,14 @@
       [Tầm với khi duỗi ngang], [≥ 200~mm], [335~mm], [Tính toán],
       [Khối lượng vật giữ được], [≥ 50~g], [Khoảng 170~g], [Tính toán],
       [Đưa cả năm vật vào khuôn mới], [Đúng ô], [30/30 lượt khi không có sai lệch; 28/30 lượt khi sai lệch khoảng 1~mm và 2°], [Mô phỏng],
-      [Gắp – thả tự động, khuôn cũ], [Đúng ô], [Trứng đạt 2/2 lượt; khối trụ 0/2 lượt], [Thực nghiệm],
-      [Thời gian mỗi vật], [≤ 15~giây], [58–99~giây], [Thực nghiệm],
+      [Gắp – thả từng vật, khuôn mới], [Đúng ô], [Cả năm vật đều đã vào đúng ô ít nhất một lần], [Thực nghiệm],
+      [Gắp – thả liên tục năm vật, khuôn mới], [Năm vật], [Lượt tốt nhất đạt 3/5 vật (hai lượt: 1/5 và 3/5)], [Thực nghiệm],
+      [Thời gian mỗi vật], [≤ 15~giây], [Trung bình khoảng 60~giây], [Thực nghiệm],
     ),
     caption: [Kết quả chính của đề tài],
   ) <tab:tom-tat>
 
-  *Hướng phát triển.* Khuôn mới có ô rộng hơn và miệng vát chưa được thử nghiệm trên robot thực tế. Sai số định vị của camera (hiện là 3.3~mm) và thời gian xử lý mỗi vật cần được tiếp tục giảm.
+  *Hướng phát triển.* Cần nâng độ tin cậy của bước gắp để đạt đủ năm vật trong một lượt, đồng thời giảm sai số định vị của camera (hiện là 3.3~mm) và thời gian xử lý mỗi vật.
 
   #v(0.3em)
   *Từ khoá:* cánh tay robot, servo, động học nghịch, tay kẹp, in 3D, camera, mô phỏng.
@@ -139,7 +140,7 @@
 
 == Kết quả đạt được
 
-Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao gồm thiết kế cơ khí, chế tạo bằng in 3D, mạch điện và chương trình điều khiển. Robot đã tự định vị vật bằng camera và đặt được quả trứng vào đúng ô. @tab:doi-chieu-ket-luan đối chiếu với yêu cầu của đề bài.
+Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao gồm thiết kế cơ khí, chế tạo bằng in 3D, mạch điện và chương trình điều khiển. Robot đã tự định vị vật bằng camera; cả năm vật đều đã được đặt vào đúng ô khi thử riêng, và lượt chạy liên tục tốt nhất đạt 3/5 vật. @tab:doi-chieu-ket-luan đối chiếu với yêu cầu của đề bài.
 
 #figure(
   table(
@@ -150,8 +151,8 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Tầm với], [≥ 200~mm], [335~mm khi duỗi ngang; 204~mm khi hướng xuống], [Đạt theo tính toán],
     [Tải trọng], [≥ 50~g], [Giữ được khoảng 170~g; vai chịu 77~% mô-men kẹt], [Đạt theo tính toán],
     [Độ lặp lại], [≤ 3~mm], [Chưa đo trên robot thực tế], [Chưa đánh giá],
-    [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
-    [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm 58–99~giây], [*Chưa đạt*],
+    [Gắp và thả đúng ô], [Năm vật], [Thử riêng: cả năm vật đều đã vào đúng ô. Chạy liên tục: 1/5 và 3/5 vật], [*Đạt một phần*],
+    [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm trung bình khoảng 60~giây], [*Chưa đạt*],
   ),
   caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>
@@ -165,19 +166,21 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     columns: (1.1fr, 1.7fr, 1.7fr),
     align: left,
     table.header[*Hạn chế*][*Nguyên nhân*][*Hướng khắc phục*],
-    [Chưa đặt được khối trụ vào ô], [Khuôn cũ chỉ cho phép sai lệch 0.55~mm, trong khi camera có sai số trung bình 3.3~mm], [Dùng khuôn mới có miệng vát; tăng độ chính xác hiệu chỉnh camera],
-    [Thời gian xử lý dài, 58–99~giây mỗi vật], [Cánh tay nâng cao, hạ chậm và dừng để camera kiểm tra], [Rút ngắn quỹ đạo, giảm số lần dừng],
+    [Chưa đặt đủ năm vật trong một lượt], [Khối vuông và khối trụ bị đổ hoặc tuột khi gắp; nhiều khả năng do tâm kẹp lệch], [Hiệu chỉnh camera ở đúng góc cổ tay khi gắp; đã sửa chương trình, chưa kiểm chứng],
+    [Tay kẹp có lúc đáp ứng trễ], [Chưa xác định; có thể do dây nối, servo nóng hoặc ma sát ở phần trượt], [Kiểm tra dây và servo; làm trơn phần trượt],
+    [Thời gian xử lý dài, khoảng 60~giây mỗi vật], [Cánh tay nâng cao, hạ chậm và dừng để camera kiểm tra], [Rút ngắn quỹ đạo, giảm số lần dừng],
     [Không phát hiện được khớp bị kẹt hoặc võng], [Servo không phản hồi góc thực tế], [Thay servo ở vai, khuỷu và cổ tay bằng loại có phản hồi góc],
     [Dự trữ mô-men ở khớp vai thấp], [Mô-men tải bằng 77~% mô-men kẹt khi duỗi ngang với vật 50~g], [Duy trì chế độ in rỗng; dùng servo có mô-men lớn hơn nếu cần tăng tải],
-    [Số liệu thực nghiệm còn ít], [Mới thực hiện hai lượt gắp – thả tự động với hai trong năm vật; chưa đo độ lặp lại], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
+    [Số liệu thực nghiệm còn ít], [Mới có hai lượt chạy liên tục cả năm vật; chưa đo độ lặp lại], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
   ),
   caption: [Hạn chế, nguyên nhân và hướng khắc phục],
 ) <tab:han-che>
 
 == Bài học kinh nghiệm
 
-+ *Cần phân tích sai số trước khi thiết kế khuôn.* Khe hở của khuôn cũ nhỏ hơn nhiều so với sai số của cánh tay nên khuôn phải được thiết kế lại.
++ *Cần phân tích sai số trước khi thiết kế khuôn.* Khe hở của khuôn cũ nhỏ hơn nhiều so với sai số của cánh tay nên khuôn phải được thiết kế lại; với khuôn mới, mọi vật được kẹp chắc ở lượt 2 đều vào đúng ô.
 + *Kết quả mô phỏng không thay thế được thực nghiệm.* Mô phỏng lý tưởng bỏ qua độ rơ, độ võng và sai số camera; cần bổ sung sai lệch để sát thực tế hơn.
++ *Cần hiệu chỉnh ở đúng tư thế làm việc.* Camera được hiệu chỉnh khi cổ tay ở góc khác với lúc gắp nên tâm kẹp bị lệch, dù sai số hiệu chỉnh tính ra vẫn nhỏ.
 + *Cần dành khoảng an toàn ở cuối hành trình khớp.* Khớp J5 bị kẹt gần cữ chặn và làm đổ khối trụ; chương trình hiện đã giới hạn góc quay để tránh vùng này.
 
 #heading(numbering: none)[Tài liệu tham khảo]

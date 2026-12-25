@@ -163,7 +163,7 @@ $ lambda mat(x; y; 1) = H mat(u; v; 1) $ <eq:homography>
 
 Trong đó $lambda$ là hệ số tỉ lệ; chia hai thành phần đầu cho $lambda$ cho giá trị $x$ và $y$ tính bằng mm.
 
-Các điểm có sai lệch lớn so với phần còn lại được gán trọng số nhỏ hơn. Chương trình đồng thời bù sai lệch thị sai do mặt khuôn và đỉnh vật cao hơn mặt bàn, và tự bù độ lệch nhỏ khi đế cánh tay hoặc camera bị xê dịch nhẹ giữa các lần vận hành.
+Khối vuông được đặt với góc cổ tay J5 trong khoảng 58–82°, gần với góc khi gắp thật, để sai lệch của tâm kẹp khi hiệu chỉnh và khi gắp là như nhau. Các điểm có sai lệch lớn so với phần còn lại được gán trọng số nhỏ hơn. Chương trình đồng thời bù sai lệch thị sai do mặt khuôn và đỉnh vật cao hơn mặt bàn, và tự bù độ lệch nhỏ khi đế cánh tay hoặc camera bị xê dịch nhẹ giữa các lần vận hành.
 
 *Nhận dạng vật và ô.* Vật và khuôn có màu khác biệt với nền giấy trắng nên được tách nền theo màu sắc. Từ đường viền, chương trình xác định hình dạng và tâm của từng đối tượng (@fig:nhan-dang). Riêng hai khối có bóng nhìn gần giống nhau là khối trụ và khối lục giác được phân biệt dựa trên đường viền thật (biên tròn so với đa giác có góc). Do năm ô thẳng hàng và cách đều 41~mm, vị trí các ô bị che khuất được suy ra từ các ô đã nhận dạng.
 
@@ -174,6 +174,6 @@ Các điểm có sai lệch lớn so với phần còn lại được gán trọ
 
 *Định hướng vật.* Hai ngón kẹp ép vào hai mặt song song của vật. Vì vật không xoay tương đối so với tay kẹp trong quá trình di chuyển, chỉ cần điều khiển khớp J5 để cạnh vật song song với cạnh ô. Thuật toán chọn tư thế gắp – thả sao cho góc J5 tránh vùng cuối hành trình (105–112°), nơi servo dễ bị kẹt cơ khí.
 
-*Đặt vật vào ô.* Sau khi gắp, cánh tay đưa vật thẳng tới ô tương ứng, không đặt thử ra bàn. Với khuôn cũ (khe hở 0.55~mm mỗi bên), nhóm áp dụng phương pháp lắp nghiêng [13]: vật được nghiêng 8–15° để một góc đáy vào ô trước, sau đó được dựng thẳng để toàn bộ đáy vật vào ô. Theo tính toán với sai lệch khoảng 1~mm, tỉ lệ thành công khi thả thẳng chỉ khoảng 20~%, còn khi nghiêng 15° đạt 70–100~% tuỳ hình dạng vật.
+*Đặt vật vào ô.* Sau khi gắp, cánh tay đưa vật thẳng tới ô tương ứng, không đặt thử ra bàn. Với khuôn cũ (khe hở 0.55~mm mỗi bên), nhóm áp dụng phương pháp lắp nghiêng [13]: vật được nghiêng 8–15° để một góc đáy vào ô trước, sau đó được dựng thẳng để toàn bộ đáy vật vào ô. Với khuôn mới, miệng vát tự dẫn vật vào ô nên vật được hạ và tay kẹp được nhấc lên theo phương thẳng đứng, tránh quệt vào khuôn và các vật bên cạnh. Theo tính toán cho khuôn cũ với sai lệch khoảng 1~mm, tỉ lệ thành công khi thả thẳng chỉ khoảng 20~%, còn khi nghiêng 15° đạt 70–100~% tuỳ hình dạng vật.
 
-*Kiểm tra kết quả.* Sau khi thả, camera chụp lại để xác nhận vật đã nằm trong ô. Nếu khuôn bị đẩy xê dịch, vị trí các ô được cập nhật theo hình mới. Nếu vật còn tựa trên miệng ô, chương trình đo độ lệch, gắp lại và thả ở vị trí đã chỉnh, tối đa hai lần; độ lệch này được ghi nhớ để bù cho các lượt sau. Nếu vật bị đổ, chương trình bỏ qua vật đó, thông báo cho người dùng và tiếp tục với vật khác.
+*Kiểm tra kết quả.* Sau khi thả, camera chụp lại để xác nhận vật đã nằm trong ô. Nếu khuôn bị đẩy xê dịch, vị trí các ô được cập nhật theo hình mới. Nếu vật còn tựa trên miệng ô, chương trình đo độ lệch, gắp lại và thả ở vị trí đã chỉnh, tối đa hai lần; độ lệch này được ghi nhớ để bù cho các lượt sau. Ngay sau khi nhấc vật, camera cũng kiểm tra chỗ gắp; nếu vật bị đổ hoặc tuột khỏi kẹp, chương trình dừng và thông báo để người dùng dựng lại vật.

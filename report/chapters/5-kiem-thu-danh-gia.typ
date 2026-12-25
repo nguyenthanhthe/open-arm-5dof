@@ -1,12 +1,12 @@
 #import "../uet.typ": *
-#import "../data/thuc-nghiem.typ": photo-config, camera-runs-rows
+#import "../data/thuc-nghiem.typ": photo-config, camera-runs-rows, single-runs-rows, full-runs-rows
 
 = Kiểm thử và đánh giá
 
 #let kq-khuon = json("../../sim/mujoco/ket_qua_khuon_dich.json")
 
 #y-chinh[
-  Các phép kiểm chứng trên máy tính đều đạt yêu cầu; mô phỏng đặt được cả năm vật vào khuôn. Trên robot thực tế, chế độ tự động đã đặt được *quả trứng* vào đúng ô trong cả hai lượt thử, còn *khối trụ* chưa vào được ô. Thời gian xử lý mỗi vật là 58–99~giây, chưa đạt mục tiêu 15~giây.
+  Các phép kiểm chứng trên máy tính đều đạt yêu cầu; mô phỏng đặt được cả năm vật vào khuôn. Trên robot thực tế với khuôn mới, *cả năm vật đều đã được đặt đúng ô ít nhất một lần* khi thử riêng từng vật. Khi chạy liên tục cả năm vật, lượt tốt nhất đạt *3/5 vật*; hai vật còn lại hỏng ở bước gắp. Thời gian xử lý trung bình khoảng 60~giây mỗi vật, chưa đạt mục tiêu 15~giây.
 ]
 
 == Kiểm chứng trên máy tính
@@ -75,7 +75,7 @@ Cánh tay thực tế luôn có sai số định vị. Để đánh giá ảnh h
 - *Hiệu quả của khuôn mới giảm khi sai lệch đạt 1.5~mm và 3°.* Khối tam giác có tỉ lệ thành công thấp nhất, phù hợp với phân tích ở @tab:goc-lech.
 - *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.4), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
 
-Các kết quả trên mới dừng ở mức mô phỏng; khuôn mới *chưa được thử nghiệm trên robot thực tế*.
+Các kết quả trên là kết quả mô phỏng; thử nghiệm khuôn mới trên robot thực tế được trình bày ở Mục 5.4.
 
 == Quy trình thử nghiệm
 
@@ -100,7 +100,11 @@ Thử nghiệm trên robot được thực hiện theo các bước sau:
 
 == Thử nghiệm gắp – thả tự động
 
-Chế độ gắp – thả tự động (Mục 4.7) được thử nghiệm trên robot thực tế ngày 25/12/2026 với *khuôn cũ*. Camera đặt đối diện cánh tay, cách mặt bàn khoảng 44~cm.
+Chế độ gắp – thả tự động (Mục 4.7) được thử nghiệm trên robot thực tế qua ba đợt: khuôn cũ, khuôn mới với từng vật riêng, và khuôn mới với cả năm vật trong một lượt.
+
+=== Thử nghiệm với khuôn cũ
+
+Đợt đầu được thực hiện ngày 25/12/2026. Camera đặt đối diện cánh tay, cách mặt bàn khoảng 44~cm.
 
 *Hiệu chỉnh.* Cánh tay đặt khối vuông tại 10 vị trí trên bàn. Sau hiệu chỉnh, vị trí xác định từ camera có sai số trung bình *3.3~mm* so với vị trí thực.
 
@@ -124,7 +128,7 @@ Chế độ gắp – thả tự động (Mục 4.7) được thử nghiệm tr�
     table.header[*Lượt*][*Vật*][*Thời gian*][*Kết quả*],
     ..camera-runs-rows.flatten(),
   ),
-  caption: [Kết quả hai lượt gắp – thả tự động, ngày 25/12/2026],
+  caption: [Kết quả hai lượt gắp – thả tự động với khuôn cũ, ngày 25/12/2026],
 ) <tab:kq-camera>
 
 - *Quả trứng* được đặt vào đúng ô ngay ở lần thả đầu tiên trong cả hai lượt.
@@ -136,11 +140,54 @@ Chế độ gắp – thả tự động (Mục 4.7) được thử nghiệm tr�
   caption: [Vị trí khối trụ ở cuối mỗi lượt. Quả trứng đã nằm trong ô lớn bên trái ở cả hai lượt],
 ) <fig:khoi-tru>
 
-Hai lượt thử cho thấy quy trình tự động đã vận hành được đầy đủ các bước, nhưng số lượt chưa đủ để kết luận về tỉ lệ thành công.
+*Nhận xét.* Sai số trung bình của camera là 3.3~mm, trong khi khuôn cũ chỉ cho phép khối trụ lệch 0.55~mm. Vì vậy, kết quả không đạt của khối trụ phù hợp với phân tích ở Mục 1.3. Ngược lại, ô trứng có khe hở 2~mm và đáy quả trứng thuôn nhỏ, nên sai lệch cho phép lớn hơn đáng kể. Đây là lý do nhóm chuyển sang khuôn mới.
 
-*Phân tích kết quả.* Sai số trung bình của camera là 3.3~mm, trong khi khuôn cũ chỉ cho phép khối trụ lệch 0.55~mm. Vì vậy, kết quả không đạt của khối trụ phù hợp với phân tích ở Mục 1.3. Ngược lại, ô trứng có khe hở 2~mm và đáy quả trứng thuôn nhỏ, nên sai lệch cho phép lớn hơn đáng kể.
+=== Thử từng vật với khuôn mới
 
-Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:nguyen-nhan. Ảnh hưởng riêng của từng nguồn chưa được đo.
+Sau khi nhận khuôn mới, nhóm hiệu chỉnh lại camera (sai số trung bình 3.3~mm) và thử riêng từng vật vào rạng sáng 26/12/2026. *Cả năm vật đều đã vào đúng ô* (@tab:tung-vat). Chương trình được sửa sau mỗi lần hỏng nên bảng này thể hiện quá trình hoàn thiện, không dùng để tính tỉ lệ thành công.
+
+#figure(
+  table(
+    columns: (0.9fr, 0.9fr, 0.8fr, 2.6fr),
+    align: (left, center, center, left),
+    table.header[*Vật*][*Số lần hỏng trước khi đạt*][*Kết quả cuối*][*Diễn biến*],
+    ..single-runs-rows.flatten(),
+  ),
+  caption: [Kết quả thử riêng từng vật với khuôn mới, ngày 26/12/2026],
+) <tab:tung-vat>
+
+=== Chạy liên tục cả năm vật
+
+Trong đợt này, năm vật đứng thành hàng trước khuôn và chương trình tự gắp lần lượt theo thứ tự trứng, tam giác, lục giác, vuông, trụ (lượt 1 chạy theo thứ tự cũ: trứng, trụ, vuông). @fig:nam-vat trình bày diễn biến của lượt 2; @tab:nam-vat tổng hợp kết quả hai lượt.
+
+#figure(
+  image("../assets/photos/photo_10_luot_5_vat.jpg", width: 100%),
+  caption: [Diễn biến lượt 2 với khuôn mới, ghi từ camera. Thời gian tính từ lúc cánh tay bắt đầu gắp vật đầu tiên],
+) <fig:nam-vat>
+
+#figure(
+  table(
+    columns: (0.55fr, 0.8fr, 1fr, 1fr, 1fr, 1fr, 0.8fr),
+    align: center,
+    table.header[*Lượt*][*Trứng*][*Tam giác*][*Lục giác*][*Vuông*][*Trụ*][*Tổng*],
+    ..full-runs-rows.flatten(),
+  ),
+  caption: [Kết quả hai lượt chạy liên tục cả năm vật, ngày 26/12/2026],
+) <tab:nam-vat>
+
+- *Lượt 1 đạt 1/5 vật.* Khối trụ đổ khi đang gắp. Chương trình sau đó nhận nhầm khối vuông thành khối trụ, đưa tới ô tròn, và lượt chạy được dừng lại. Nhóm đã sửa chương trình để giữ nguyên tên của từng vật trong suốt lượt chạy.
+- *Lượt 2 đạt 3/5 vật.* Trứng, khối tam giác và khối lục giác vào đúng ô ngay lần thả đầu tiên. Khối vuông đổ khi nhấc lên vì hai ngón chỉ kẹp được một phần khối. Khối trụ tuột khỏi kẹp.
+- *Thời gian.* Ở lượt 2, ba vật đầu mất 180~giây, trung bình 60~giây mỗi vật, bao gồm thời gian camera nhận dạng lại giữa các lần gắp.
+
+#y-chinh[
+  Ở lượt 2, mọi vật được kẹp chắc đều vào đúng ô. *Khâu còn yếu là gắp vật, không phải thả vật vào khuôn mới.*
+]
+
+*Nguyên nhân gắp hỏng.* Trên hình ghi lại, tâm kẹp lệch khỏi tâm khối vuông khoảng 7~mm theo phương ngang. Nguyên nhân được cho là khi hiệu chỉnh camera, cổ tay đặt ở góc J5 gần 0°, còn khi gắp thật J5 ở khoảng 50–100°; tâm kẹp không nằm đúng trên trục xoay nên vị trí bị lệch. Chương trình đã được sửa để hiệu chỉnh ở đúng góc gắp, và dừng lại nếu vật bị đổ hoặc tuột ngay sau khi nhấc. Khi hiệu chỉnh lại, servo của tay kẹp có lúc đáp ứng trễ vài giây so với lệnh nên thay đổi này *chưa được kiểm chứng trên robot thực tế*.
+
+=== Các nguồn sai số
+
+Sai lệch của cánh tay có thể xuất phát từ các nguồn ở @tab:nguyen-nhan. Ảnh hưởng riêng của từng nguồn chưa được đo.
 
 #figure(
   table(
@@ -148,6 +195,7 @@ Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:ng
     align: left,
     table.header[*Nguồn sai số*][*Ảnh hưởng*][*Biện pháp giảm*],
     [Hiệu chỉnh camera], [Sai số trung bình 3.3~mm theo thực nghiệm], [Tăng số điểm hiệu chỉnh; cố định chắc camera và đế],
+    [Góc cổ tay khi hiệu chỉnh khác khi gắp], [Tâm kẹp lệch ngang khoảng 7~mm ở khối vuông], [Hiệu chỉnh ở đúng góc gắp],
     [Độ phân giải của servo], [Mỗi bước 0.44° gây sai lệch khoảng 1.5~mm ở tầm 200~mm], [Dùng khuôn có miệng vát],
     [Độ rơ bánh răng servo], [Mỗi 1° gây sai lệch ngang 2–3~mm (Mục 4.4)], [Luôn tiếp cận từ trên xuống để khử độ rơ theo một chiều],
     [Sụt áp nguồn], [Giảm mô-men khớp vai, cánh tay bị võng], [Dùng nguồn 6~V, 8–10~A],

@@ -44,3 +44,18 @@
   ([2], [Trứng], [58 giây], [*Đạt* ngay lần thả đầu tiên]),
   ([2], [Khối trụ], [99 giây], [Không đạt, khối đổ khi mở kẹp do khớp J5 bị kẹt]),
 )
+
+// Thử từng vật với khuôn mới, rạng sáng 26/12/2026: đối chiếu từ hình camera đã ghi
+#let single-runs-rows = (
+  ([Trứng], [0], [Đạt], [Vào ô ngay lần thử đầu]),
+  ([Khối vuông], [0], [Đạt], [Vào ô ngay lần thử đầu]),
+  ([Khối lục giác], [2], [Đạt], [Hai lần đầu ngón kẹp sát mép nên khối bị đổ]),
+  ([Khối trụ], [3], [Đạt], [Kẹp tuột; khối đẩy lệch khuôn; khối nghiêng rồi đổ trên miệng ô]),
+  ([Khối tam giác], [Ít nhất 4], [Đạt], [Kẹp hụt; đã kẹp nhưng không đưa tới ô; khối lệch và đổ cạnh ô]),
+)
+
+// Chạy liên tục cả năm vật với khuôn mới, 26/12/2026
+#let full-runs-rows = (
+  ([1], [Đạt], [Không thử], [Không thử], [Không đạt], [Không đạt], [*1/5*]),
+  ([2], [Đạt], [Đạt], [Đạt], [Không đạt], [Không đạt], [*3/5*]),
+)
