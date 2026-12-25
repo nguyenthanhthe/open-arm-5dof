@@ -31,7 +31,6 @@ Bốn khối đều cao 50~mm và rộng khoảng 20–23~mm; quả trứng rộ
     [Tải trọng], [Giữ vật từ 50~g khi vươn xa nhất], [Servo mô-men lớn ở vai, khuỷu, cổ tay; in rỗng để giảm khối lượng], [3.4],
     [Độ chính xác], [Độ lặp lại không quá 3~mm], [Trục khớp được đỡ ở hai đầu; luôn tiếp cận vật từ trên xuống], [3.3, 5.4],
     [Thời gian], [Không quá 15~giây cho một lần gắp – thả], [Năm khớp chuyển động đồng bộ], [4.5],
-    [Ngân sách], [Khoảng 1~500~000~VNĐ], [Servo phổ thông, thân in 3D], [3.2],
   ),
   caption: [Yêu cầu của đề bài và giải pháp],
 ) <tab:yeu-cau>
@@ -93,5 +92,5 @@ Tay kẹp dựa trên thiết kế mã nguồn mở của Techniccontroller (gi�
 Các nội dung còn lại do nhóm tự thực hiện, gồm thân cánh tay, giá đỡ camera, đường dẫn truyền ảnh từ điện thoại qua ADB, chương trình tính động học, chương trình trên Arduino, mô phỏng, trang web điều khiển (`web/control`) và trang web hướng dẫn lắp ráp 3D (`web/manual`). Toàn bộ tài nguyên trực tuyến của đề tài gồm:
 
 - *Mã nguồn, tệp CAD và mô phỏng:* #link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]
-- *Trang web điều khiển (`web/control`):* #link("https://open-arm-5dof-control.vercel.app")[open-arm-5dof-control.vercel.app]
+- *Trang web điều khiển (`web/control`):* #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app]
 - *Trang web hướng dẫn lắp ráp 3D (`web/manual`):* #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]
