@@ -45,7 +45,7 @@ Trước khi đo đạc trên robot thật, toàn bộ các thành phần cơ kh
   caption: [Chuỗi khung hình mô phỏng vật lý 3D trên MuJoCo: gắp và thả thành công 5/5 vật vào đúng ô khay kèm góc nhìn camera overhead Galaxy A03s],
 ) <fig:mujoco>
 
-*Giải thích phạm vi mô phỏng:* Cảnh MuJoCo dùng đúng các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
+*Giải thích phạm vi mô phỏng:* Cảnh MuJoCo hiển thị các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Phần va chạm được đơn giản hoá: mỗi ô khay là một hộp chữ nhật rộng hơn ô thật, khối lục giác, lăng trụ và trứng được thay bằng hình trụ. Vì vậy mô phỏng chỉ kiểm tra quỹ đạo và khả năng giữ vật, chưa kiểm tra việc lắp vừa vào ô có khe hở `0.55 mm`. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
 
 == Thiết lập thử nghiệm trên robot thật
 
