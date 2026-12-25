@@ -59,7 +59,7 @@
   grid(columns: (auto, auto), column-gutter: 40pt, align: center + bottom,
     [#image("../assets/linh-kien/servo-mg996r.png", height: 3.6cm) #text(10pt)[MG996R: J1, J2, J3, J4]],
     [#image("../assets/linh-kien/servo-mg90s.png", height: 2.4cm) #v(0.4cm) #text(10pt)[MG90S: J5, J6]]),
-  caption: [Servo lớn MG996R và servo nhỏ MG90S. Nguồn ảnh: The Pi Hut và Nshop (Phụ lục D.4)],
+  caption: [Servo lớn MG996R và servo nhỏ MG90S. Nguồn ảnh: The Pi Hut và Nshop],
 ) <fig:hai-servo>
 
 == Thiết kế cơ khí
@@ -234,7 +234,7 @@ Mạch dùng *hai nguồn riêng*:
 
 #figure(
   image("../assets/so-do-noi-day.jpg", width: 100%),
-  caption: [Sơ đồ nối dây của cả hệ thống. Ảnh bộ nguồn chỉ để minh hoạ. Nguồn ảnh linh kiện: Adafruit, The Pi Hut và Nshop (Phụ lục D.4)],
+  caption: [Sơ đồ nối dây của cả hệ thống. Ảnh bộ nguồn chỉ để minh hoạ. Nguồn ảnh linh kiện: Adafruit, The Pi Hut và Nshop],
 ) <fig:so-do-mach>
 
 #photo-figure(
@@ -280,4 +280,9 @@ Mạch dùng *hai nguồn riêng*:
   caption: [Trang web điều khiển. Trái: thẻ điều khiển từng khớp và nút dừng. Phải: hình camera khi chạy thật; chương trình đã tìm ra năm ô của khuôn và biết ô trứng đã có vật. Các dấu cộng là điểm dùng để hiệu chỉnh camera],
 ) <fig:photo-ext>
 
-Ngoài ra, nhóm thiết kế thêm hai cách điều khiển bằng tay: dùng tay cầm Xbox, hoặc dùng một mô hình thu nhỏ gắn sáu biến trở, xoay mô hình thì cánh tay thật quay theo (hình và sơ đồ ở Phụ lục D.6).
+Ngoài ra, nhóm thiết kế thêm hai cách điều khiển bằng tay: dùng tay cầm Xbox, hoặc dùng một mô hình thu nhỏ gắn sáu biến trở, xoay mô hình thì cánh tay thật quay theo (@fig:mini-hinh).
+
+#figure(
+  image("../assets/mo-hinh-thu-nho.png", height: 6.5cm),
+  caption: [Mô hình điều khiển thu nhỏ, dựng từ bản thiết kế 3D. Mỗi khớp có một biến trở để đo góc],
+) <fig:mini-hinh>

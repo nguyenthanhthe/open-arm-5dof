@@ -129,8 +129,6 @@ Máy tính gửi lệnh dạng chữ qua cáp USB, ví dụ `J 0 30 60 90 0` đ�
 - *Chống nóng tay kẹp:* sau khi kẹp chặt, servo tự nới nhẹ nhưng vẫn giữ vật.
 - *Báo trạng thái:* Arduino gửi về máy tính tay đang chạy, đang đứng yên hay đang thả lỏng.
 
-Danh sách đầy đủ các lệnh nằm ở Phụ lục D.
-
 == Tự gắp và thả bằng camera
 
 Ở chế độ này, người dùng chỉ cần đặt vật và khuôn lên bàn rồi bấm chạy. @fig:luong-camera là các bước cho mỗi vật.

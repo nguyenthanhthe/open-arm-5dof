@@ -94,4 +94,4 @@ Các phần còn lại do nhóm tự làm: thân cánh tay, giá đỡ camera, c
 
 == Cách đọc báo cáo
 
-Mỗi chương mở đầu bằng khung *Ý chính*. Người đọc nhanh chỉ cần xem các khung này, các hình và phần Kết luận. Chi tiết dành cho người muốn làm lại sản phẩm, như danh sách tệp in, lịch vít và tập lệnh, nằm ở Phụ lục.
+Mỗi chương mở đầu bằng khung *Ý chính*. Người đọc nhanh chỉ cần xem các khung này, các hình và phần Kết luận. Chi tiết dành cho người muốn làm lại sản phẩm, như danh sách tệp in và vị trí từng loại vít, nằm ở Phụ lục. Toàn bộ tệp của đề tài có tại #link("https://github.com/nguyenthanhthe/open-arm-5dof").
