@@ -954,7 +954,32 @@ const uThat = (u) => (u >= VOI_U ? TI_LE * (u + VOI * (u - 185)) : u * VOI_T / V
 const uMay = (u) => (u >= VOI_T ? (u / TI_LE + VOI * 185) / (1 + VOI) : u * VOI_U / VOI_T);
 // toạ độ do bản cũ lưu → mm thật. tu: dấu bản đã lưu (0.32 = bản chưa nhân tỉ lệ, không có = theo mô hình)
 const doiVoi = (c, tu) => { const u = Math.hypot(c[0], c[1]), k = tu === VOI ? TI_LE : u > 1 ? uThat(u) / u : 1; return [c[0] * k, c[1] * k, ...c.slice(2)]; };
+// KHUỶU GẦN DUỖI THẲNG. Lệnh J3 = 0 thì tay thật vẫn còn gập ~8°: khớp thật lệch lệnh [vai, khuỷu, cổ tay] = KHOP_LECH độ (khớp từ 10 điểm hiệu
+// chỉnh camera + 11 lần chạm bàn ngày 25/12, sai còn ~4 mm). Mô hình cũ dừng ở J3 = 0 nên bỏ phí đoạn với cuối. Từ J3 ≥ J3_DUOI giữ y nguyên cách
+// tính cũ (đã hiệu chỉnh); dưới đó đi tiếp theo hình học thật, nối liền ở J3_DUOI. Chỉ dùng khi kẹp chúc xuống (phi ≥ 90°).
+const KHOP_LECH = [11.6, 7.7, -12], J3_DUOI = 10, J3_THANG = -7;
+const themThat = (q2, q3) => {       // đi từ J3_DUOI tới q3 (giữ J2 và hướng kẹp) thì cổ tay thật dịch bao nhiêu
+  const a = rad(q2 + KHOP_LECH[0] + q3 + KHOP_LECH[1]), b = rad(q2 + KHOP_LECH[0] + J3_DUOI + KHOP_LECH[1]);
+  return [L2 * (Math.sin(a) - Math.sin(b)), L2 * (Math.cos(a) - Math.cos(b))];
+};
+function fkDuoi(q2, q3, phi) {
+  const a2 = rad(q2), a23 = rad(q2 + J3_DUOI), a = rad(phi), [du, dv] = themThat(q2, q3);
+  return [uThat(L1 * Math.sin(a2) + L2 * Math.sin(a23) + TOOL * Math.sin(a)) + du, H_VAI + L1 * Math.cos(a2) + L2 * Math.cos(a23) + TOOL * Math.cos(a) + dv];
+}
+function ikDuoi(u, v, phi) {         // Newton hai ẩn J2, J3 trong đoạn duỗi
+  let a = 70, b = 3;
+  for (let n = 0; n < 25; n++) {
+    const [x, y] = fkDuoi(a, b, phi), ex = u - x, ey = v - y;
+    if (Math.hypot(ex, ey) < 0.02) return b >= J3_THANG && b <= J3_DUOI + 0.01 && inLim(1, a) && inLim(3, phi - a - b) ? [a, b, phi - a - b] : null;
+    const [xa, ya] = fkDuoi(a + 0.01, b, phi), [xb, yb] = fkDuoi(a, b + 0.01, phi), A = (xa - x) * 100, B = (xb - x) * 100, C = (ya - y) * 100, E = (yb - y) * 100, d = A * E - B * C;
+    if (Math.abs(d) < 1e-4) return null;
+    a = clamp(a + clamp((ex * E - ey * B) / d, -15, 15), 20, 100); b = clamp(b + clamp((A * ey - C * ex) / d, -6, 6), J3_THANG - 0.5, J3_DUOI + 5);
+  }
+  return null;
+}
 function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi }
+  const f = q[1] + q[2] + q[3];
+  if (q[2] < J3_DUOI && f >= 90) { const [u, v] = fkDuoi(q[1], q[2], f); return { th: q[0], u, v, phi: f }; }
   const a2 = rad(q[1]), a23 = rad(q[1] + q[2]), a = rad(q[1] + q[2] + q[3]);
   return {
     th: q[0],
@@ -966,10 +991,10 @@ function fk(q) {                    // q1..q4 → điểm gắp { th, u, v, phi 
 function ikPhang(u, v, phi, gan) { // điểm gắp (u, v) với hướng kẹp phi → [q2, q3, q4] hoặc null
   const uw = uMay(u) - TOOL * Math.sin(rad(phi)), vw = v - TOOL * Math.cos(rad(phi)) - H_VAI;
   const c3 = (uw * uw + vw * vw - L1 * L1 - L2 * L2) / (2 * L1 * L2);
-  if (Math.abs(c3) > 1) return null;
+  if (Math.abs(c3) > 1) return phi >= 90 ? ikDuoi(u, v, phi) : null;
   let best = null;
   for (const dau of [1, -1]) {
-    const q3 = dau * dg(Math.acos(c3));
+    const q3 = dau * dg(Math.acos(c3)); if (phi >= 90 && q3 < J3_DUOI) continue;   // gần duỗi thẳng: để ikDuoi
     const q2 = dg(Math.atan2(uw, vw) - Math.atan2(L2 * Math.sin(rad(q3)), L1 + L2 * Math.cos(rad(q3))));
     const q4 = phi - q2 - q3;
     if (!inLim(1, q2) || !inLim(2, q3) || !inLim(3, q4)) continue;
@@ -977,7 +1002,7 @@ function ikPhang(u, v, phi, gan) { // điểm gắp (u, v) với hướng kẹp 
     const cost = gan ? Math.abs(q2 - gan[1]) + Math.abs(q3 - gan[2]) + Math.abs(q4 - gan[3]) : 0;
     if (!best || cost < best.cost) best = { q: [q2, q3, q4], cost };
   }
-  return best && best.q;
+  return best ? best.q : phi >= 90 ? ikDuoi(u, v, phi) : null;
 }
 // Giải đủ 4 khớp. Hướng kẹp: tìm khoảng phi với tới được (bước 2,5°), chọn phi gần phi0 nhất nhưng cách
 // mép khoảng ≥ 10° để các khớp không nằm sát giới hạn. Khoảng này đổi liên tục theo vị trí nên cánh tay không giật.
@@ -1384,7 +1409,7 @@ const teach = (() => {
     }
     return gan;
   }
-  function lenCao(q, cao = CAO_MANG, thang = 45, ngua = 0, thoat = 0) {   // thoat: phải lên chừng này hai ngón mới qua khỏi đầu vật; chưa qua mà ngả tay là ngón gạt vật văng đi
+  function lenCao(q, cao = CAO_MANG, thang = 45, ngua = 0, thoat = 0, nga = false) {   // thoat: phải lên chừng này hai ngón mới qua khỏi đầu vật; chưa qua mà ngả tay là ngón gạt vật văng đi
       // cao: muốn nhấc cao bao nhiêu · thang: đoạn đi thẳng đứng dài nhất · ngua: lên cao rồi được ngửa kẹp tới mấy độ (J4 hết tầm nên giữ thẳng đứng chỉ lên được ~60 mm)
     const p = fk(q), k = { th: q[0], j5: q[4], vB: p.v, vMid: p.v + H_CHAM, uB: p.u, phiB: p.phi };
     // đoạn lên / xuống thẳng đứng càng dài càng tốt (tới 45 mm): vươn ra ở trên cao mới không quệt đầu khối đang đứng
@@ -1397,12 +1422,20 @@ const teach = (() => {
         if (g) return { ...k, uT, vTren: p.v + h, phiT, qTren: [...g, q[4]] };
       }
     }
+    // nga (chỗ THẢ ở xa): lên thẳng giữ nguyên độ ngả không được thì vừa lên vừa ngả thêm. Ở đoạn này vật còn trên miệng lỗ hoặc đã nhả nên không cấn khuôn.
+    if (nga) for (let g = 0; g <= 25; g += 2.5) {
+      const v1 = p.v + Math.max(thoat, 30), phi1 = p.phi - g; if (!doan(q[0], [p.u, p.v, p.phi], [p.u, v1, phi1])) continue;
+      for (let h = Math.max(cao, thoat); h >= Math.max(45, thoat); h -= 5) for (let ng = g; ng <= Math.max(ngua, g); ng += 5) for (let lui = 0; lui <= 100 && (!lui || p.u - lui >= 105); lui += 5) {
+        const uT = p.u - lui, phiT = p.phi - ng, o = doan(q[0], [p.u, v1, phi1], [uT, p.v + h, phiT]);
+        if (o) return { ...k, vMid: v1, phiMid: phi1, uT, vTren: p.v + h, phiT, qTren: [...o, q[4]] };
+      }
+    }
     k.vMid = p.v + H_CHAM;
     const h = teach.planHover(q, 45);
     return h && { ...k, uT: p.u, vTren: h.vTren, phiT: h.phiT, qTren: h.qTren };
   }
-  const haCao = async (k) => (!k.thoat || (await diDoc1(k.thoat.v, V_MANG, k.thoat.phi, k.uB))) && (await diDoc1(k.vMid, V_MANG, k.phiB, k.uB)) && (k.vMid <= k.vB + H_CHAM + 5 || (await diDoc1(k.vB + H_CHAM, V_MANG))) && diDoc1(k.vB, V_CHAM);
-  const nhacCao = async (k) => (await diDoc1(Math.min(k.vMid, k.vB + H_CHAM), V_CHAM)) && (await diDoc1(k.vMid, V_MANG)) && (!k.thoat || (await diDoc1(k.thoat.v, V_MANG, k.thoat.phi))) && diDoc1(k.vTren, V_MANG, k.phiT, k.uT);
+  const haCao = async (k) => k.phiMid != null ? (await diDoc1(k.vMid, V_MANG, k.phiMid, k.uB)) && diDoc1(k.vB, V_CHAM, k.phiB, k.uB) : (!k.thoat || (await diDoc1(k.thoat.v, V_MANG, k.thoat.phi, k.uB))) && (await diDoc1(k.vMid, V_MANG, k.phiB, k.uB)) && (k.vMid <= k.vB + H_CHAM + 5 || (await diDoc1(k.vB + H_CHAM, V_MANG))) && diDoc1(k.vB, V_CHAM);
+  const nhacCao = async (k) => k.phiMid != null ? (await diDoc1(k.vMid, V_CHAM, k.phiMid, k.uB)) && diDoc1(k.vTren, V_MANG, k.phiT, k.uT) : (await diDoc1(Math.min(k.vMid, k.vB + H_CHAM), V_CHAM)) && (await diDoc1(k.vMid, V_MANG)) && (!k.thoat || (await diDoc1(k.thoat.v, V_MANG, k.thoat.phi))) && diDoc1(k.vTren, V_MANG, k.phiT, k.uT);
   // tay thật bám kịp lệnh rồi mới làm việc tiếp (Uno báo góc đang xuất về lastReal)
   async function bamKip() {
     for (let n = 0; n < 40 && !aborted; n++) { if (!toReal() || !lastReal || target.slice(0, 5).every((x, i) => Math.abs(x - lastReal[i]) < 1.5)) break; await wait(50); }
@@ -1441,8 +1474,13 @@ const teach = (() => {
     const d = Math.hypot(v1 - p.v, u1 - p.u);
     if (phi1 == null) phi1 = p.phi;
     if (d < 0.5 && Math.abs(phi1 - p.phi) < 0.5) return !aborted;
-    const T = Math.max(0.4, 1.875 * d / vMax, Math.abs(phi1 - p.phi) / 30) * 1000, t0 = performance.now();
-    let gan = q0;
+    let gan = q0, T = Math.max(0.4, 1.875 * d / vMax, Math.abs(phi1 - p.phi) / 30), nhanh = 0;
+    for (let n = 1; n <= 24; n++) {                      // tay gần duỗi thẳng thì đi vài mm khớp đã quay nhiều: đi chậm lại cho servo theo kịp (≤ 90 % tốc độ firmware)
+      const h = quintic(n / 24), r = ikPhang(p.u + (u1 - p.u) * h, p.v + (v1 - p.v) * h, p.phi + (phi1 - p.phi) * h, gan);
+      if (r) { nhanh = Math.max(nhanh, ...r.map((x, i) => Math.abs(x - gan[i + 1]) * 24)); gan = [q0[0], ...r]; }
+    }
+    T = Math.max(T, Math.min(3 * T, nhanh / (0.9 * SPEED))) * 1000; gan = q0;
+    const t0 = performance.now();
     for (;;) {
       if (aborted) return false;
       const tau = Math.min(1, (performance.now() - t0) / T), h = quintic(tau);
@@ -1733,14 +1771,14 @@ const demo = (() => {
       pPlace = fk(it.placePose);
       dropV = pPlace.v + Math.max(0, Number(it.dropH) || 0);
       hPlace = teach.planHover(it.placePose, opt.hoverDat ?? Math.max(it.hoverH, (Number(it.dropH) || 0) + 25));
-      if (!hPlace) throw new Error(`${it.name}: không tính được đường hạ thẳng đứng vào điểm Thả`);
+      if (!hPlace && !(opt.mangCao && teach.lenCao(it.placePose, opt.mangCao, 60, 45, opt.thoat || 0, true))) throw new Error(`${it.name}: không tính được đường hạ thẳng đứng vào điểm Thả`);
     }
 
     const vMidDrop = hPlace && Math.min(hPlace.vTren, dropV + 25);
     showMsg(`Đang chạy ${it.name}: mở kẹp → tới trên điểm gắp → hạ chậm → kẹp → nhấc → thả…`, 'info');
     log(`Demo ${it.name}: Gắp (chờ +${(hPick.vTren - pPick.v).toFixed(0)} mm) → Thả (nhả +${(it.dropH || 0)} mm)`);
 
-    const cPick = opt.mangCao && teach.lenCao(it.pickPose, opt.mangCao, 45, 45, opt.thoat || 0), cPlace = opt.mangCao && !opt.chiGap && teach.lenCao(it.placePose, opt.mangCao, 60, 45, opt.thoat || 0);
+    const cPick = opt.mangCao && teach.lenCao(it.pickPose, opt.mangCao, 45, 45, opt.thoat || 0), cPlace = opt.mangCao && !opt.chiGap && teach.lenCao(it.placePose, opt.mangCao, 60, 45, opt.thoat || 0, true);
     const cao = !!(cPick && cPlace);
     if (cao) log(`${it.name}: nhấc cao ${(cPick.vTren - cPick.vB).toFixed(0)} mm rồi mới xoay, hạ từ ${(cPlace.vTren - cPlace.vB).toFixed(0)} mm`);
     // 1. Nâng thẳng lên nếu đang thấp hơn điểm chờ gắp
@@ -3849,6 +3887,12 @@ const vision = (() => {
     }
     return { loi: cao ? `chỉ nhấc lên được ${cao.toFixed(0)} mm (cần ${it})` : coIk ? 'không hạ thẳng xuống được' : `không với tới (cách đế ${u.toFixed(0)} mm)` };
   }
+  // tư thế THẢ ở xa: chỉ cần tới được miệng lỗ, xuống thêm 12 mm và có đường lên (được ngả thêm trên miệng lỗ)
+  function haTha(x, y, h, phi, j5, gan, dp, thoat) {
+    const th = dg(Math.atan2(y, x)), u = Math.hypot(x, y), v = banV(th, u) + h; if (!inLim(0, th)) return null;
+    const r = ikPhang(u, v, phi + dp, gan); if (!r || !ikPhang(u, v - 12, phi + dp, [th, ...r])) return null;
+    const q = [th, ...r, j5].map((a) => Math.round(a * 10) / 10); return teach.lenCao(q, teach.CAO_VAT, 60, 45, thoat, true) ? { q, u, nghieng: dp } : null;
+  }
   // J5 để má kẹp khép theo hướng H (±180°); lệch quá giới hạn servo ≤ 8° thì chấp nhận kẹp ở giới hạn
   function j5Khep(H, th, cho = 8) {
     const s = cfg.j5dao ? -1 : 1, lo = JOINTS[4].min + 1, hi = JOINTS[4].max - 1; let best = null;
@@ -3905,14 +3949,15 @@ const vision = (() => {
     if (!cfg.lechGap || cfg.lechGap.k !== khoaTay()) cfg.lechGap = { k: khoaTay(), ds: [] };
     cfg.lechGap.ds = [...cfg.lechGap.ds.filter((q) => Math.hypot(q.c[0] - cu[0], q.c[1] - cu[1]) > 35), { c: cu.slice(), d: [v[0] * x + v[1] * y, -v[0] * y + v[1] * x].map((t) => +t.toFixed(1)) }].slice(-10); luu(); return true;
   }
-  const loiKhuon = (u) => (u < 150 ? `lỗ khuôn quá gần đế, dời cả khuôn ra xa đế thêm ${Math.ceil((155 - u) / 10)} cm rồi bấm Tự tìm vật lại` : u > 190 ? `lỗ khuôn xa đế quá (${u.toFixed(0)} mm), kẹp phải chúi ra ngoài nên vật vào lỗ bị nghiêng: dời cả khuôn lại gần đế ${Math.ceil((u - 192) / 10)} cm rồi bấm Tự tìm vật lại` : '');
+  const loiKhuon = (u) => (u < 150 ? `lỗ khuôn quá gần đế, dời cả khuôn ra xa đế thêm ${Math.ceil((155 - u) / 10)} cm rồi bấm Tự tìm vật lại` : u > 225 ? `lỗ khuôn xa đế quá (${u.toFixed(0)} mm), kẹp phải chúi ra ngoài nên vật vào lỗ bị nghiêng: dời cả khuôn lại gần đế ${Math.ceil((u - 222) / 10)} cm rồi bấm Tự tìm vật lại` : '');
   // dời chỗ thả của P đi v (mm), giữ nguyên hướng kẹp, độ cao và độ nghiêng
   function doiTha(P, v) {
     if (Math.hypot(...v) < 0.3) return P;
     const p = fk(P.qd), c = choTay(P.qd), Q = [c[0] + v[0], c[1] + v[1]], t = dg(Math.atan2(Q[1], Q[0])), s = cfg.j5dao ? -1 : 1, j = cfg.j5off + s * (gam(p.th, P.qd[4]) - t), L = [];
     for (let m = -2; m <= 2; m++) if (trongJ5(j + m * 360)) L.push(j + m * 360); if (!L.length) L.push(clamp(j, JOINTS[4].min, JOINTS[4].max));
     L.sort((a, b) => Math.abs(a - P.qd[4]) - Math.abs(b - P.qd[4]));
-    const D = haThang(Q[0], Q[1], p.v - banV(p.th, p.u), p.phi, L[0], 45, 30, P.qd, p.u, [0, 2.5, -2.5]);
+    let D = haThang(Q[0], Q[1], p.v - banV(p.th, p.u), p.phi, L[0], 45, 30, P.qd, p.u, [0, 2.5, -2.5]);
+    if (D.loi) for (const dp of [0, 2.5, -2.5]) { const E = haTha(Q[0], Q[1], p.v - banV(p.th, p.u), p.phi, L[0], P.qd, dp, 33); if (E) { D = E; break; } }
     return D.loi ? { ...P, loi: loiKhuon(Math.hypot(...Q)) || 'thả: ' + D.loi } : { ...P, qd: D.q, bu: [(P.bu || [0, 0])[0] + v[0], (P.bu || [0, 0])[1] + v[1]] };
   }
   function nghiengLo(lop, P) {
@@ -3973,13 +4018,38 @@ const vision = (() => {
     // → tìm cặp góc giữ vật nghiêng ≤ 5° trước (kẹp ngả càng nhiều thì cổ tay càng phải ít xoay); không có mới theo luật cũ, ngả ít. (Trứng: lỗ rộng, cho tới 12°.)
     const NHO = [0, 2.5, -2.5, 5, -5, 7.5, -7.5], XA = [10, -10, 12.5, -12.5, 15, -15, -17.5], TRUNG = lop === 'egg', DU = TRUNG ? [...NHO, ...XA] : NHO;
     const nga = (dp, x) => (x.jT == null ? 0 : 2 * Math.abs(dp) * Math.abs(Math.sin(rad(x.jT - x.j5) / 2)));
-    for (const [lech, dps, ngaMax] of chiGap ? [[0, DU, 99]] : [[0, DU, 5], [2.5, DU, 5], ...(TRUNG ? [] : [[0, XA, 5]]), [0, DU, TRUNG ? 12 : 99], [2.5, DU, TRUNG ? 12 : 99]]) for (const dp of dps) for (const x of ds.slice(0, 40)) {
+    // Vật nghiêng thì ĐÁY vật lệch khỏi điểm kẹp (kẹp cao 40 mm, nghiêng 10° là lệch 7 mm): dời chỗ thả ngược lại để phần chui vào lỗ nằm đúng giữa lỗ.
+    // a, b: độ ngả lúc gắp / lúc thả. Tính ở giữa đoạn 10 mm đầu tiên chui vào lỗ nên trừ 5 mm.
+    const buDay = (x, a, b) => {
+      const t = dg(Math.atan2(x.Q[1], x.Q[0])), g = huongXY(t + s * (x.jT - x.j5)), r = huongXY(t), L = Math.max(0, cao.h - cao.day - 5) * rad(1), w = [L * (a * g[0] - b * r[0]), L * (a * g[1] - b * r[1])];
+      return Math.hypot(...w) < 0.3 ? x.Q : [x.Q[0] - w[0], x.Q[1] - w[1]];
+    };
+    // LỖ Ở XA: lúc gắp và lúc thả được ngả khác nhau, chọn cặp làm vật đứng thẳng nhất (nghiêng = hiệu hai độ ngả nhìn từ bàn kẹp). Vật vào lỗ
+    // ~11 mm rồi mới nhả nên nghiêng tới 12,5° thành lỗ còn dựng lại được (trứng 14°).
+    const thaXa = () => {
+      const NG = [0, 2.5, -2.5, 5, -5, 7.5, -7.5, 10, -10, 12.5, -12.5, 15, -15, -17.5], nho = new Map(), lay = (k, f) => { if (!nho.has(k)) nho.set(k, f()); return nho.get(k); }; let best = null;
+      const goc5 = (x) => x.gia + (x.jT == null ? 0 : 0.6 * Math.abs(x.jT - x.j5));       // cổ tay ít xoay giữa hai lần thì vật dễ đứng thẳng: xét trước
+      for (const x of [...ds].sort((a, b) => goc5(a) - goc5(b)).slice(0, 60)) {
+        if (!x.Q) return null;
+        const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))), jG = n ? buJ5(x.j5) : x.j5, jD = n ? buJ5(x.jT) : x.jT, cosJ = Math.cos(rad(x.jT - x.j5));
+        for (const a of NG) for (const b of NG) {
+          const e = Math.sqrt(Math.max(0, a * a + b * b - 2 * a * b * cosJ)); if (e > (TRUNG ? 14 : 12.5) || Math.abs(a) * doc > 5) continue;
+          const c = x.gia + 5 * e + Math.abs(a) + Math.abs(b); if (best && c >= best.c) continue;
+          const Q = buDay(x, a, b), D = lay(`t${Q.map((t) => t.toFixed(1))}|${jD.toFixed(1)}|${b}`, () => haTha(Q[0], Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, jD, gan, b, thoatNgon(lop))); if (!D) continue;
+          const G = lay(`g${x.cc.map((t) => t.toFixed(1))}|${jG.toFixed(1)}|${a}`, () => haThang(x.cc[0], x.cc[1], cao.h, cao.phi, jG, NHAC, NHAC_IT, gan, cao.u, [a])); if (G.loi) continue;
+          best = { c, kq: { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [a, b], vatNghieng: +e.toFixed(1), bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } } };
+        }
+      }
+      return best && best.kq;
+    };
+    for (const [lech, dps, ngaMax] of chiGap ? [[0, DU, 99]] : [[0, DU, 5], [2.5, DU, 5], ...(TRUNG ? [] : [[0, XA, 5]]), null, [0, DU, TRUNG ? 12 : 99], [2.5, DU, TRUNG ? 12 : 99]].map((b) => b || [0, [NaN], 0])) for (const dp of dps) for (const x of Number.isNaN(dp) ? [null] : ds.slice(0, 40)) {
+      if (!x) { const kq = thaXa(); if (kq) return kq; continue; }
       if (nga(dp, x) > ngaMax) continue;
       const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))); if (Math.abs(dp) * doc > 5) continue;
       const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, n ? buJ5(x.j5) : x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
       kq1 = kq1 || { q: G.q, u: G.u }; if (chiGap) return kq1;
       if (!x.Q) return { ...kq1, loi: lo ? 'chưa biết hướng lỗ' : 'chưa có lỗ ở khuôn đích' };
-      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, n ? buJ5(x.jT) : x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || !lech || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
+      const Qb = buDay(x, dp, dp), D = haThang(Qb[0], Qb[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, n ? buJ5(x.jT) : x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || !lech || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
       const kq = { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } };
       return kq;                                         // tư thế thẳng đứng nhất tới được; thả thẳng, không nghiêng vật để lùa vào lỗ nữa (lúc lệch thì động tác đó bẩy khuôn đi)
     }
