@@ -265,12 +265,18 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
   #text(9.5pt, style: "italic")[(\*) Một bản thiết kế trước dùng vít M4×16 kèm đai ốc ở chỗ này. Khi lắp, xem lỗ trên chi tiết là lỗ kín (dùng vít tự ren) hay lỗ xuyên.]
 ]
 
-#appendix-section("B", "Bản vẽ lắp tổng thể")[
+#appendix-section("B", "Bản vẽ chi tiết")[
+  Phụ lục này là bản vẽ của hai chi tiết chính nối với khớp vai. Hình tách rời của cả cánh tay nằm ở @fig:hinh-bung.
+
   #figure(
-    image("../cad/drawings/OA-00.png", width: 97%),
-    caption: [Bản vẽ lắp tổng thể của cánh tay],
-  ) <fig:phu-luc-oa00>
-  #text(9.5pt, style: "italic")[Ghi chú: bản vẽ có bốn chân đế, cánh tay đang dùng không lắp các chân này. Khung tên ghi mã học phần cũ; mã đúng là 2627I_ELT3240_1 như trên trang bìa.]
+    image("../cad/drawings/OA-02.png", width: 82%),
+    caption: [Bản vẽ bàn xoay (số 6 trong hình tách rời)],
+  ) <fig:phu-luc-oa02>
+  #figure(
+    image("../cad/drawings/OA-03.png", width: 82%),
+    caption: [Bản vẽ cánh tay trên (số 9 trong hình tách rời)],
+  ) <fig:phu-luc-oa03>
+  #text(9.5pt, style: "italic")[Ghi chú: khung tên ghi mã học phần cũ; mã đúng là 2627I_ELT3240_1 như trên trang bìa.]
 ]
 
 #appendix-section("C", "Đoạn mã MATLAB tính góc khớp")[
@@ -426,6 +432,15 @@ end
   caption: [Độ dài dây servo cần chừa ở mỗi khớp],
 ) <tab:cable-slack>
 
+  @fig:nguyen-ly là sơ đồ nguyên lý ứng với sơ đồ nối dây ở @fig:so-do-mach.
+
+  #figure(
+    image("../docs/mach-dien/so_do_nguyen_ly.png", width: 86%),
+    caption: [Sơ đồ nguyên lý: đường đỏ và đen là nguồn, đường cam là tín hiệu tới servo],
+  ) <fig:nguyen-ly>
+
+  #text(9.5pt)[_Nguồn ảnh linh kiện._ Mạch PCA9685 và Arduino Uno: Adafruit (#link("https://learn.adafruit.com/adafruit-16-channel-pwm-slash-servo-shield")[learn.adafruit.com], #link("https://www.flickr.com/photos/35434449@N08/8964038944")[Flickr], giấy phép CC BY-NC-SA 2.0). Servo MG996R và bộ nguồn minh hoạ: #link("https://thepihut.com/products/towerpro-servo-motor-mg996r-metal-gear-180")[The Pi Hut]. Servo MG90S: #link("https://nshopvn.com/product/servo-mg90s-banh-rang-kim-loai-360-do/")[Nshop]. Các ảnh đã được cắt nền.]
+
   *D.5. Mô phỏng: kết quả của từng vật.* @tab:d-mujoco là bản đầy đủ của @tab:mujoco-khuon. Sai lệch là độ lệch chuẩn của phân bố ngẫu nhiên, cộng vào vị trí và góc cả lúc gắp lẫn lúc thả. Vật được tính là vào ô khi đứng thẳng và chạm đáy ô. Hệ số ma sát 0.2, lực mỗi ngón tối đa 4.2 N.
 
   #let kq = json("../sim/mujoco/ket_qua_khuon_dich.json")
@@ -452,7 +467,12 @@ end
   caption: [Mô phỏng gắp năm vật với khuôn cũ, có hình nhìn từ camera ở góc],
 ) <fig:mujoco>
 
-  *D.6. Mô hình điều khiển thu nhỏ.* Sáu biến trở nối vào Arduino qua mạch chọn kênh CD74HC4067. Người dùng xoay khớp nào của mô hình thì khớp đó của cánh tay thật quay theo.
+  *D.6. Mô hình điều khiển thu nhỏ.* Sáu biến trở nối vào Arduino qua mạch chọn kênh CD74HC4067. Người dùng xoay khớp nào của mô hình thì khớp đó của cánh tay thật quay theo (@fig:mini-hinh). Cách nối dây ở @fig:mini-arm.
+
+  #figure(
+    image("assets/mo-hinh-thu-nho.png", height: 7.5cm),
+    caption: [Mô hình điều khiển thu nhỏ, dựng từ bản thiết kế 3D],
+  ) <fig:mini-hinh>
 
   #figure(
     image("../docs/mach-dien/so_do_mini_arm.png", width: 88%),

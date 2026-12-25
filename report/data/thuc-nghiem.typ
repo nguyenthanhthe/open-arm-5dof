@@ -28,7 +28,7 @@
   ),
   pick-egg-action: (
     enabled: true,
-    filename: "photo_05_pick_egg_action.jpg",
+    filename: "photo_08_luot_1.jpg",
     hint: "Khoảnh khắc cánh tay đang kẹp giữ quả trứng (hoặc khối hình học) ổn định giữa không trung / thả vào ô khay.",
   ),
   minimodel-or-web: (

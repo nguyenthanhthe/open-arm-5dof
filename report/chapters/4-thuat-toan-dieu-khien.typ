@@ -163,7 +163,12 @@ Trong đó $lambda$ là hệ số tỉ lệ, chia cho nó thì ra $x$ và $y$ t�
 
 Điểm nào lệch nhiều so với các điểm còn lại thì được tính nhẹ đi. Chương trình cũng bù thêm phần sai lệch do mặt khuôn và đỉnh vật cao hơn mặt bàn.
 
-*Nhận dạng vật và ô.* Vật và khuôn có màu nên tách được khỏi nền giấy trắng. Chương trình nhìn đường viền để biết đó là hình gì. Năm ô nằm thẳng hàng và cách đều 41 mm, nên chỉ cần thấy vài ô là suy ra được các ô còn lại.
+*Nhận dạng vật và ô.* Vật và khuôn có màu nên tách được khỏi nền giấy trắng. Chương trình nhìn đường viền để biết đó là hình gì và tâm nằm ở đâu (@fig:nhan-dang). Năm ô nằm thẳng hàng và cách đều 41 mm, nên chỉ cần thấy vài ô là suy ra được các ô còn lại.
+
+#figure(
+  image("../assets/photos/photo_07_nhan_dang.jpg", width: 100%),
+  caption: [Ba bước nhận dạng, làm lại trên một khung hình của lượt chạy thật. Ở ảnh 3, viền cam là khuôn và vật, viền xanh là năm ô, dấu cộng đỏ là tâm],
+) <fig:nhan-dang>
 
 *Xoay vật cho khớp ô.* Hai ngón kẹp ép vào hai mặt song song của vật. Từ lúc gắp tới lúc thả, vật không xoay trong tay, nên chỉ cần xoay J5 để cạnh vật trùng với cạnh ô.
 

@@ -35,7 +35,12 @@ Nhóm dùng MuJoCo [9], phần mềm mô phỏng có trọng lực, ma sát và 
 
 === Hai loại khuôn
 
-Khuôn đầu tiên (gọi là *khuôn cũ*) có khe hở 0.55 mm mỗi bên và miệng thẳng, nên rất khó thả. Nhóm thiết kế *khuôn mới* có khe hở 1 mm mỗi bên và *miệng vát* như miệng phễu, để vật hơi lệch vẫn tự trượt vào (Mục 1.3).
+Khuôn đầu tiên (gọi là *khuôn cũ*) có khe hở 0.55 mm mỗi bên và miệng thẳng, nên rất khó thả. Nhóm thiết kế *khuôn mới* có khe hở 1 mm mỗi bên và *miệng vát* như miệng phễu, để vật hơi lệch vẫn tự trượt vào (Mục 1.3). @fig:hai-khuon so sánh hai khuôn.
+
+#figure(
+  image("../assets/hai-khuon.png", width: 96%),
+  caption: [Khuôn cũ có miệng ô thẳng (trái) và khuôn mới có miệng ô vát (phải)],
+) <fig:hai-khuon>
 
 === Kết quả với khuôn mới
 
@@ -133,17 +138,17 @@ Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2
 
 *Hiệu chỉnh.* Tay đặt khối vuông ở 10 chỗ trên bàn. Sau hiệu chỉnh, vị trí camera tính ra lệch trung bình *3.3 mm* so với vị trí thật.
 
-*Chạy thử.* Nhóm chạy hai lượt, mỗi lượt gồm trứng và khối trụ đặt tự do trên bàn. @fig:photo-pick là hình camera chụp trong một lượt.
+*Chạy thử.* Nhóm chạy hai lượt, mỗi lượt gồm trứng và khối trụ đặt tự do trên bàn. @fig:photo-pick là hình camera chụp trong lượt 1.
 
 #photo-figure(
   photo-box(
-    img-content: if photo-config.pick-egg-action.enabled { image("../assets/photos/" + photo-config.pick-egg-action.filename, width: 88%) },
+    img-content: if photo-config.pick-egg-action.enabled { image("../assets/photos/" + photo-config.pick-egg-action.filename, width: 100%) },
     enabled: photo-config.pick-egg-action.enabled,
     filename: photo-config.pick-egg-action.filename,
     hint: photo-config.pick-egg-action.hint,
     height: 4.3cm,
   ),
-  caption: [Một lượt chạy thật: (trên trái) tìm vật và khuôn; (trên phải) gắp trứng; (dưới trái) thả vào ô; (dưới phải) trứng đã nằm trong ô],
+  caption: [Lượt 1 chạy thật, nhìn từ camera. Hàng trên: gắp trứng và đưa vào ô. Hàng dưới: gắp khối trụ và đưa tới ô. Thời gian tính từ khung hình đầu tiên],
 ) <fig:photo-pick>
 
 #figure(
@@ -157,8 +162,13 @@ Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2
 ) <tab:kq-camera>
 
 - *Trứng vào ô ngay lần thả đầu trong cả hai lượt.*
-- *Khối trụ tới đúng ô nhưng chưa lọt.* Lượt 1, khối bị lệch và tựa trên miệng ô. Lượt 2, khớp J5 bị kẹt gần cuối hành trình nên khối đổ. Chương trình đã được sửa để không đưa J5 tới vùng đó nữa.
+- *Khối trụ tới đúng ô nhưng chưa lọt.* Lượt 1, khối bị lệch và tựa trên miệng ô (@fig:khoi-tru). Lượt 2, khớp J5 bị kẹt gần cuối hành trình nên khối đổ. Chương trình đã được sửa để không đưa J5 tới vùng đó nữa.
 - *Thời gian còn dài*, 58–99 giây mỗi vật. Tay phải nhấc cao để tránh vật khác, hạ chậm khi vào ô và dừng cho camera kiểm tra.
+
+#figure(
+  image("../assets/photos/photo_09_khoi_tru.jpg", width: 92%),
+  caption: [Khối trụ ở cuối mỗi lượt. Trứng đã nằm trong ô lớn bên trái ở cả hai lượt],
+) <fig:khoi-tru>
 
 Hai lượt thử cho thấy cả quy trình đã chạy được từ đầu tới cuối, nhưng chưa đủ để kết luận tỷ lệ thành công.
 

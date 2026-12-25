@@ -17,6 +17,7 @@ Nguồn dữ liệu:
   6. quy-dao-bac5.svg
   7. cac-khop.svg
   8. khe-ho.svg
+  9. xung-servo.svg
 """
 
 from pathlib import Path
@@ -542,7 +543,28 @@ def fig_clearance():
     save_svg(fig, "khe-ho.svg")
 
 
+# ---------------------------------------------------------------------------
+# 8. Độ rộng xung và góc servo (công thức pwm ở Chương 2)
+# ---------------------------------------------------------------------------
+def fig_pwm():
+    fig, ax = plt.subplots(figsize=(8.6, 3.3))
+    for i, (us, deg, c) in enumerate(((500, 0, TEAL), (1500, 90, BLUE), (2500, 180, AMBER))):
+        y = (2 - i) * 1.5; w = us / 1000
+        ax.plot([-1, 0, 0, w, w, 20, 20, 20 + w, 20 + w, 24], [y, y, y + 0.9, y + 0.9, y, y, y + 0.9, y + 0.9, y, y], color=c, lw=2)
+        ax.fill_between([0, w], y, y + 0.9, color=c, alpha=0.18); ax.fill_between([20, 20 + w], y, y + 0.9, color=c, alpha=0.18)
+        ax.text(w + 0.4, y + 0.45, f"xung {us} µs", color=c, fontsize=10.5, va="center", weight="bold")
+        x0, y0 = 28.5, y + 0.4                                   # mặt servo và cần quay
+        ax.add_patch(Rectangle((x0 - 1.9, y0 - 0.52), 3.8, 1.04, fc="#e2e8f0", ec=SLATE, lw=1.2))
+        a = math.radians(180 - deg); ax.plot([x0, x0 + 2.6 * math.cos(a)], [y0, y0 + 0.9 * math.sin(a)], color=c, lw=5, solid_capstyle="round")
+        ax.add_patch(plt.matplotlib.patches.Ellipse((x0, y0), 1.3, 0.47, fc="white", ec=SLATE, lw=1.2, zorder=5))
+        ax.text(33.0, y0, f"{deg}°", color=c, fontsize=13, weight="bold", va="center")
+    ax.annotate("", (0, 4.35), (20, 4.35), arrowprops=dict(arrowstyle="<->", color=SLATE, lw=1)); ax.text(10, 4.48, "chu kỳ 20 ms", ha="center", fontsize=10, color=SLATE)
+    ax.set_xlim(-1.5, 35.5); ax.set_ylim(-0.3, 5.2); ax.axis("off"); fig.tight_layout()
+    save_svg(fig, "xung-servo.svg")
+
+
 if __name__ == "__main__":
+    fig_pwm()
     fig_clearance()
     fig_architecture()
     fig_joints()

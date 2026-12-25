@@ -39,7 +39,7 @@
 
 == Chọn động cơ
 
-@tab:chon-servo so sánh các loại servo phổ biến. Khớp vai cần khoảng 8.5 kgf·cm (Mục 3.4), nên servo vai phải khoẻ hơn mức này. Khớp J5 và J6 chỉ xoay và kẹp vật nhẹ, nên dùng loại nhỏ để đầu tay nhẹ.
+@tab:chon-servo so sánh các loại servo phổ biến. Khớp vai cần khoảng 8.5 kgf·cm (Mục 3.4), nên servo vai phải khoẻ hơn mức này. Khớp J5 và J6 chỉ xoay và kẹp vật nhẹ, nên dùng loại nhỏ để đầu tay nhẹ. @fig:hai-servo là hai loại được chọn.
 
 #figure(
   table(
@@ -55,7 +55,29 @@
   caption: [So sánh các loại servo ở điện áp 6 V [3, 4]],
 ) <tab:chon-servo>
 
+#figure(
+  grid(columns: (auto, auto), column-gutter: 40pt, align: center + bottom,
+    [#image("../assets/linh-kien/servo-mg996r.png", height: 3.6cm) #text(10pt)[MG996R: J1, J2, J3, J4]],
+    [#image("../assets/linh-kien/servo-mg90s.png", height: 2.4cm) #v(0.4cm) #text(10pt)[MG90S: J5, J6]]),
+  caption: [Servo lớn MG996R và servo nhỏ MG90S. Nguồn ảnh: The Pi Hut và Nshop (Phụ lục D.4)],
+) <fig:hai-servo>
+
 == Thiết kế cơ khí
+
+Toàn bộ các phần của cánh tay được tách rời ở @fig:hinh-bung, xếp theo thứ tự từ đế lên đầu ngón. Các mục sau đi vào từng phần.
+
+#figure(
+  {
+    image("../assets/hinh-bung.png", width: 100%)
+    set text(9.5pt); set par(first-line-indent: 0pt, justify: false, leading: 0.5em)
+    v(2pt)
+    let ten = ("Đế", "Arduino, PCA9685", "Nắp đế", "Servo J1", "Đĩa nhôm J1", "Bàn xoay", "Servo J2", "Đĩa nhôm J2", "Cánh tay trên", "Servo J3", "Đĩa nhôm J3", "Cẳng tay", "Servo J4", "Đĩa nhôm J4", "Cổ tay", "Servo J5", "Cần servo J5", "Đế gắn tay kẹp", "Thân tay kẹp", "Servo J6", "Bánh răng", "Ray trượt", "Hai ngón kẹp")
+    align(left, grid(columns: (1fr,) * 4, column-gutter: 8pt,
+      ..ten.enumerate().chunks(6).map(c => stack(spacing: 5pt, ..c.map(((k, t)) => [*#(k + 1)* #h(2pt) #t])))))
+  },
+  caption: [Cánh tay tách rời theo thứ tự lắp (hình dựng từ mô hình 3D, không vẽ vít)],
+  kind: image,
+) <fig:hinh-bung>
 
 === Kích thước các khâu
 
@@ -93,11 +115,21 @@
 
 === Đế
 
-Đế là một hộp tròn rỗng, đường kính 108 mm, cao 83 mm. Theo thiết kế, lòng đế chia hai tầng: tầng dưới đặt Arduino và mạch PCA9685, tầng trên đỡ servo J1. Cách này giấu được mạch điện và rút ngắn dây servo. Thành đế có cửa cho cáp USB và lỗ cho giắc nguồn.
+Đế là một hộp tròn rỗng, đường kính 108 mm, cao 83 mm. Theo thiết kế, lòng đế chia hai tầng: tầng dưới đặt Arduino và mạch PCA9685, tầng trên đỡ servo J1. Cách này giấu được mạch điện và rút ngắn dây servo. Thành đế có cửa cho cáp USB và lỗ cho giắc nguồn (@fig:de).
+
+#figure(
+  image("../assets/de-ben-trong.png", width: 76%),
+  caption: [Đế nhìn từ phía cửa cáp USB (trái) và nhìn xuyên qua thành đế (phải), thấy Arduino và mạch PCA9685 ở tầng dưới. Hình dựng từ mô hình thiết kế],
+) <fig:de>
 
 === Các khớp
 
-Ở mỗi khớp J1–J4, trục servo gắn với một đĩa nhôm, đĩa nhôm bắt vít vào khâu tiếp theo. Khâu nhựa có hốc tròn ôm khít đĩa nhôm, nên hai trục tự thẳng hàng khi lắp. Các khớp J2, J3, J4 còn có thêm một trục đỡ ở phía đối diện servo để khâu không bị vặn.
+Ở mỗi khớp J1–J4, trục servo gắn với một đĩa nhôm, đĩa nhôm bắt vít vào khâu tiếp theo. Khâu nhựa có hốc tròn ôm khít đĩa nhôm, nên hai trục tự thẳng hàng khi lắp. @fig:khop-vai lấy khớp vai làm ví dụ. Các khớp J2, J3, J4 còn có thêm một trục đỡ ở phía đối diện servo để khâu không bị vặn.
+
+#figure(
+  image("../assets/khop-vai.png", width: 62%),
+  caption: [Khớp vai J2. Trái: servo màu đen nằm trong bàn xoay, đĩa nhôm và bốn vít gắn ở trục servo. Phải: cánh tay trên (vẽ trong suốt) ôm lấy đĩa và quay cùng đĩa],
+) <fig:khop-vai>
 
 Khớp J5 xoay cả bàn tay. Một vòng trượt đường kính 32 mm đỡ bàn tay, giúp trục nhỏ của servo không phải chịu hết lực đè.
 
@@ -193,7 +225,7 @@ Phép tính coi nhựa là khối đặc, còn chi tiết in thật chỉ bền 
 
 == Mạch điện
 
-@fig:so-do-mach là sơ đồ nối dây. Mạch PCA9685 cắm chồng lên Arduino Uno R3 [6] và cấp tín hiệu cho sáu servo.
+@fig:so-do-mach là sơ đồ nối dây. Mạch PCA9685 cắm chồng lên Arduino Uno R3 [6] và cấp tín hiệu cho sáu servo. Mỗi servo có ba dây, cắm vào một cổng riêng: J1 vào cổng 0, lần lượt đến J6 vào cổng 5.
 
 Mạch dùng *hai nguồn riêng*:
 
@@ -201,8 +233,8 @@ Mạch dùng *hai nguồn riêng*:
 - *Nguồn 5 V từ cổng USB nuôi Arduino.* Nhờ tách riêng, khi servo kéo dòng lớn làm sụt áp thì Arduino không bị khởi động lại.
 
 #figure(
-  image("../../docs/mach-dien/so_do_nguyen_ly.png", width: 86%),
-  caption: [Sơ đồ nối dây: đường đỏ và đen là nguồn, đường cam là tín hiệu tới servo],
+  image("../assets/so-do-noi-day.jpg", width: 100%),
+  caption: [Sơ đồ nối dây của cả hệ thống. Ảnh bộ nguồn chỉ để minh hoạ. Nguồn ảnh linh kiện: Adafruit, The Pi Hut và Nshop (Phụ lục D.4)],
 ) <fig:so-do-mach>
 
 #photo-figure(
@@ -236,14 +268,16 @@ Mạch dùng *hai nguồn riêng*:
 *Trang web điều khiển* là nơi người dùng thao tác chính (@fig:photo-ext). Trang nối với Arduino qua cáp USB, có nút dừng khẩn cấp, điều khiển từng khớp và chế độ tự gắp bằng camera (Mục 4.7).
 
 #photo-figure(
-  photo-box(
-    img-content: if photo-config.minimodel-or-web.enabled { image("../assets/photos/" + photo-config.minimodel-or-web.filename, width: 52%) },
-    enabled: photo-config.minimodel-or-web.enabled,
-    filename: photo-config.minimodel-or-web.filename,
-    hint: photo-config.minimodel-or-web.hint,
-    height: 4.3cm,
-  ),
-  caption: [Hình trên trang web khi chạy thật. Chương trình đã tìm ra năm ô của khuôn và biết ô trứng đã có vật. Các dấu cộng là điểm dùng để hiệu chỉnh camera],
+  grid(columns: (auto, auto), column-gutter: 14pt, align: center + horizon,
+    image("../assets/web-dieu-khien-khop.png", height: 8.6cm),
+    photo-box(
+      img-content: if photo-config.minimodel-or-web.enabled { image("../assets/photos/" + photo-config.minimodel-or-web.filename, width: 8.4cm) },
+      enabled: photo-config.minimodel-or-web.enabled,
+      filename: photo-config.minimodel-or-web.filename,
+      hint: photo-config.minimodel-or-web.hint,
+      height: 4.3cm,
+    )),
+  caption: [Trang web điều khiển. Trái: thẻ điều khiển từng khớp và nút dừng. Phải: hình camera khi chạy thật; chương trình đã tìm ra năm ô của khuôn và biết ô trứng đã có vật. Các dấu cộng là điểm dùng để hiệu chỉnh camera],
 ) <fig:photo-ext>
 
-Ngoài ra, nhóm thiết kế thêm hai cách điều khiển bằng tay: dùng tay cầm Xbox, hoặc dùng một mô hình thu nhỏ gắn sáu biến trở, xoay mô hình thì cánh tay thật quay theo (sơ đồ ở Phụ lục D).
+Ngoài ra, nhóm thiết kế thêm hai cách điều khiển bằng tay: dùng tay cầm Xbox, hoặc dùng một mô hình thu nhỏ gắn sáu biến trở, xoay mô hình thì cánh tay thật quay theo (hình và sơ đồ ở Phụ lục D.6).

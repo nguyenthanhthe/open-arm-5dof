@@ -40,13 +40,25 @@ $ T = A_1 A_2 A_3 A_4 A_5 $ <eq:chain>
 
 $ t_"xung" = 500 + theta / 180 degree dot 2000 quad (mu"s") $ <eq:pwm>
 
-Trong đó $theta$ là góc cần quay. Ví dụ xung 1500 µs ứng với 90°. Mạch PCA9685 [5] tạo xung cho cả sáu servo. Nó chia 20 ms thành 4096 nấc, nên bước quay nhỏ nhất là khoảng 0.44°. Khi đầu kẹp cách đế 200 mm, một nấc làm đầu kẹp dịch khoảng *1.5 mm*. Chỉ dựa vào servo thì robot không thể đặt vật chính xác hơn mức này.
+Trong đó $theta$ là góc cần quay. @fig:xung cho thấy ba mức xung và vị trí cần servo tương ứng.
+
+#figure(
+  image("../assets/xung-servo.svg", width: 82%),
+  caption: [Xung càng rộng thì servo quay càng nhiều. Bề rộng xung được vẽ đúng tỉ lệ với chu kỳ 20 ms],
+) <fig:xung>
+
+Mạch PCA9685 [5] tạo xung cho cả sáu servo. Nó chia 20 ms thành 4096 nấc, nên bước quay nhỏ nhất là khoảng 0.44°. Khi đầu kẹp cách đế 200 mm, một nấc làm đầu kẹp dịch khoảng *1.5 mm*. Chỉ dựa vào servo thì robot không thể đặt vật chính xác hơn mức này.
 
 Servo loại này không báo góc thật về Arduino. Chương trình chỉ biết góc đã ra lệnh, không biết servo có tới nơi hay chưa. Vì vậy nhóm dùng thêm camera để kiểm tra.
 
 == Tay kẹp bánh răng – thanh răng
 
-*Dùng để làm gì:* tính tay kẹp giữ được vật nặng bao nhiêu. Servo quay một bánh răng nằm giữa hai thanh răng. Bánh răng quay thì hai thanh răng trượt ngược chiều nhau, nên hai ngón kẹp luôn khép vào giữa. Bánh răng có $z$ răng và mô-đun $m$ thì bán kính vòng chia là $R = m z \/ 2$.
+*Dùng để làm gì:* tính tay kẹp giữ được vật nặng bao nhiêu. Servo quay một bánh răng nằm giữa hai thanh răng. Bánh răng quay thì hai thanh răng trượt ngược chiều nhau, nên hai ngón kẹp luôn khép vào giữa (@fig:rang). Bánh răng có $z$ răng và mô-đun $m$ thì bán kính vòng chia là $R = m z \/ 2$.
+
+#figure(
+  image("../assets/tay-kep-rang.png", width: 74%),
+  caption: [Bộ phận kẹp khi mở hết (trái) và khi khép còn khoảng 12 mm (phải). Bánh răng màu vàng quay tại chỗ, hai ngón màu xanh trượt ngược chiều nhau. Vỏ tay kẹp được ẩn đi để thấy răng],
+) <fig:rang>
 
 Mô-men $tau$ của servo chia đều cho hai thanh răng, nên lực ép của mỗi ngón là:
 
