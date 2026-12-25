@@ -293,7 +293,7 @@ Camera là điện thoại Samsung Galaxy A03s (Android 13) đặt trên giá in
     [`/stream?fps=N`], [MJPEG (5–30~fps)], [Luồng ảnh liên tục; `web/control` mặc định đọc ở mức 15~fps.],
     [`/snap.jpg`], [JPEG], [Trả về một khung hình tĩnh mới nhất để kiểm tra nhanh.],
     [`/status`], [JSON], [Trả về `{ok, error, w, h, fps, age_ms, restarts}` phục vụ thăm dò trạng thái.],
-    [Tiêu đề bảo mật], [CORS + PNA], [Cho phép trang `open-arm-control.vercel.app` (HTTPS) truy cập `localhost:8123`.],
+    [Tiêu đề bảo mật], [CORS + PNA], [Cho phép trang #link("https://open-arm-5dof-control.vercel.app")[open-arm-5dof-control.vercel.app] (HTTPS) truy cập `localhost:8123`.],
     [Kiểm tra độ bền 5~phút], [30.0~fps TB], [Dao động 29.5–30.3~fps; 0 lần đứt, 0 lần khựng; ~520~KB/s; trễ dưới 0.5~s.],
   ),
   caption: [Đặc tả điểm cuối HTTP relay (`:8123`) và kết quả kiểm tra độ bền luồng ảnh A03s],
@@ -301,7 +301,7 @@ Camera là điện thoại Samsung Galaxy A03s (Android 13) đặt trên giá in
 
 === Trang web điều khiển (`web/control`)
 
-Trang web điều khiển là ứng dụng đơn trang (SPA) triển khai tĩnh tại #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app], chạy trực tiếp trên Chrome hoặc Edge mà không cần cài phần mềm điều khiển riêng. Trình duyệt giao tiếp thẳng với Arduino Uno qua *Web Serial API* [15] (tốc độ `115200 bps`, giao thức văn bản phiên bản 3 gồm các lệnh `J`, `G`, `!` và phản hồi trạng thái), đồng bộ mô hình 3D bằng *Three.js* [16] (`open_arm_5dof_v2_parts.glb`), đồng thời lưu cấu hình camera, điểm hiệu chỉnh và bài dạy cục bộ trong `localStorage`.
+Trang web điều khiển là ứng dụng đơn trang (SPA) triển khai tĩnh tại #link("https://open-arm-5dof-control.vercel.app")[open-arm-5dof-control.vercel.app], chạy trực tiếp trên Chrome hoặc Edge mà không cần cài phần mềm điều khiển riêng. Trình duyệt giao tiếp thẳng với Arduino Uno qua *Web Serial API* [15] (tốc độ `115200 bps`, giao thức văn bản phiên bản 3 gồm các lệnh `J`, `G`, `!` và phản hồi trạng thái), đồng bộ mô hình 3D bằng *Three.js* [16] (`open_arm_5dof_v2_parts.glb`), đồng thời lưu cấu hình camera, điểm hiệu chỉnh và bài dạy cục bộ trong `localStorage`.
 
 Giao diện được chia thành bốn thẻ chức năng như ở @tab:web-control-tabs và minh hoạ trên @fig:photo-ext.
 

@@ -46,7 +46,7 @@
 
   #note-box(title: "Demo trực tuyến")[
     Mở bằng Chrome hoặc Edge, không cần đăng nhập.
-    - Điều khiển và mô phỏng cánh tay: #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app]
+    - Điều khiển và mô phỏng cánh tay: #link("https://open-arm-5dof-control.vercel.app")[open-arm-5dof-control.vercel.app]
     - Hướng dẫn lắp ráp 3D: #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]
     - Mã nguồn và bản thiết kế: #link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]
   ]
