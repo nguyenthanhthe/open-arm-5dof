@@ -45,11 +45,18 @@
   #v(0.3em)
   *Từ khoá:* cánh tay robot, servo, động học nghịch, tay kẹp, in 3D, camera, mô phỏng.
 
-  #note-box(title: "Demo trực tuyến")[
-    Mở bằng Chrome hoặc Edge, không cần đăng nhập.
-    - Điều khiển và mô phỏng cánh tay: #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app]
-    - Hướng dẫn lắp ráp 3D: #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]
-    - Mã nguồn và bản thiết kế: #link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]
+  #v(0.3em)
+  #[
+    #set par(first-line-indent: 0pt, justify: false)
+    #table(
+      columns: (1fr, 1.75fr),
+      stroke: 0.5pt + black,
+      align: (left, left),
+      table.header[*Demo trực tuyến*][*Địa chỉ* (mở bằng Chrome hoặc Edge, không cần đăng nhập)],
+      [Điều khiển và mô phỏng cánh tay], [#link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app]],
+      [Hướng dẫn lắp ráp 3D], [#link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]],
+      [Mã nguồn và bản thiết kế], [#link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]],
+    )
   ]
 ]
 
