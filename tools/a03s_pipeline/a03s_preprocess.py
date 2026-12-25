@@ -26,28 +26,35 @@ def enhance(frame: np.ndarray,
             clahe_clip: float = 2.0,
             tile: tuple[int, int] = (8, 8),
             gamma_min: float = 0.35,
-            gamma_max: float = 1.6) -> np.ndarray:
+            gamma_max: float = 1.0) -> np.ndarray:
     """Gamma tự động (theo median luminance, out = in^gamma) + CLAHE kênh L (LAB).
 
-    gamma < 1 làm sáng ảnh tối, gamma > 1 dịu ảnh cháy sáng; gamma được giải
+    Ảnh đã sáng bằng hoặc hơn target_brightness thì trả về nguyên vẹn. gamma được giải
     từ median sao cho độ sáng sau chỉnh tiến về target_brightness.
     """
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     med = float(np.median(gray))
+    if med >= target_brightness:      # hình đã đủ sáng: giữ nguyên (chỉnh nữa chỉ làm tối và loang lổ)
+        return frame
     if med > 1.0:
         gamma = float(np.clip(
             np.log(target_brightness / 255.0) / np.log(max(med, 1.0) / 255.0),
             gamma_min, gamma_max))
     else:
         gamma = gamma_min  # gần đen toàn phần: kéo sáng tối đa
-    lut = np.array([((i / 255.0) ** gamma) * 255.0
-                    for i in range(256)], dtype=np.uint8)
-    out = cv2.LUT(frame, lut)
+    # nhân cả ba kênh cùng một hệ số theo độ sáng điểm ảnh: sáng lên mà không nhạt màu (khuôn, vật nhận theo màu)
+    muc = np.arange(256) / 255.0
+    lut = (np.maximum(muc, 1e-3) ** (gamma - 1.0)).clip(1.0, 6.0).astype(np.float32)
+    k = cv2.merge([cv2.LUT(gray, lut)] * 3)
+    out = cv2.multiply(frame, k, dtype=cv2.CV_8U)
 
     lab = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)
     clahe = cv2.createCLAHE(clipLimit=clahe_clip, tileGridSize=tile)
     lab[..., 0] = clahe.apply(lab[..., 0])
-    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+    # gần đủ sáng thì chỉnh nhẹ dần, để hình không giật sáng/tối khi độ sáng ở sát mốc
+    w = min(1.0, (target_brightness - med) / 30.0)
+    return cv2.addWeighted(out, w, frame, 1.0 - w, 0.0)
 
 
 def main(argv: list[str] | None = None) -> int:

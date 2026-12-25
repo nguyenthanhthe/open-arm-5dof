@@ -98,7 +98,7 @@ Muốn nhìn qua màn hình điện thoại trong lúc pipeline chạy, bật re
 tính — nó phát lại khung hình lên mạng nội bộ dạng MJPEG:
 
 ```bash
-python a03s_relay.py --enhance          # phòng tối nên bật gamma+CLAHE
+python a03s_relay.py --enhance          # phòng tối thì tự làm sáng, đủ sáng thì giữ nguyên
 ```
 
 Rồi trên **điện thoại** (cùng Wi-Fi với máy tính) mở trình duyệt vào địa chỉ
@@ -142,11 +142,10 @@ Muốn xem nhanh không cần pipeline: tắt pipeline, mở app Camera mặc đ
 python a03s_preprocess.py vao.png truoc_sau.png   # so sánh trước|sau
 ```
 
-`enhance(frame)`: gamma tự động đưa độ sáng median về ~115 (ảnh tối trong phòng
+`enhance(frame)`: ảnh đủ sáng (median ≥ 115) thì giữ nguyên; ảnh tối thì gamma tự động (nhân đều ba kênh nên không nhạt màu) đưa độ sáng median về ~115 (ảnh tối trong phòng
 đo thực tế mean 49 → 124) + CLAHE kênh L (LAB) kéo chi tiết vùng tối; độ nét
 varLap tăng ~9× trên ảnh rất tối. Áp trước khi segment màu/hình dạng phôi;
-trên bàn có đèn riêng thì gamma gần 1, CLAHE vẫn giữ tác dụng cân bằng vùng sáng
-bóng của đèn.
+trên bàn đủ đèn thì ảnh giữ nguyên.
 
 ## Khắc phục sự cố
 

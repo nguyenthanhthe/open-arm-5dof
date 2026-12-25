@@ -225,13 +225,15 @@ def current_jpeg() -> bytes | None:
         frame = _latest["frame"]
     if frame is None:
         return None
-    out = enhance(frame) if _opts["enhance"] else frame
+    out = frame
     if _opts["flip"]:
         out = cv2.flip(out, 1)
     width = _opts["width"]
     if out.shape[1] > width:
         height = int(out.shape[0] * width / out.shape[1])
         out = cv2.resize(out, (width, height), interpolation=cv2.INTER_AREA)
+    if _opts["enhance"]:                       # chỉ làm sáng khi hình tối; làm sau khi thu nhỏ cho nhẹ máy
+        out = enhance(out)
     ok, jpg = cv2.imencode(".jpg", out,
                            [int(cv2.IMWRITE_JPEG_QUALITY), int(_opts["quality"])])
     return jpg.tobytes() if ok else None
@@ -340,11 +342,11 @@ def main() -> int:
             pass
     ap = argparse.ArgumentParser(description="Relay camera A03s lên trình duyệt")
     ap.add_argument("--port", type=int, default=8123)
-    ap.add_argument("--size", default="1280x720")
+    ap.add_argument("--size", default="1920x1080", help="cỡ quay: Full HD thu về 960 nét hơn 1280x720")
     ap.add_argument("--enhance", action="store_true",
-                    help="làm sáng/gamma+CLAHE trước khi phát (phòng tối)")
+                    help="phòng tối thì tự làm sáng hình; đủ sáng thì giữ nguyên")
     ap.add_argument("--width", type=int, default=960, help="bề rộng phát đi (px)")
-    ap.add_argument("--quality", type=int, default=70)
+    ap.add_argument("--quality", type=int, default=85)
     ap.add_argument("--fps", type=float, default=15.0)
     ap.add_argument("--flip", action="store_true", help="lật ngang ảnh (selfie-style)")
     ap.add_argument("--wifi", action="store_true",
