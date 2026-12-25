@@ -9,12 +9,12 @@
   full-arm: (
     enabled: false,
     filename: "photo_01_full_arm.jpg",
-    hint: "Góc 3/4 toàn cảnh cánh tay open_arm_5dof đã lắp hoàn chỉnh trên bàn (đế tháp 4 chân, 5 khớp, tay kẹp + áo ôm trứng, dây đi gọn mặt sau).",
+    hint: "Góc 3/4 toàn cảnh cánh tay open_arm_5dof đã lắp hoàn chỉnh trên bàn (đế tháp 4 chân, 5 khớp, tay kẹp, dây đi gọn mặt sau).",
   ),
   wrist-gripper: (
     enabled: false,
     filename: "photo_02_wrist_gripper.jpg",
-    hint: "Cận cảnh cụm cổ tay J4–J5 và tay kẹp song song J6 có gắn cặp áo má kẹp miệng phễu + đệm EVA/silicon mềm.",
+    hint: "Cận cảnh cụm cổ tay J4–J5 và tay kẹp song song J6 với hai ngón kẹp.",
   ),
   electronics-base: (
     enabled: false,
@@ -24,7 +24,7 @@
   testbed-4objects: (
     enabled: false,
     filename: "photo_04_testbed_4objects.jpg",
-    hint: "Toàn cảnh bàn thực nghiệm: cánh tay, vùng cấp phôi gồm 4 vật (Trứng, Lăng trụ tam giác, Lập phương, Trụ) và khay định hình.",
+    hint: "Toàn cảnh bàn thực nghiệm: cánh tay, vùng cấp phôi gồm 5 vật (Trứng, Lăng trụ tam giác, Lục giác, Lập phương, Trụ) và khay định hình.",
   ),
   pick-egg-action: (
     enabled: true,
@@ -43,7 +43,7 @@
   ([Bán kính gắp xa nhất (chúc xuống)], [≥ 200 mm], [204 mm (ϕ=180°); 334.55 mm (duỗi)], [[Cần điền mm]], [Thước từ trục đế J1]),
   ([Giữ tải 50 g trong 30 s vươn xa], [Không rơi / sụt], [76.9% stall J2 (6 V, k=0.5)], [[Cần điền]], [Ghi trượt / sụt góc]),
   ([Nhiệt độ vỏ servo J2 sau 30 s], [< 60 °C], [—], [[Cần điền °C]], [Cảm biến hồng ngoại]),
-  ([Độ mở miệng phễu áo kẹp trứng], [≥ 60 mm], [76.62 mm (CAD)], [[Cần điền mm]], [Đo khi gửi lệnh `G 45`]),
+  ([Độ mở lớn nhất của ngón kẹp], [> 32 mm (trứng)], [45 mm (CAD)], [[Cần điền mm]], [Đo khi gửi lệnh `G 45`]),
 )
 
 // Bảng 5.3: Độ chính xác lặp lại tại 5 điểm KHẢ THI CẢ CAD LẪN FIRMWARE (Y = 25 mm, q5 = 0°)
@@ -55,12 +55,13 @@
   ([P5 — Lệch phải], [(−170, 25, −110.0)], [175°], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
 )
 
-// Bảng 5.4: Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho 4 vật thể (mục tiêu ≤ 15 s)
+// Bảng 5.4: Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho 5 vật thể (mục tiêu ≤ 15 s)
 #let cycle-4objects-rows = (
-  ([1. Trứng (Ø52–60 mm)], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([1. Trứng (Ø32 mm)], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
   ([2. Lăng trụ tam giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([3. Khối lập phương], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([4. Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([3. Khối lục giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([4. Khối lập phương], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
+  ([5. Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
 )
 
 // Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt của Bảng 5.4)

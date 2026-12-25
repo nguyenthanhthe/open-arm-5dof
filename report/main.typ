@@ -18,9 +18,9 @@
 )
 
 #front-page("Tóm tắt")[
-  Báo cáo trình bày quá trình thiết kế, chế tạo mô hình, mô phỏng và xây dựng quy trình kiểm thử cánh tay robot để bàn năm bậc tự do (`open_arm_5dof`) tích hợp tay kẹp song song bánh răng – thanh răng và cặp áo má kẹp miệng phễu mở rộng, phục vụ bài toán gắp – thả phân loại bốn loại vật thể gồm: trứng, khối lăng trụ tam giác, khối lập phương và khối trụ. Hệ thống gồm năm khớp quay nối tiếp (đế J1, vai J2, khuỷu J3, cổ tay pitch J4, xoay bàn tay roll J5) cùng cơ cấu kẹp J6; dẫn động bằng bốn servo MG996R (J1–J4) và hai servo MG90S (J5–J6), điều khiển bởi Arduino Uno R3 thông qua shield PCA9685 16 kênh đặt gọn trong khoang đế tháp hai tầng.
+  Báo cáo trình bày quá trình thiết kế, chế tạo mô hình, mô phỏng và xây dựng quy trình kiểm thử cánh tay robot để bàn năm bậc tự do (`open_arm_5dof`) tích hợp tay kẹp song song bánh răng – thanh răng, phục vụ bài toán gắp – thả phân loại năm loại vật thể gồm: trứng, khối lăng trụ tam giác, khối lục giác, khối lập phương và khối trụ. Hệ thống gồm năm khớp quay nối tiếp (đế J1, vai J2, khuỷu J3, cổ tay pitch J4, xoay bàn tay roll J5) cùng cơ cấu kẹp J6; dẫn động bằng bốn servo MG996R (J1–J4) và hai servo MG90S (J5–J6), điều khiển bởi Arduino Uno R3 thông qua shield PCA9685 16 kênh đặt gọn trong khoang đế tháp hai tầng.
 
-  Bộ 23 tệp STL cơ sở (kèm 2 tệp áo má kẹp ôm trứng) được thiết kế tham số bằng OpenCASCADE (OCP) [10] và SolidWorks 2026 [11], tối ưu in 3D bằng nhựa PETG *100% không cần vật liệu đỡ (support)*, liên kết bằng vít tự taro. Thay thế cơ cấu đai răng cao su ở cổ tay của phiên bản 4 bậc tự do trước đó, các khớp J4 và J5 được truyền động trực tiếp với ổ định vị horn nhôm 25 răng đồng trục (`Ø20.6 × 2.5 mm`), bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`. Mô hình đạt tầm với duỗi ngang `334.55 mm` theo tâm đầu ngón động học (`337.45 mm` theo mép ngoài CAD), vượt yêu cầu `200 mm`; mô-men tĩnh cực đại tại khớp vai J2 khi vươn ngang mang vật `50 g` là `8.46 kgf·cm` (tương ứng `76.9%` mô-men kẹt của MG996R ở `6 V` khi in `30–40%` mật độ lấp đầy — infill); lực kẹp của J6 đủ giữ tối thiểu `686 g` (hệ số an toàn `≥ 13.7×`).
+  Bộ 23 tệp STL cơ sở (kèm bộ vật thử, khay năm ô và cặp áo má kẹp tuỳ chọn) được thiết kế tham số bằng OpenCASCADE (OCP) [10] và SolidWorks 2026 [11], tối ưu in 3D bằng nhựa PETG *100% không cần vật liệu đỡ (support)*, liên kết bằng vít tự taro. Thay thế cơ cấu đai răng cao su ở cổ tay của phiên bản 4 bậc tự do trước đó, các khớp J4 và J5 được truyền động trực tiếp với ổ định vị horn nhôm 25 răng đồng trục (`Ø20.6 × 2.5 mm`), bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`. Mô hình đạt tầm với duỗi ngang `334.55 mm` theo tâm đầu ngón động học (`337.45 mm` theo mép ngoài CAD), vượt yêu cầu `200 mm`; mô-men tĩnh cực đại tại khớp vai J2 khi vươn ngang mang vật `50 g` là `8.46 kgf·cm` (tương ứng `76.9%` mô-men kẹt của MG996R ở `6 V` khi in `30–40%` mật độ lấp đầy — infill); lực kẹp của J6 đủ giữ tối thiểu `686 g` (hệ số an toàn `≥ 13.7×`).
 
   Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s gắn chân đế và giao diện Web Control có chế độ gắp – thả tự động bằng camera. Trên robot thật, chế độ này đã đưa được trứng vào đúng ô trong cả hai lượt thử ngày `25/12/2026`; khối trụ chưa lọt ô và thời gian mỗi vật còn `58–99 s`. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
 
@@ -33,7 +33,7 @@
 #front-page("Lời cảm ơn và phân công công việc")[
   Nhóm xin bày tỏ lòng biết ơn chân thành tới TS. Nguyễn Quang Định và KS. Mai Hoàng Tùng đã tận tình hướng dẫn, góp ý về kết cấu cơ khí, lựa chọn cơ cấu chấp hành và phương pháp kiểm thử trong suốt quá trình thực hiện học phần *Các cơ cấu chấp hành Robot*.
 
-  Phần cơ cấu kẹp song song cơ sở (đế ray trượt chữ T, bánh răng dẫn động và hai ngón kẹp gốc) được kế thừa từ thiết kế mã nguồn mở của *Techniccontroller* theo giấy phép MIT [8]. Toàn bộ phần thân cánh tay 5 bậc tự do, đế tháp hai tầng, cụm cổ tay J4–J5, áo má kẹp miệng phễu ôm trứng, giá đỡ camera Galaxy A03s, mô hình động học MATLAB, firmware điều khiển, mô phỏng vật lý MuJoCo và ứng dụng web đều do nhóm tự thiết kế và phát triển.
+  Phần cơ cấu kẹp song song cơ sở (đế ray trượt chữ T, bánh răng dẫn động và hai ngón kẹp gốc) được kế thừa từ thiết kế mã nguồn mở của *Techniccontroller* theo giấy phép MIT [8]. Toàn bộ phần thân cánh tay 5 bậc tự do, đế tháp hai tầng, cụm cổ tay J4–J5, áo má kẹp tuỳ chọn, giá đỡ camera Galaxy A03s, mô hình động học MATLAB, firmware điều khiển, mô phỏng vật lý MuJoCo và ứng dụng web đều do nhóm tự thiết kế và phát triển.
 
   #v(0.5cm)
   #align(center, text(weight: "bold")[BẢNG PHÂN CÔNG NHIỆM VỤ THÀNH VIÊN (TỶ LỆ 50/50)])
@@ -54,10 +54,10 @@
     [Phạm Quốc Hưng \ (MSSV: 24022877)],
     [
       – Vận hành in 3D PETG không support toàn bộ bộ chi tiết, áo kẹp trứng và dưỡng thử khe hở J5. \
-      – Lắp ráp cơ khí, doa lỗ horn J5, dán đệm EVA/silicon và đi dây gọn mặt sau cánh tay. \
+      – Lắp ráp cơ khí, doa lỗ horn J5 và đi dây gọn mặt sau cánh tay. \
       – Thi công mạch điện, đấu nguồn 6 V độc lập và lắp tay điều khiển mini-model 6× biến trở WH148 + CD74HC4067. \
       – Phát triển chế độ gắp – thả tự động bằng camera trên Web Control (hiệu chỉnh, nhận dạng vật và ô khay, kiểm tra sau khi thả). \
-      – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thực nghiệm và đo đạc số liệu kiểm thử 4 vật thể.
+      – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thực nghiệm và đo đạc số liệu kiểm thử 5 vật thể.
     ],
     [50%],
   )
@@ -120,7 +120,7 @@
 
 == Tổng kết kết quả đạt được
 
-Đề tài đã hoàn thiện thiết kế cơ khí, mô hình động học – quỹ đạo, phân tích bền FEA, chương trình vi điều khiển, mô phỏng vật lý MuJoCo và quy trình kiểm thử cho cánh tay robot để bàn năm bậc tự do `open_arm_5dof` tích hợp tay kẹp song song và áo má kẹp miệng phễu mở rộng. @tab:doi-chieu-ket-luan tổng hợp mức độ đáp ứng các yêu cầu kỹ thuật của học phần.
+Đề tài đã hoàn thiện thiết kế cơ khí, mô hình động học – quỹ đạo, phân tích bền FEA, chương trình vi điều khiển, mô phỏng vật lý MuJoCo và quy trình kiểm thử cho cánh tay robot để bàn năm bậc tự do `open_arm_5dof` tích hợp tay kẹp song song. @tab:doi-chieu-ket-luan tổng hợp mức độ đáp ứng các yêu cầu kỹ thuật của học phần.
 
 #figure(
   table(
@@ -132,13 +132,13 @@
     [Tải trọng giữ ổn định], [≥ 50 g], [J2: 76.9% stall (6 V, k = 0.5); J6: FoS ≥ 13.7×], [Đạt (mô hình)],
     [Độ chính xác lặp lại], [≤ ±3 mm], [CAD B-Rep 0.000 mm³; IK sai 6.9×10⁻¹³ mm], [Chờ đo thật],
     [Chu kỳ gắp – thả], [≤ 15 s], [8.76 s (quỹ đạo tính toán); `58–99 s` khi chạy thật bằng camera], [Chưa đạt trên robot thật],
-    [Chế tạo in 3D], [Tối ưu DFM], [23 STL cơ sở + 2 áo kẹp kín nước, 0% support], [Đạt],
+    [Chế tạo in 3D], [Tối ưu DFM], [23 STL cơ sở kín nước, 0% support], [Đạt],
     [Ngân sách], [~1 500 000 VNĐ], [7 mục chính: 756 000 VNĐ (50.4% ngân sách)], [Tạm tính],
   ),
   caption: [Đối chiếu yêu cầu của đề bài với kết quả đạt được của `open_arm_5dof`],
 ) <tab:doi-chieu-ket-luan>
 
-Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so với mẫu 4 bậc tự do trước đó bao gồm: (i) bổ sung khớp xoay cổ tay J5 độc lập giúp định hướng vật thể theo góc tự do trên khay thả; (ii) thay thế truyền động đai răng cao su GT2 bằng liên kết trực tiếp dùng ổ định vị horn 25T đồng trục `Ø20.6 × 2.5 mm`, bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`, triệt tiêu hiện tượng dão dây; (iii) thiết kế áo má kẹp miệng phễu mở rộng `76.62 mm` hướng tới gắp đồng thời bốn vật thể có biên dạng phức tạp bao gồm cả trứng trơn; và (iv) hoàn thiện chuỗi công cụ khép kín từ CAD tham số, MATLAB, firmware giao thức v3 (`60/60` phép thử đạt) đến mô phỏng vật lý MuJoCo và Web Control.
+Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so với mẫu 4 bậc tự do trước đó bao gồm: (i) bổ sung khớp xoay cổ tay J5 độc lập giúp định hướng vật thể theo góc tự do trên khay thả; (ii) thay thế truyền động đai răng cao su GT2 bằng liên kết trực tiếp dùng ổ định vị horn 25T đồng trục `Ø20.6 × 2.5 mm`, bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`, triệt tiêu hiện tượng dão dây; (iii) tay kẹp song song mở `45 mm` gắp được cả năm vật thử bằng một cặp ngón, kèm cặp áo má kẹp tuỳ chọn mở `76.62 mm` cho trứng lớn; và (iv) hoàn thiện chuỗi công cụ khép kín từ CAD tham số, MATLAB, firmware giao thức v3 (`60/60` phép thử đạt) đến mô phỏng vật lý MuJoCo và Web Control.
 
 == Hạn chế còn tồn tại
 
@@ -176,7 +176,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
 }
 
 #appendix-section("A", "Danh mục chi tiết STL in 3D PETG và lịch vít tự taro")[
-  Tất cả chi tiết trong @tab:phu-luc-stl được xuất tệp STEP AP203 từ SolidWorks [11] sang lưới STL kín nước (*watertight*), đặt sẵn hướng in tại `z = 0`, vừa bàn `220 × 220 × 250 mm`, khuyến nghị in nhựa PETG, vòi `0.4 mm`, lớp `0.2 mm` (riêng bánh răng `09_tc_spur_gear*` in `0.12–0.16 mm`), 4 vỏ, `30–40%` gyroid infill, *100% không support*. Cột *Úp >45°* ghi tổng diện tích mặt nghiêng cục bộ lớn hơn `45°` (chủ yếu là cầu ngang ngắn `≤ 20.5 mm`, mép rãnh vát và lỗ giọt nước mà PETG tự bắc cầu không cần vật liệu đỡ). Tổng thể tích đặc 23 tệp cơ sở là `1152 cm³` (ứng với `~731 g` PETG theo hệ số khối lượng hiệu dụng `k = 0.5`), chưa tính cặp áo má kẹp chụp trượt bổ sung (`18.18 cm³`).
+  Tất cả chi tiết trong @tab:phu-luc-stl được xuất tệp STEP AP203 từ SolidWorks [11] sang lưới STL kín nước (*watertight*), đặt sẵn hướng in tại `z = 0`, vừa bàn `220 × 220 × 250 mm`, khuyến nghị in nhựa PETG, vòi `0.4 mm`, lớp `0.2 mm` (riêng bánh răng `09_tc_spur_gear*` in `0.12–0.16 mm`), 4 vỏ, `30–40%` gyroid infill, *100% không support*. Cột *Úp >45°* ghi tổng diện tích mặt nghiêng cục bộ lớn hơn `45°` (chủ yếu là cầu ngang ngắn `≤ 20.5 mm`, mép rãnh vát và lỗ giọt nước mà PETG tự bắc cầu không cần vật liệu đỡ). Tổng thể tích đặc 23 tệp cơ sở là `1152 cm³` (ứng với `~731 g` PETG theo hệ số khối lượng hiệu dụng `k = 0.5`), chưa tính cặp áo má kẹp tuỳ chọn (`18.19 cm³`). Vật thử và khay được liệt kê ở @tab:stl-vat-thu.
 
   #show figure.where(kind: table): set block(breakable: true)
   #figure(
@@ -207,11 +207,28 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       [`a03s_stand_mast_low.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0 mm²],
       [`a03s_stand_mast_high.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0 mm²],
       [`a03s_stand_cradle_boom.stl`], [1], [116.56], [171.4 × 190.8 × 44.1], [6 mm²],
-      [`10_tc_sleeve_egg_a.stl` *(áo kẹp)*], [1], [9.09], [in nằm ngang, thành ≥ 2.4 mm], [0 mm²],
-      [`10_tc_sleeve_egg_b.stl` *(áo kẹp)*], [1], [9.09], [in nằm ngang, thành ≥ 2.4 mm], [0 mm²],
+      [`10_tc_sleeve_egg_a.stl` *(tuỳ chọn)*], [1], [9.09], [20.0 × 55.0 × 22.5], [0 mm²],
+      [`10_tc_sleeve_egg_b.stl` *(tuỳ chọn)*], [1], [9.10], [20.0 × 55.0 × 22.5], [0 mm²],
     ),
-    caption: [Danh mục 23 tệp STL cơ sở và 2 tệp áo má kẹp ôm trứng (`cad/stl/README.md`, `oa_gripper_egg_sleeves.py`)],
+    caption: [Danh mục 23 tệp STL cơ sở và 2 tệp áo má kẹp tuỳ chọn (`cad/stl/README.md`, `oa_gripper_egg_sleeves.py`)],
   ) <tab:phu-luc-stl>
+
+  #figure(
+    table(
+      columns: (1.75fr, 0.7fr, 1.35fr, 1.9fr),
+      align: (left, right, center, left),
+      table.header[*Tên tệp STL*][*V (cm³)*][*Kích thước X×Y×Z (mm)*][*Công dụng*],
+      [`block_egg_flat_bottom.stl`], [2.75], [32.0 × 32.0 × 36.6], [Trứng rỗng, đáy phẳng],
+      [`block_triangle.stl`], [10.48], [22.0 × 19.0 × 50.0], [Lăng trụ tam giác đều],
+      [`block_hexagon.stl`], [17.63], [23.3 × 20.2 × 50.0], [Khối lục giác đều],
+      [`block_square.stl`], [23.11], [21.5 × 21.5 × 50.0], [Khối vuông],
+      [`block_cylinder.stl`], [18.14], [21.5 × 21.5 × 50.0], [Khối trụ `Ø21.5 mm`],
+      [`shape_sorter_tray.stl`], [210.59], [220.0 × 52.0 × 22.0], [Khay năm ô dùng khi thử; khe hở `0.55 mm` mỗi bên],
+      [`khuon_1_dau.stl`], [223.18], [220.0 × 52.0 × 22.0], [Khuôn cấp vật (thiết kế bổ sung)],
+      [`khuon_2_dich.stl`], [206.44], [220.0 × 52.0 × 22.0], [Khuôn đích ô rộng hơn, miệng vát (thiết kế bổ sung)],
+    ),
+    caption: [Vật thử và khay trong `cad/stl/` (thể tích và kích thước đo trên lưới STL)],
+  ) <tab:stl-vat-thu>
 
   #show figure.where(kind: table): set block(breakable: false)
   #figure(
@@ -233,7 +250,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
     caption: [Lịch 45 vít M4×12, 17 vít M3×6, 4 vít M2×6 và 4 vít horn MG90S (kèm 4 vít tâm M3 và 2 vít tâm M2.5×6 theo servo)],
   ) <tab:phu-luc-vit>
   #text(9.5pt, style: "italic")[(\*) Theo bản cập nhật cuối `cad/stl/README.md` (v2 tự taro toàn phần); một bản ghi kiểm toán cũ (`FULL_CAD_AUDIT_REPORT.md`) trước đó từng mô tả phương án `6× M4×16` kèm đai ốc. Khi lắp thực tế cần kiểm tra lỗ trên chi tiết in là lỗ mồi mù `Ø3.4 mm` hay lỗ xuyên.]
-  #text(9.5pt, style: "italic")[ Ghi chú áo má kẹp: cặp `10_tc_sleeve_egg_a/b` được thiết kế chụp trượt kèm lỗ vít khoá `M3` (`Ø2.6 mm`) và rãnh dây rút `4.2 × 1.4 mm` dự phòng trên mặt lưng; dùng dây rút để tháo lắp nhanh hoặc thêm `2× M3×6` khi cố định lâu dài.]
+  #text(9.5pt, style: "italic")[ Ghi chú áo má kẹp (tuỳ chọn, cho trứng `Ø52–60 mm`): cặp `10_tc_sleeve_egg_a/b` được thiết kế chụp trượt kèm lỗ vít khoá `M3` (`Ø2.6 mm`) và rãnh dây rút `4.2 × 1.4 mm` dự phòng trên mặt lưng; dùng dây rút để tháo lắp nhanh hoặc thêm `2× M3×6` khi cố định lâu dài.]
 ]
 
 #appendix-section("B", "Bản vẽ lắp tổng thể 2D (OA-00)")[
