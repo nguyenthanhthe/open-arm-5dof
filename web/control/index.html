@@ -1580,15 +1580,28 @@ const teach = (() => {
     return sendMAndWait(to, T, () => aborted);
   }
   // Tay xuống tới nơi hẳn rồi mới khép / mở, và kẹp tới nơi hẳn rồi mới đi tiếp: hỏi thẳng mạch (lệnh ?) chứ không chỉ tính giờ,
-  // nên mạch chạy kẹp chậm hơn web tưởng thì web vẫn chờ. Khép thì chờ thêm cho hai ngón ép chặt.
+  // nên mạch chạy kẹp chậm hơn web tưởng thì web vẫn chờ.
+  // 26/12: có lúc ngón kẹp khép / mở trễ vài giây dù mạch đã báo tới nơi (servo kẹp không báo góc thật về), tay nhấc lên trước khi kẹp được vật.
+  // → gửi lại lệnh một lần (phòng lệnh đầu bị rơi) và chờ thêm trước khi tay đi tiếp; nhật ký ghi mạch báo kẹp ở đâu để tìm chỗ hỏng.
+  const CHO_KHEP = 2500, CHO_MO = 900;
   async function datKep(w) {
-    const khep = w < target[5] - 1;
+    const khep = w < target[5] - 1, mo = w > target[5] + 1;
     if (toReal() && !(await bamKip())) return false;
     if (!(await sendGAndWait(w, 300, () => aborted))) return false;
-    for (let n = 0; n < 40 && toReal() && !aborted; n++) {
-      const s = parseS((await ask('?', 'S ', 400)) || ''); if (!s || (!s.busy && Math.abs(s.v[5] - target[5]) < 2)) break; await wait(100);
+    let s = null;
+    const choMach = async () => {
+      for (let n = 0; n < 40 && toReal() && !aborted; n++) {
+        s = parseS((await ask('?', 'S ', 400)) || ''); if (!s || (!s.busy && Math.abs(s.v[5] - target[5]) < 2)) break; await wait(100);
+      }
+    };
+    await choMach();
+    if ((khep || mo) && toReal() && !aborted) {
+      const s1 = s; send(`G ${target[5].toFixed(1)}`);
+      if (!(await waitSleep(khep ? CHO_KHEP : CHO_MO, () => aborted))) return false;
+      await choMach();
+      const so = (x) => x ? x.v[5].toFixed(1) : '?';
+      log(`Kẹp ${khep ? 'khép' : 'mở'}: lệnh ${target[5].toFixed(1)} mm, mạch báo ${so(s1)} → ${so(s)} mm`);
     }
-    if (khep && toReal()) await wait(350);
     return !aborted;
   }
   async function tuChay(ten, fn) {
