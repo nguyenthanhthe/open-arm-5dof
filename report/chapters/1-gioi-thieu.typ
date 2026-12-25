@@ -29,7 +29,7 @@ Bốn khối đều cao 50~mm và rộng khoảng 20–23~mm; quả trứng rộ
     [Số khớp], [Ít nhất 4 khớp quay, cộng tay kẹp], [5 khớp; khớp thứ năm xoay vật theo hướng của ô], [3.1],
     [Tầm với], [Từ 200~mm, tính từ trục quay của đế], [Ba khâu dài 120, 87 và 127.55~mm], [3.3, 4.3],
     [Tải trọng], [Giữ vật từ 50~g khi vươn xa nhất], [Servo mô-men lớn ở vai, khuỷu, cổ tay; in rỗng để giảm khối lượng], [3.4],
-    [Độ chính xác], [Độ lặp lại không quá 3~mm], [Trục khớp được đỡ ở hai đầu; luôn tiếp cận vật từ trên xuống], [3.3, 5.4],
+    [Độ chính xác], [Độ lặp lại không quá 3~mm], [Trục khớp được đỡ ở hai đầu; luôn tiếp cận vật từ trên xuống], [3.3],
     [Thời gian], [Không quá 15~giây cho một lần gắp – thả], [Năm khớp chuyển động đồng bộ], [4.5],
   ),
   caption: [Yêu cầu của đề bài và giải pháp],

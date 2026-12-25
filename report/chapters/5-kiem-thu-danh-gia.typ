@@ -1,5 +1,5 @@
 #import "../uet.typ": *
-#import "../data/thuc-nghiem.typ": photo-config, reach-payload-rows, repeatability-rows, cycle-4objects-rows, camera-runs-rows
+#import "../data/thuc-nghiem.typ": photo-config, camera-runs-rows
 
 = Kiểm thử và đánh giá
 
@@ -73,7 +73,7 @@ Cánh tay thực tế luôn có sai số định vị. Để đánh giá ảnh h
 
 - *Khuôn mới cho kết quả tốt hơn rõ rệt.* Với sai lệch 1~mm và 2°, khuôn mới đạt 28/30 lượt, trong khi khuôn cũ không đạt lượt nào.
 - *Hiệu quả của khuôn mới giảm khi sai lệch đạt 1.5~mm và 3°.* Khối tam giác có tỉ lệ thành công thấp nhất, phù hợp với phân tích ở @tab:goc-lech.
-- *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.5), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
+- *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.4), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
 
 Các kết quả trên mới dừng ở mức mô phỏng; khuôn mới *chưa được thử nghiệm trên robot thực tế*.
 
@@ -85,11 +85,11 @@ Thử nghiệm trên robot được thực hiện theo các bước sau:
 + Đưa sáu servo về góc giữa trước khi lắp đĩa nhôm, sau đó tinh chỉnh để cánh tay đứng thẳng.
 + Mở và khép tay kẹp, kiểm tra hai ngón tiếp xúc nhau ở giữa.
 + Đặt vật và khuôn trong vùng cách trục đế 147–227~mm.
-+ Đo tầm với, kiểm tra khả năng giữ vật 50~g trong 30~giây, đo độ lặp lại tại năm điểm và thực hiện 10 lượt gắp – thả cho mỗi vật.
++ Hiệu chỉnh camera, sau đó chạy chế độ gắp – thả tự động và ghi hình toàn bộ lượt thử để đánh giá.
 
 #photo-figure(
   photo-box(
-    img-content: if photo-config.testbed-4objects.enabled { image("../assets/photos/" + photo-config.testbed-4objects.filename, width: 66%) },
+    img-content: if photo-config.testbed-4objects.enabled { image("../assets/photos/" + photo-config.testbed-4objects.filename, width: 54%) },
     enabled: photo-config.testbed-4objects.enabled,
     filename: photo-config.testbed-4objects.filename,
     hint: photo-config.testbed-4objects.hint,
@@ -97,42 +97,6 @@ Thử nghiệm trên robot được thực hiện theo các bước sau:
   ),
   caption: [Bố trí thử nghiệm gồm cánh tay, năm vật, khuôn và giá camera (đã tách nền)],
 ) <fig:photo-testbed>
-
-== Kết quả đo trên robot thực tế
-
-Thử nghiệm gồm ba nội dung: tầm với và khả năng giữ tải (@tab:kq-reach), độ lặp lại (@tab:kq-lap) và tỉ lệ đặt vật vào đúng ô (@tab:kq-4vat).
-
-#figure(
-  table(
-    columns: (1.5fr, 0.9fr, 1fr, 0.9fr, 1.2fr),
-    align: (left, center, center, center, left),
-    table.header[*Nội dung đo*][*Yêu cầu*][*Tính toán*][*Thực đo*][*Phương pháp đo*],
-    ..reach-payload-rows.flatten(),
-  ),
-  caption: [Tầm với, khả năng giữ tải và nhiệt độ của servo vai],
-) <tab:kq-reach>
-
-Độ lặp lại được xác định bằng cách điều khiển cánh tay tới cùng một điểm 5–10 lần và ghi lại sai lệch của mỗi lần. Năm điểm đo được phân bố ở vị trí gần, xa và hai bên; đầu kẹp cách mặt bàn 25~mm.
-
-#figure(
-  table(
-    columns: (1.1fr, 0.9fr, 1.3fr, 0.95fr, 0.95fr, 0.95fr),
-    align: (left, center, center, center, center, center),
-    table.header[*Điểm*][*Cách trục đế*][*Toạ độ X; Z (mm)*][*Sai lệch trung bình*][*Sai lệch lớn nhất*][*Đạt ≤ 3~mm*],
-    ..repeatability-rows.flatten(),
-  ),
-  caption: [Độ lặp lại của đầu kẹp ở năm điểm],
-) <tab:kq-lap>
-
-#figure(
-  table(
-    columns: (1.2fr, 0.95fr, 1fr, 1fr, 1.1fr),
-    align: (left, center, center, center, left),
-    table.header[*Vật*][*Bề rộng kẹp*][*Thời gian một lượt*][*Số lần đạt*][*Nhận xét*],
-    ..cycle-4objects-rows.flatten(),
-  ),
-  caption: [Kết quả gắp – thả 10 lượt cho mỗi vật],
-) <tab:kq-4vat>
 
 == Thử nghiệm gắp – thả tự động
 

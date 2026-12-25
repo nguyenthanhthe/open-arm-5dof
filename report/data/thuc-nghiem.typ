@@ -2,8 +2,7 @@
 // HƯỚNG DẪN CẬP NHẬT TRƯỚC KHI NỘP (không in ra báo cáo):
 // 1. Thả 6 ảnh thật vào thư mục report/assets/photos/ đúng tên bên dưới.
 // 2. Đổi cờ `enabled: false` -> `enabled: true` tương ứng với từng ảnh đã có.
-// 3. Thay các ô "[Cần điền]" bằng số đo thực tế trên robot thật.
-// 4. Chạy: typst compile --root . report/main.typ report/main.pdf
+// 3. Chạy: typst compile --root . report/main.typ report/main.pdf
 
 #let photo-config = (
   full-arm: (
@@ -38,33 +37,7 @@
   ),
 )
 
-// Kiểm tra tầm với và tải trọng tĩnh thực tế
-#let reach-payload-rows = (
-  ([Tầm gắp xa nhất khi bàn tay hướng thẳng xuống], [≥ 200 mm], [204 mm], [[Cần điền mm]], [Thước, đo từ trục đế]),
-  ([Giữ vật 50 g trong 30 giây ở tầm với lớn nhất], [Vật không rơi, tay không võng], [Tải bằng 77 % mô-men kẹt], [[Cần điền]], [Quan sát độ võng]),
-  ([Nhiệt độ vỏ servo vai sau 30 giây], [< 60 °C], [—], [[Cần điền °C]], [Nhiệt kế hồng ngoại]),
-  ([Độ mở lớn nhất của tay kẹp], [> 32 mm (trứng)], [45 mm], [[Cần điền mm]], [Thước kẹp, khi mở hoàn toàn]),
-)
-
-// Độ lặp lại ở 5 điểm. Khi đo: cao 25 mm, J5 = 0°, góc nghiêng bàn tay lần lượt 185°, 180°, 165°, 180°, 175°
-#let repeatability-rows = (
-  ([P1, gần], [186 mm], [−185; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P2, giữa], [201 mm], [−200; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P3, xa], [231 mm], [−230; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P4, một bên], [197 mm], [−180; 80], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P5, bên còn lại], [202 mm], [−170; −110], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-)
-
-// Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho 5 vật thể (mục tiêu ≤ 15 s)
-#let cycle-4objects-rows = (
-  ([Trứng], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([Khối tam giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([Khối lục giác], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([Khối vuông], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-  ([Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
-)
-
-// Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt)
+// Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026
 #let camera-runs-rows = (
   ([1], [Trứng], [68 giây], [*Đạt* ngay lần thả đầu tiên]),
   ([1], [Khối trụ], [91 giây], [Không đạt, khối tựa trên miệng ô]),

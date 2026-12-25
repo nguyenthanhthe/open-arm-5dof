@@ -149,7 +149,7 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [*Đạt*],
     [Tầm với], [≥ 200~mm], [335~mm khi duỗi ngang; 204~mm khi hướng xuống], [Đạt theo tính toán],
     [Tải trọng], [≥ 50~g], [Giữ được khoảng 170~g; vai chịu 77~% mô-men kẹt], [Đạt theo tính toán],
-    [Độ lặp lại], [≤ 3~mm], [Chưa có số đo], [Chờ đo],
+    [Độ lặp lại], [≤ 3~mm], [Chưa đo trên robot thực tế], [Chưa đánh giá],
     [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
     [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm 58–99~giây], [*Chưa đạt*],
   ),
@@ -169,7 +169,7 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Thời gian xử lý dài, 58–99~giây mỗi vật], [Cánh tay nâng cao, hạ chậm và dừng để camera kiểm tra], [Rút ngắn quỹ đạo, giảm số lần dừng],
     [Không phát hiện được khớp bị kẹt hoặc võng], [Servo không phản hồi góc thực tế], [Thay servo ở vai, khuỷu và cổ tay bằng loại có phản hồi góc],
     [Dự trữ mô-men ở khớp vai thấp], [Mô-men tải bằng 77~% mô-men kẹt khi duỗi ngang với vật 50~g], [Duy trì chế độ in rỗng; dùng servo có mô-men lớn hơn nếu cần tăng tải],
-    [Số liệu thực nghiệm còn ít], [Mới thực hiện hai lượt gắp – thả tự động với hai trong năm vật], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
+    [Số liệu thực nghiệm còn ít], [Mới thực hiện hai lượt gắp – thả tự động với hai trong năm vật; chưa đo độ lặp lại], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
   ),
   caption: [Hạn chế, nguyên nhân và hướng khắc phục],
 ) <tab:han-che>
