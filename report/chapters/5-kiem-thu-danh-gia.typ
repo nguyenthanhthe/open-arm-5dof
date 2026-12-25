@@ -1,5 +1,5 @@
 #import "../uet.typ": *
-#import "../data/thuc-nghiem.typ": photo-config, reach-payload-rows, repeatability-rows, cycle-4objects-rows, bom-cost-rows
+#import "../data/thuc-nghiem.typ": photo-config, reach-payload-rows, repeatability-rows, cycle-4objects-rows, camera-runs-rows, bom-cost-rows
 
 = Kiểm thử và đánh giá
 
@@ -54,7 +54,7 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
 1. *Cố định đế và cấp nguồn:* Bắt chặt chân đế lên mặt bàn phẳng, kiểm tra nguồn DC `6.0 V / ≥ 5 A` cấp riêng vào cầu đấu `V+ / GND` của shield PCA9685, cáp USB nối Arduino Uno R3 với máy tính.
 2. *Hiệu chuẩn góc giữa từng servo:* Nạp `firmware/open_arm_calibrate_90` (cấu hình dao động `27 MHz`) để giữ 6 servo tại `1500 µs`, gắn đĩa horn nhôm 25T thẳng đứng; sau đó nạp `open_arm_5dof.ino` và tinh chỉnh bằng lệnh `R a us` (@tab:pca-channels).
 3. *Lắp áo má kẹp và dán đệm:* Trượt cặp `10_tc_sleeve_egg_a/b` lên hai ngón kẹp, cố định nhanh bằng dây rút qua rãnh `4.2 × 1.4 mm` trên mặt lưng (hoặc `2× M3×6` khi gắn cố định), dán đệm EVA/silicon dày `4 mm` toàn bộ lòng chữ C.
-4. *Bố trí vùng cấp phôi và khay thả:* Đặt vùng cấp 4 vật (Trứng, Lăng trụ tam giác, Lập phương, Trụ) và khay đích trong vùng tối ưu `R = 147 – 227 mm` (`ϕ ∈ [170°, 180°]`); dùng công cụ *Bù lệch khay 30 s* trên `web/control/` nếu xê dịch khay.
+4. *Bố trí vùng cấp phôi và khay thả:* Đặt vùng cấp 4 vật (Trứng, Lăng trụ tam giác, Lập phương, Trụ) và khay đích trong vùng tối ưu `R = 147 – 227 mm` (`ϕ ∈ [170°, 180°]`); nếu xê dịch khay thì cho camera nhận lại ô trên `web/control/`.
 5. *Thực hiện phép đo:* Đo tầm với thực tế, giữ tải `50 g` trong `30 s`, lặp `5–10` lần trên 5 điểm khả thi đã kiểm chứng IK (`P1–P5`) và thực hiện `10` chu trình gắp – thả cho từng vật thể.
 
 #photo-figure(
@@ -70,7 +70,7 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
 
 == Kết quả thực nghiệm và phân tích sai số
 
-@tab:kq-reach, @tab:kq-lap và @tab:kq-4vat trình bày biểu mẫu ghi nhận kết quả đo định lượng trên robot thật cho tầm với/tải trọng, độ chính xác lặp lại tại 5 điểm khả thi (đều đã kiểm chứng có nghiệm IK dưới cả giới hạn CAD lẫn firmware) và chu kỳ gắp – thả bốn vật thể; khoảnh khắc gắp thử thực tế được bố trí tại @fig:photo-pick.
+@tab:kq-reach, @tab:kq-lap và @tab:kq-4vat trình bày biểu mẫu ghi nhận kết quả đo định lượng trên robot thật cho tầm với/tải trọng, độ chính xác lặp lại tại 5 điểm khả thi (đều đã kiểm chứng có nghiệm IK dưới cả giới hạn CAD lẫn firmware) và chu kỳ gắp – thả bốn vật thể.
 
 #figure(
   table(
@@ -102,6 +102,19 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
   caption: [Chu kỳ gắp – thả và tỷ lệ thả trúng ô cho bốn vật thể trên robot thật (mục tiêu `≤ 15 s`)],
 ) <tab:kq-4vat>
 
+*Phân tích các nguồn sai số chính của hệ thống vòng hở:*
+- *Sai số lượng tử PCA9685 (`~0.44°/bước`):* Gây bước nhảy rời rạc `~1.53 mm` tại bán kính `200 mm` và `~2.57 mm` ở biên duỗi ngang `335 mm`.
+- *Khe hở hộp giảm tốc MG996R và độ rơ cổ bạc J5:* Khi đổi chiều quay khớp, độ rơ bánh răng và khớp nhựa tạo sai số trễ (*backlash*); cách tiếp cận một chiều từ trên xuống trong `web/control` giúp giảm đáng kể sai lệch này.
+- *Sụt áp tức thời trên nguồn servo:* Nếu dây dẫn nguồn quá nhỏ hoặc tụ lọc yếu, điện áp đầu vào tụt dưới `5.5 V` khiến mô-men thực của J2 sụt giảm nhanh ở tầm vươn xa.
+
+== Thử nghiệm gắp – thả tự động bằng camera
+
+Phần này ghi lại kết quả chạy thuật toán ở Mục 4.6 trên robot thật ngày `25/12/2026`. Vật thử là bộ khối in 3D cao khoảng `50 mm` gồm trứng, lăng trụ tam giác, lục giác, lập phương (cạnh `21.5 mm`) và trụ (`Ø21.5 mm`), cùng khay năm ô có khe hở `0.55 mm` mỗi bên.
+
+*Hiệu chỉnh:* Cánh tay đặt khối lập phương ở `10` điểm, cách trục đế từ `152` tới `231 mm` (ước lượng qua camera). Sai số trung bình bình phương của phép đổi từ ảnh sang mặt bàn là `3.3 mm`.
+
+*Gắp – thả:* @fig:photo-pick là một lượt đưa trứng vào khay. @tab:kq-camera ghi hai lượt chạy liên tiếp, mỗi lượt gồm trứng và khối trụ đặt tự do trên bàn.
+
 #photo-figure(
   photo-box(
     img-content: if photo-config.pick-egg-action.enabled { image("../assets/photos/" + photo-config.pick-egg-action.filename, width: 88%) },
@@ -110,13 +123,24 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
     hint: photo-config.pick-egg-action.hint,
     height: 4.3cm,
   ),
-  caption: [Khoảnh khắc cánh tay `open_arm_5dof` kẹp giữ quả trứng và thả vào khay trên phần cứng thực tế],
+  caption: [Hình từ camera A03s trong một lượt chạy thật: (trên trái) nhận dạng vật và khay; (trên phải) gắp trứng; (dưới trái) thả vào ô; (dưới phải) trứng đã nằm trong ô, tay chuyển sang khối trụ],
 ) <fig:photo-pick>
 
-*Phân tích các nguồn sai số chính của hệ thống vòng hở:*
-- *Sai số lượng tử PCA9685 (`~0.44°/bước`):* Gây bước nhảy rời rạc `~1.53 mm` tại bán kính `200 mm` và `~2.57 mm` ở biên duỗi ngang `335 mm`.
-- *Khe hở hộp giảm tốc MG996R và độ rơ cổ bạc J5:* Khi đổi chiều quay khớp, độ rơ bánh răng và khớp nhựa tạo sai số trễ (*backlash*); cách tiếp cận một chiều từ trên xuống trong `web/control` giúp giảm đáng kể sai lệch này.
-- *Sụt áp tức thời trên nguồn servo:* Nếu dây dẫn nguồn quá nhỏ hoặc tụ lọc yếu, điện áp đầu vào tụt dưới `5.5 V` khiến mô-men thực của J2 sụt giảm nhanh ở tầm vươn xa.
+#figure(
+  table(
+    columns: (0.7fr, 0.6fr, 0.7fr, 2.4fr),
+    align: (center, center, center, left),
+    table.header[*Lượt*][*Vật*][*Thời gian*][*Kết quả*],
+    ..camera-runs-rows.flatten(),
+  ),
+  caption: [Kết quả hai lượt gắp – thả tự động bằng camera ngày `25/12/2026` (thời gian tính cả bước camera kiểm tra)],
+) <tab:kq-camera>
+
+*Nhận xét:*
+- Trứng vào ô ở lần thả đầu tiên trong cả hai lượt, vì đáy cong tự trượt vào ô tròn.
+- Khối trụ được gắp và đưa tới đúng ô nhưng chưa lọt. Ở lượt 1, vật lệch nên tựa lên miệng ô. Ở lượt 2, so hình camera với mô hình 3D cho thấy J5 đứng yên quanh `105°` dù lệnh yêu cầu xoay; sau đó chương trình được sửa để tránh đưa J5 ra sát cuối hành trình.
+- Thời gian mỗi vật từ `58` tới `99 s`, vượt xa mục tiêu `15 s`. Tay phải nhấc cao để tránh vật khác, hạ chậm khi vào ô và dừng để camera kiểm tra. Chu kỳ `8.76 s` ở Mục 4.4 là của quỹ đạo tính toán, chưa gồm các bước này.
+- Mới có hai lượt nên bảng chỉ cho thấy quy trình đã chạy được từ đầu tới cuối, chưa đủ để kết luận tỷ lệ thành công.
 
 == Tổng hợp chi phí thực hiện
 

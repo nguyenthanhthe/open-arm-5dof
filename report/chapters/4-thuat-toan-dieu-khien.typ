@@ -139,3 +139,41 @@ Firmware `firmware/open_arm_5dof/open_arm_5dof.ino` (`742` dòng C++ chia 9 mô-
   ),
   caption: [Tập lệnh giao tiếp USB Serial (`115 200 bps`, kết thúc bằng `\n`) của firmware phiên bản 3],
 ) <tab:proto-v3>
+
+== Gắp – thả tự động bằng camera
+
+Để vật và khay có thể nằm ở vị trí bất kỳ trong vùng làm việc, `web/control/` dùng camera sau của Samsung Galaxy A03s nhìn từ trên xuống. Hình được truyền qua cáp USB vào máy tính (`tools/a03s_pipeline`, khung `960 × 540`), toàn bộ phần xử lý chạy trong trình duyệt và lệnh khớp được gửi xuống Arduino qua WebSerial. Một lượt chạy gồm năm bước (@fig:luong-camera).
+
+#figure(
+  {
+    set text(9.5pt)
+    set par(first-line-indent: 0pt, justify: false, leading: 0.45em)
+    let o(t, b) = box(width: 100%, height: 2.5cm, inset: 5pt, radius: 3pt, fill: rgb("#eff6ff"), stroke: 0.8pt + rgb("#1d4ed8"), align(center + horizon)[*#t* \ #b])
+    let m = align(center + horizon, text(13pt, fill: rgb("#1d4ed8"))[→])
+    grid(
+      columns: (1fr, 10pt, 1fr, 10pt, 1fr, 10pt, 1fr, 10pt, 1fr),
+      column-gutter: 2pt,
+      o([(1) Chụp], [hình từ camera A03s]), m,
+      o([(2) Nhận dạng], [năm ô khay, các vật trên bàn]), m,
+      o([(3) Tính], [đổi sang mm, chọn góc J5, giải IK]), m,
+      o([(4) Gắp – thả], [nghiêng vật vào ô rồi dựng thẳng]), m,
+      o([(5) Kiểm tra], [so hình trước và sau khi thả]),
+    )
+  },
+  caption: [Các bước của một lượt gắp – thả tự động bằng camera],
+  kind: image,
+) <fig:luong-camera>
+
+*Hiệu chỉnh camera với cánh tay.* Cánh tay tự đặt khối lập phương ở nhiều chỗ trong vùng làm việc. Mỗi chỗ cho một cặp gồm điểm ảnh $(u, v)$ và toạ độ mặt bàn $(x, y)$ tính từ góc khớp bằng động học thuận. Với ít nhất bốn cặp, ma trận homography $H$ ($3 times 3$) được giải theo bình phương tối thiểu có chuẩn hoá toạ độ [12]:
+
+$ lambda mat(x; y; 1) = H mat(u; v; 1) $ <eq:homography>
+
+Điểm nào lệch nhiều so với số đông thì được giảm trọng số, vì khối có thể đã bị xê trong kẹp. Do $H$ chỉ đúng trên mặt bàn, vị trí camera cũng được ước lượng từ các điểm này để bù thị sai cho mặt khay và mặt trên của vật. Các điểm hiệu chỉnh lấy từ chính tư thế gắp nên một phần độ võng và sai lệch servo của tay thật được bù luôn.
+
+*Nhận dạng ô khay và vật.* Vật và khay được tách khỏi nền giấy trắng theo màu. Các vật chạm nhau được tách bằng phép watershed. Hình dạng của vật được phân loại theo đường viền; khối lục giác và khối trụ dễ nhầm nên được so thêm với đường viền dựng từ kích thước thật. Khay có năm ô thẳng hàng cách đều `41 mm`, nên chỉ cần thấy một số ô trống là suy ra được vị trí các ô còn lại, kể cả ô đã có vật.
+
+*Chọn góc kẹp và góc thả.* Hai má kẹp ép vào hai mặt song song của khối lập phương hoặc lục giác. Góc giữa mặt vật và má kẹp giữ nguyên từ lúc gắp tới lúc thả, nên góc J5 khi thả được chọn sao cho mặt vật trùng với mặt ô. Mỗi hình có nhiều nghiệm do tính đối xứng (chu kỳ `90°` với lập phương, `60°` với lục giác, `120°` với tam giác); chương trình chọn nghiệm nằm trong giới hạn J5 và tránh vùng sát cuối hành trình.
+
+*Đưa vật vào ô.* Khay in có khe hở chỉ `0.55 mm` mỗi bên, nhỏ hơn sai số định vị của tay. Vì vậy vật được nghiêng `8–15°` để một góc đáy vào ô trước, sau đó mới dựng thẳng, theo ý tưởng lắp nghiêng (_tilt insertion_) trong [13]. Trong mô phỏng va chạm với sai số tay `1 mm` và `1.5°`, thả thẳng chỉ lọt khoảng `20 %`, còn nghiêng `15°` lọt `70–100 %` tuỳ hình.
+
+*Kiểm tra sau khi thả.* Chương trình so hình trước và sau khi thả để biết phần đáy trắng của ô còn hở bao nhiêu. Nếu vật còn đứng lệch trên miệng ô, độ lệch đo được dùng để gắp lại và thả lần nữa. Nếu vật bị đổ, chương trình dừng với vật đó và báo cho người vận hành, vì hạ kẹp xuống một vật đang nằm dễ gây va chạm.

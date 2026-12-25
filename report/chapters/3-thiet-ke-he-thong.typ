@@ -60,14 +60,14 @@ Toàn bộ kích thước tham số được quản lý thống nhất trong t�
     [J2], [Gập vai (Pitch)], [MG996R], [−90° … +90°], [−30° … +90°], [Chặn sau tránh chạm tháp],
     [J3], [Gập khuỷu (Pitch)], [MG996R], [−135° … +45°], [−80° … +90°], [Giới hạn 180° quanh gốc servo],
     [J4], [Gập cổ tay (Pitch)], [MG996R], [−90° … +90°], [−85° … +90°], [Truyền động trực tiếp + bạc `05b`],
-    [J5], [Xoay bàn tay (Roll)], [MG90S], [−90° … +90°], [−28° … +90°], [Cổ bạc `Ø32.0/32.30`, cữ cứng],
+    [J5], [Xoay bàn tay (Roll)], [MG90S], [−90° … +90°], [−28° … +115°], [Cổ bạc `Ø32.0/32.30`, cữ cứng],
     [J6], [Kẹp song song], [MG90S], [0 … 45.85 mm], [0 … 45.0 mm], [Thanh răng `m=0.7, z=24`],
   ),
   caption: [Bảng phân bổ cơ cấu chấp hành và giới hạn góc khớp (CAD so với Firmware thực tế)],
 ) <tab:gioi-han-khop>
 
 #note-box(title: "Phân biệt giới hạn CAD và Firmware")[
-  Trên mô hình CAD, khớp J3 và J5 có khoảng không hình học rộng (`−135°..+45°` và `±90°`). Tuy nhiên, sau khi lắp ráp thực tế và đo xung bảo vệ cơ khí (ngày `09/12/2026`), biên âm của servo J3 chạm giới hạn hành trình `180°` quanh xung `1550 µs` nên được khoá an toàn ở `−80°`; khớp J5 chạm cữ cơ khí ở `800 µs` (`−34°`) nên dừng sớm ở `−28°`. Riêng góc dương J3 được mở tới `+90°` trên phần cứng thực, giúp mở rộng dải gắp thẳng đứng.
+  Trên mô hình CAD, khớp J3 và J5 có khoảng không hình học rộng (`−135°..+45°` và `±90°`). Tuy nhiên, sau khi lắp ráp thực tế và đo xung bảo vệ cơ khí (ngày `09/12/2026`), biên âm của servo J3 chạm giới hạn hành trình `180°` quanh xung `1550 µs` nên được khoá an toàn ở `−80°`; khớp J5 chạm cữ cơ khí ở `800 µs` (`−34°`) nên dừng sớm ở `−28°`, đổi lại biên dương được mở tới `+115°` (servo `176°`). Riêng góc dương J3 được mở tới `+90°` trên phần cứng thực, giúp mở rộng dải gắp thẳng đứng.
 ]
 
 === Kết cấu đế tháp hai tầng tích hợp điện tử
@@ -246,7 +246,7 @@ Mạch điều khiển chính gồm Arduino Uno R3 [6] cắm chồng shield PCA9
 Bên cạnh phần cứng cốt lõi, nhóm phát triển kèm ba phân hệ mở rộng hỗ trợ thao tác, ghi hình và tạo nền tảng nâng cấp vòng kín:
 1. *Tay điều khiển mini-model 6× biến trở WH148:* Đồng cấu hình khớp với cánh tay thật, đọc luân phiên `6` biến trở `10 kΩ` qua mạch dồn kênh tương tự `CD74HC4067` (chân `VCC → 5V`, `GND/EN → GND`, `SIG → A0`, `S0–S3 → D2–D5`, sáu chân giữa biến trở vào `C0–C5`).
 2. *Giá đỡ camera Samsung Galaxy A03s 4-module:* Neo cứng vào chân tháp số 4 tại `(X, Z) = (154, 146) mm`, chia thành 4 khối in PETG không support (`base`, `mast_low`, `mast_high`, `cradle_boom`) ghép bằng `6× M4×12` tự taro (ăn ren `7.4 mm`). Theo `cad/params.json`, tâm ống kính đặt tại `(165.0, 440.0, 150.0) mm`, hướng xuống tâm vùng gắp `(165.0, 0.0, 0.0) mm` với góc chúc `71.18°` (FOV `69.6° × 54.6°`). Sai số thị sai ở cao độ vật `25 ± 1.5 mm` đạt `0.54 mm` tại tâm và `1.03 mm` tại góc xấu nhất vùng gắp. Kiểm bền tay vươn cho $sigma_"max" = 7.766" MPa"$ (`FoS = 6.44`).
-3. *Ứng dụng Web Control và tay cầm Xbox:* Giao diện tĩnh `web/control/` kết nối Arduino Uno qua *WebSerial*, hỗ trợ giải IK thời gian thực, dạy góc qua MediaPipe, bảng *Demo 4 Vật* (thứ tự: *Trứng → Lăng trụ → Lập phương → Trụ*), công cụ bù lệch khay `30 s` và nút dừng khẩn cấp `E-STOP` (`!`). Script `tools/open_arm_gamepad.py` điều khiển mượt bằng tay cầm Xbox (vùng chết `0.12`, đường cong nhạy bậc hai).
+3. *Ứng dụng Web Control và tay cầm Xbox:* Giao diện tĩnh `web/control/` kết nối Arduino Uno qua *WebSerial*, hỗ trợ giải IK thời gian thực, dạy góc qua MediaPipe, nút dừng khẩn cấp `E-STOP` (`!`) và chế độ *gắp – thả tự động bằng camera* A03s: tự nhận năm ô của khay, tự tìm vật đặt trên bàn rồi đưa từng vật vào đúng ô (Mục 4.6, @fig:photo-ext). Script `tools/open_arm_gamepad.py` điều khiển mượt bằng tay cầm Xbox (vùng chết `0.12`, đường cong nhạy bậc hai).
 
 #figure(
   grid(
@@ -265,11 +265,11 @@ Bên cạnh phần cứng cốt lõi, nhóm phát triển kèm ba phân hệ m�
 
 #photo-figure(
   photo-box(
-    img-content: if photo-config.minimodel-or-web.enabled { image("../assets/photos/" + photo-config.minimodel-or-web.filename, width: 88%) },
+    img-content: if photo-config.minimodel-or-web.enabled { image("../assets/photos/" + photo-config.minimodel-or-web.filename, width: 60%) },
     enabled: photo-config.minimodel-or-web.enabled,
     filename: photo-config.minimodel-or-web.filename,
     hint: photo-config.minimodel-or-web.hint,
     height: 4.3cm,
   ),
-  caption: [Ảnh thực tế tay điều khiển mini-model 6× WH148 hoặc giao diện Web Control kết nối robot thật],
+  caption: [Ảnh chụp màn hình Web Control khi điều khiển robot thật: năm ô khay được nhận dạng từ camera A03s, ô trứng được đánh dấu "đã có vật"; dấu cộng là các điểm hiệu chỉnh camera],
 ) <fig:photo-ext>

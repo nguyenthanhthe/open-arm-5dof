@@ -27,12 +27,12 @@
     hint: "Toàn cảnh bàn thực nghiệm: cánh tay, vùng cấp phôi gồm 4 vật (Trứng, Lăng trụ tam giác, Lập phương, Trụ) và khay định hình.",
   ),
   pick-egg-action: (
-    enabled: false,
+    enabled: true,
     filename: "photo_05_pick_egg_action.jpg",
     hint: "Khoảnh khắc cánh tay đang kẹp giữ quả trứng (hoặc khối hình học) ổn định giữa không trung / thả vào ô khay.",
   ),
   minimodel-or-web: (
-    enabled: false,
+    enabled: true,
     filename: "photo_06_minimodel_or_web.jpg",
     hint: "Tay điều khiển mini-model 6× WH148 đặt cạnh cánh tay thật HOẶC màn hình laptop chạy web/control đang điều khiển robot thật.",
   ),
@@ -63,7 +63,15 @@
   ([4. Khối trụ], [[Cần điền mm]], [[Cần điền s]], [[Cần điền / 10]], [[Cần điền]]),
 )
 
-// Bảng 5.5: Chi phí vật tư thực tế (so với ngân sách dự kiến 1 500 000 VNĐ)
+// Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt của Bảng 5.4)
+#let camera-runs-rows = (
+  ([1 (06:47)], [Trứng], [68 s], [Vào ô ở lần thả đầu tiên]),
+  ([1 (06:47)], [Trụ], [91 s], [Tựa lên miệng ô, ô còn hở 18 %, chưa lọt]),
+  ([2 (07:02)], [Trứng], [58 s], [Vào ô ở lần thả đầu tiên]),
+  ([2 (07:02)], [Trụ], [99 s], [Đổ khi mở kẹp (khớp J5 bị kẹt, không xoay theo lệnh)]),
+)
+
+// Bảng chi phí vật tư thực tế (so với ngân sách dự kiến 1 500 000 VNĐ)
 #let bom-cost-rows = (
   ([Servo MG996R (J1–J4)], [4], [75 000], [300 000]),
   ([Servo MG90S (J5–J6)], [2], [45 000], [90 000]),

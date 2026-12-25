@@ -22,7 +22,7 @@
 
   Bộ 23 tệp STL cơ sở (kèm 2 tệp áo má kẹp ôm trứng) được thiết kế tham số bằng OpenCASCADE (OCP) [10] và SolidWorks 2026 [11], tối ưu in 3D bằng nhựa PETG *100% không cần vật liệu đỡ (support)*, liên kết bằng vít tự taro. Thay thế cơ cấu đai răng cao su ở cổ tay của phiên bản 4 bậc tự do trước đó, các khớp J4 và J5 được truyền động trực tiếp với ổ định vị horn nhôm 25 răng đồng trục (`Ø20.6 × 2.5 mm`), bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`. Mô hình đạt tầm với duỗi ngang `334.55 mm` theo tâm đầu ngón động học (`337.45 mm` theo mép ngoài CAD), vượt yêu cầu `200 mm`; mô-men tĩnh cực đại tại khớp vai J2 khi vươn ngang mang vật `50 g` là `8.46 kgf·cm` (tương ứng `76.9%` mô-men kẹt của MG996R ở `6 V` khi in `30–40%` mật độ lấp đầy — infill); lực kẹp của J6 đủ giữ tối thiểu `686 g` (hệ số an toàn `≥ 13.7×`).
 
-  Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s gắn chân đế và giao diện Web Control. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
+  Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s gắn chân đế và giao diện Web Control có chế độ gắp – thả tự động bằng camera. Trên robot thật, chế độ này đã đưa được trứng vào đúng ô trong cả hai lượt thử ngày `25/12/2026`; khối trụ chưa lọt ô và thời gian mỗi vật còn `58–99 s`. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
 
   #v(0.3em)
   *Quy ước trình bày:* Để đồng nhất với mã nguồn CAD, MATLAB và firmware, báo cáo sử dụng dấu chấm (`.`) làm dấu thập phân và khoảng trắng hẹp phân cách hàng nghìn (ví dụ `1 500 000 VNĐ`).
@@ -56,6 +56,7 @@
       – Vận hành in 3D PETG không support toàn bộ bộ chi tiết, áo kẹp trứng và dưỡng thử khe hở J5. \
       – Lắp ráp cơ khí, doa lỗ horn J5, dán đệm EVA/silicon và đi dây gọn mặt sau cánh tay. \
       – Thi công mạch điện, đấu nguồn 6 V độc lập và lắp tay điều khiển mini-model 6× biến trở WH148 + CD74HC4067. \
+      – Phát triển chế độ gắp – thả tự động bằng camera trên Web Control (hiệu chỉnh, nhận dạng vật và ô khay, kiểm tra sau khi thả). \
       – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thực nghiệm và đo đạc số liệu kiểm thử 4 vật thể.
     ],
     [50%],
@@ -130,7 +131,7 @@
     [Tầm với làm việc], [≥ 200 mm], [334.55 mm (MATLAB) / 337.45 mm (CAD)], [Vượt yêu cầu],
     [Tải trọng giữ ổn định], [≥ 50 g], [J2: 76.9% stall (6 V, k = 0.5); J6: FoS ≥ 13.7×], [Đạt (mô hình)],
     [Độ chính xác lặp lại], [≤ ±3 mm], [CAD B-Rep 0.000 mm³; IK sai 6.9×10⁻¹³ mm], [Chờ đo thật],
-    [Chu kỳ gắp – thả], [≤ 15 s], [8.76 s (quỹ đạo bậc 5, vmax = 67.46 °/s)], [Đạt (mô hình)],
+    [Chu kỳ gắp – thả], [≤ 15 s], [8.76 s (quỹ đạo tính toán); `58–99 s` khi chạy thật bằng camera], [Chưa đạt trên robot thật],
     [Chế tạo in 3D], [Tối ưu DFM], [23 STL cơ sở + 2 áo kẹp kín nước, 0% support], [Đạt],
     [Ngân sách], [~1 500 000 VNĐ], [7 mục chính: 756 000 VNĐ (50.4% ngân sách)], [Tạm tính],
   ),
@@ -141,6 +142,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
 
 == Hạn chế còn tồn tại
 
+- *Chế độ camera còn chậm và chưa ổn định:* Mỗi vật mất `58–99 s`, khối trụ chưa lọt ô trong hai lượt thử. Khe hở ô chỉ `0.55 mm` mỗi bên trong khi sai số hiệu chỉnh khoảng `3.3 mm`, nên kết quả còn phụ thuộc vào bước nghiêng vật và gắp lại.
 - *Điều khiển vòng hở:* Động cơ servo RC không đưa tín hiệu phản hồi vị trí thực về Arduino Uno, nên sai số định vị vẫn chịu ảnh hưởng bởi độ rơ hộp giảm tốc và độ võng khâu khi chịu tải nặng.
 - *Giới hạn góc khớp trên phần cứng thực:* Do hành trình `180°` quanh xung chuẩn của servo và cữ cơ khí, biên âm của J3 và J5 bị giới hạn lần lượt ở `−80°` và `−28°` (làm hẹp góc gập về sau của J3 và biên xoay âm của J5). Ngược lại, việc mở biên dương của J3 từ `+45°` (CAD) lên `+90°` (firmware) thực tế đã *mở rộng* dải bán kính gắp thẳng đứng `ϕ = 180°` từ `191–204 mm` lên `147–204 mm`.
 - *Nhạy cảm với sụt áp nguồn và mật độ in:* Khi nhiều khớp MG996R khởi động đồng thời hoặc in quá đặc (`100%` infill), mô-men J2 (`11.58 kgf·cm`) vượt ngưỡng kẹt trục danh định ở `6 V` (`11.0 kgf·cm`).
@@ -149,7 +151,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
 == Hướng phát triển
 
 - *Bổ sung phản hồi vòng kín:* Chuyển sang servo thông minh nối tiếp (như STS3215 hoặc AX-12A) hoặc gắn cảm biến góc từ tính AS5600 tại J2–J4 để bù sai số trọng lực và phát hiện va chạm trực tiếp.
-- *Đóng vòng thị giác tự động:* Khai thác luồng hình ảnh từ giá đỡ camera Galaxy A03s đã thiết kế sẵn kết hợp hiệu chuẩn bàn cờ (*camera calibration*) để nhận dạng và gắp thả vật thể tại vị trí ngẫu nhiên.
+- *Hoàn thiện chế độ camera:* Tăng tốc các đoạn di chuyển an toàn, dùng khay có miệng vát và khe hở rộng hơn, bổ sung hiệu chuẩn ống kính (*camera calibration*) và thử đủ số lượt cho từng loại vật để có tỷ lệ thành công tin cậy.
 - *Mở rộng điều khiển thông minh:* Sử dụng mô hình MuJoCo đã xây dựng để huấn luyện chính sách điều khiển tối ưu năng lượng hoặc học bắt chước (*imitation learning*) từ tay điều khiển mini-model 6× WH148.
 
 #heading(numbering: none)[Tài liệu tham khảo]
@@ -168,6 +170,8 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
     + E. Todorov, T. Erez, Y. Tassa, "MuJoCo: A physics engine for model-based control," _IEEE/RSJ IROS_, 2012, pp. 5026–5033.
     + OpenCASCADE Technology (OCCT), _OCCT Documentation_, https://dev.opencascade.org/doc (truy cập 11/2026).
     + Dassault Systèmes, _SolidWorks 2026 Documentation & Simulation Static FEA Guide_, 2026.
+    + R. Hartley, A. Zisserman, _Multiple View Geometry in Computer Vision_, 2nd ed., Cambridge University Press, 2004.
+    + A. S. Morgan, B. Wen, J. Liang, A. Boularias, A. M. Dollar, K. Bekris, "Vision-driven Compliant Manipulation for Reliable, High-Precision Assembly Tasks," arXiv:2106.14070, 2021.
   ]
 }
 
