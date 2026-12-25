@@ -3,7 +3,7 @@
 = Thuật toán và chương trình điều khiển
 
 #y-chinh[
-  Chương này trả lời ba câu hỏi. Muốn đầu kẹp tới một điểm thì mỗi khớp quay bao nhiêu độ (Mục 4.1–4.3)? Làm sao để tay đi êm, không giật (Mục 4.4–4.5)? Làm sao để robot tự tìm vật và bỏ vào đúng ô (Mục 4.6)?
+  Chương này trả lời ba câu hỏi. Muốn đầu kẹp tới một điểm thì mỗi khớp quay bao nhiêu độ (Mục 4.1–4.4)? Làm sao để tay đi êm, không giật (Mục 4.5–4.6)? Làm sao để robot tự tìm vật và bỏ vào đúng ô (Mục 4.7)?
 ]
 
 == Từ góc khớp tính ra vị trí đầu kẹp
@@ -50,7 +50,7 @@ $ X = -r cos q_1 + e sin q_1, quad Z = r sin q_1 + e cos q_1 $ <eq:fk-world>
 
 $ q_1 = "atan2"(Z, -X) - arcsin(e / rho), quad r = sqrt(rho^2 - e^2) $ <eq:ik-q1>
 
-*Bước 2. Tính vai và khuỷu.* Biết đầu kẹp và góc nghiêng bàn tay thì suy ra được vị trí cổ tay J4 so với vai J2:
+*Bước 2. Tính vai và khuỷu.* Biết đầu kẹp và góc nghiêng bàn tay thì suy ra được cổ tay J4 cách vai J2 bao nhiêu theo phương ngang ($u$) và phương đứng ($v$):
 
 $ u = r - 127.55 sin phi, quad v = Y - 127.55 cos phi - 128 $ <eq:ik-uv>
 
@@ -65,6 +65,14 @@ $ q_4 = phi - q_2 - q_3 $ <eq:ik-q45>
 
 Khuỷu có thể gập lên hoặc gập xuống mà đầu kẹp vẫn ở một chỗ, nên bài toán có thể có nhiều đáp án. Chương trình thử lần lượt và lấy đáp án đầu tiên nằm trong giới hạn khớp ở @tab:gioi-han-khop. Nếu không có đáp án nào, chương trình báo ngoài tầm với và không cho tay chạy.
 
+*Ví dụ bằng số.* Vật đứng ở $X = -160$, $Z = 60$ mm; điểm kẹp cao $Y = 25$ mm; bàn tay chúc thẳng xuống ($phi = 180 degree$).
+
++ Khoảng cách tới trục đế là $rho = sqrt(160^2 + 60^2) = 170.9$ mm. Góc đế $q_1 = 20.6 degree + 6.0 degree = 26.6 degree$ và độ vươn $r = 169.9$ mm.
++ Cổ tay cách vai $u = 169.9$ mm theo phương ngang và $v = 25 + 127.55 - 128 = 24.6$ mm theo phương đứng. Từ đó $cos q_3 = 0.360$, nên $q_3 = 68.9 degree$ và $q_2 = 81.8 degree - 28.2 degree = 53.6 degree$.
++ Góc cổ tay $q_4 = 180 degree - 53.6 degree - 68.9 degree = 57.5 degree$.
+
+Bốn góc đều nằm trong giới hạn khớp. Thay chúng vào @eq:fk-ry và @eq:fk-world thì ra lại đúng điểm $(-160; 25; 60)$, tức phép tính đúng.
+
 == Tay với tới được những đâu?
 
 #figure(
@@ -74,7 +82,7 @@ Khuỷu có thể gập lên hoặc gập xuống mà đầu kẹp vẫn ở m�
     image("../assets/vung-lam-viec.svg", width: 100%),
     image("../assets/tu-the-dac-trung.svg", width: 100%),
   ),
-  caption: [Vùng làm việc của cánh tay],
+  caption: [Vùng làm việc nhìn từ bên hông: (trái) các điểm đầu kẹp tới được; (phải) ba tư thế tiêu biểu],
 ) <fig:workspace-pair>
 
 Từ @fig:workspace-pair rút ra ba điều:
@@ -82,6 +90,23 @@ Từ @fig:workspace-pair rút ra ba điều:
 - Tay vươn ngang được 335 mm, nhưng để gắp vật trên bàn thì bàn tay phải chúc xuống nên không vươn xa như vậy.
 - Khi bàn tay chúc *thẳng đứng*, tay gắp được vật cách trục đế từ *147 đến 204 mm*. Nếu cho phép nghiêng tới 10° thì gắp được tới 227 mm. Khuôn và vật phải đặt trong vùng này.
 - Vùng màu đỏ là các tư thế gập sát, tay kẹp sẽ chạm vào đế. Giới hạn góc khuỷu ở @tab:gioi-han-khop đã loại hết các tư thế này.
+
+== Một khớp lệch 1° thì đầu kẹp lệch bao nhiêu?
+
+Servo không bao giờ quay đúng tuyệt đối, nên cần biết sai số ở khớp nào ảnh hưởng nhiều nhất. Nhóm lấy tư thế trong ví dụ ở Mục 4.2, tăng từng khớp thêm 1° rồi tính lại vị trí đầu kẹp (@tab:do-nhay).
+
+#figure(
+  table(
+    columns: (1.6fr, 1fr, 1fr, 1fr, 1fr),
+    align: (left, center, center, center, center),
+    table.header[*Khớp lệch 1°*][*J1 – Đế*][*J2 – Vai*][*J3 – Khuỷu*][*J4 – Cổ tay*],
+    [Lệch ngang (mm)], [3.0], [1.8], [3.1], [2.2],
+    [Lệch lên xuống (mm)], [0], [3.0], [1.3], [0],
+  ),
+  caption: [Độ lệch của đầu kẹp khi một khớp lệch 1°, tính ở điểm cách trục đế 171 mm],
+) <tab:do-nhay>
+
+Chỉ một khớp lệch 1° đã làm đầu kẹp lệch ngang 2–3 mm, gấp nhiều lần khe hở 0.55 mm của khuôn cũ. Vì vậy robot không thể chỉ tính góc rồi thả, mà cần thêm hai cách hỗ trợ: *miệng vát* để vật tự trượt vào ô (Mục 1.3) và *camera kiểm tra lại* sau khi thả (Mục 4.7).
 
 == Di chuyển êm
 
@@ -133,6 +158,8 @@ Danh sách đầy đủ các lệnh nằm ở Phụ lục D.
 *Hiệu chỉnh: dạy camera biết "điểm này trong hình là chỗ nào trên bàn".* Trước khi chạy, cánh tay tự đặt khối vuông ở nhiều chỗ. Mỗi chỗ cho một cặp số: vị trí trong hình $(u, v)$ và vị trí thật trên bàn $(x, y)$. Từ ít nhất bốn cặp, chương trình tìm ra bảng đổi $H$, gồm $3 times 3$ số [12]:
 
 $ lambda mat(x; y; 1) = H mat(u; v; 1) $ <eq:homography>
+
+Trong đó $lambda$ là hệ số tỉ lệ, chia cho nó thì ra $x$ và $y$ tính bằng mm.
 
 Điểm nào lệch nhiều so với các điểm còn lại thì được tính nhẹ đi. Chương trình cũng bù thêm phần sai lệch do mặt khuôn và đỉnh vật cao hơn mặt bàn.
 

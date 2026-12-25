@@ -23,9 +23,23 @@
   caption: [Đường đi của tín hiệu và nguồn điện trong hệ thống],
 ) <fig:kien-truc>
 
+@tab:lua-chon tóm tắt ba lựa chọn lớn của thiết kế. Mỗi lựa chọn đều có mặt được và mặt mất.
+
+#figure(
+  table(
+    columns: (1fr, 1fr, 1.7fr, 1.6fr),
+    align: left,
+    table.header[*Nhóm chọn*][*Thay vì*][*Vì sao*][*Đổi lại*],
+    [Tay kẹp hai ngón], [Giác hút], [Không cần bơm, van và ống khí; giữ được cả quả trứng cong], [Cần chỗ trống hai bên vật; phải mở ngón khi thả],
+    [Servo], [Động cơ bước], [Có sẵn hộp số và mạch giữ góc, nhẹ, đấu dây đơn giản], [Có độ rơ; không báo góc thật],
+    [Camera nhìn từ trên], [Đặt vật ở chỗ định sẵn], [Vật và khuôn đặt đâu cũng được], [Phải hiệu chỉnh; phụ thuộc ánh sáng],
+  ),
+  caption: [Ba lựa chọn chính của thiết kế],
+) <tab:lua-chon>
+
 == Chọn động cơ
 
-Nhóm chọn servo vì nó có sẵn hộp số và tự giữ góc, không cần thêm mạch điều khiển động cơ. @tab:chon-servo so sánh các loại phổ biến.
+@tab:chon-servo so sánh các loại servo phổ biến. Khớp vai cần khoảng 8.5 kgf·cm (Mục 3.4), nên servo vai phải khoẻ hơn mức này. Khớp J5 và J6 chỉ xoay và kẹp vật nhẹ, nên dùng loại nhỏ để đầu tay nhẹ.
 
 #figure(
   table(
@@ -121,7 +135,12 @@ Dây servo chạy trong rãnh ở mặt sau cánh tay. Nhóm đã cho mô hình 
 
 === Servo có đủ khoẻ không?
 
-Trường hợp nặng nhất là tay duỗi thẳng ngang và cầm vật 50 g. Áp dụng @eq:static-torque cho từng khớp, kết quả nằm ở @fig:momen.
+Trường hợp nặng nhất là tay duỗi thẳng ngang và cầm vật 50 g. Lấy khớp vai làm ví dụ, @eq:static-torque chỉ còn hai phần:
+
+- Phần tay phía ngoài vai nặng 390 g, trọng tâm cách trục vai 17.4 cm: $0.390 times 17.4 approx 6.8$ kgf·cm.
+- Vật 50 g ở đầu ngón, cách trục vai 33.7 cm: $0.050 times 33.7 approx 1.7$ kgf·cm.
+
+Cộng lại là *8.5 kgf·cm*. Khối lượng và trọng tâm lấy từ mô hình 3D, tính nhựa in rỗng nặng bằng một nửa in đặc. @fig:momen là kết quả cho cả ba khớp phải nâng.
 
 #figure(
   image("../assets/bieu-do-momen.svg", width: 80%),
@@ -135,9 +154,9 @@ Trường hợp nặng nhất là tay duỗi thẳng ngang và cầm vật 50 g.
 
 === Tay kẹp giữ được vật nặng bao nhiêu?
 
-Servo MG90S có sức tối đa 1.8 kgf·cm ở 4.8 V. Nhóm chỉ tính một nửa mức này để servo không bị nóng. Bánh răng có bán kính vòng chia 0.84 cm, hệ số ma sát giữa nhựa và nhựa lấy bằng 0.2. Theo @eq:grip-mass:
+Servo MG90S có sức tối đa 1.8 kgf·cm ở 4.8 V. Nhóm chỉ tính một nửa mức này để servo không bị nóng. Bánh răng có bán kính vòng chia 0.84 cm, hệ số ma sát giữa nhựa và nhựa lấy bằng 0.2. Theo @eq:grip-mass (mô-men tính bằng kgf·cm thì $g$ được giản ước):
 
-$ m_"max" = (0.2 times 0.5 times 1.8) / 0.84 approx 0.214 " kg" = 214 " g" $
+$ m_"max" = (0.2 times 0.5 times 1.8) / 0.84 approx 0.214 "kg" = 214 "g" $
 
 Thanh trượt làm mất khoảng 20 % lực, nên còn giữ được khoảng *171 g*, gấp 3.4 lần yêu cầu 50 g.
 
@@ -178,7 +197,7 @@ Phép tính coi nhựa là khối đặc, còn chi tiết in thật chỉ bền 
 
 Mạch dùng *hai nguồn riêng*:
 
-- *Nguồn 6 V, từ 5 A trở lên, chỉ nuôi servo.* Khi hai khớp cùng chịu tải nặng, cả sáu servo kéo tổng cộng khoảng 5 A. Nên dùng nguồn 8–10 A để còn dư khi nhiều servo khởi động cùng lúc.
+- *Nguồn 6 V, từ 5 A trở lên, chỉ nuôi servo.* Ước tính khi hai servo lớn cùng nâng nặng (1.8 A mỗi cái), hai servo lớn giữ yên (0.4 A mỗi cái) và hai servo nhỏ (tổng 0.6 A) thì cần $2 times 1.8 + 2 times 0.4 + 0.6 = 5$ A. Nên dùng nguồn 8–10 A để còn dư khi nhiều servo khởi động cùng lúc.
 - *Nguồn 5 V từ cổng USB nuôi Arduino.* Nhờ tách riêng, khi servo kéo dòng lớn làm sụt áp thì Arduino không bị khởi động lại.
 
 #figure(
@@ -214,7 +233,7 @@ Mạch dùng *hai nguồn riêng*:
 
 *Camera* là điện thoại Samsung Galaxy A03s đặt trên giá in 3D, nhìn từ trên cao xuống mặt bàn. Giá đứng đối diện cánh tay để không vướng đường di chuyển.
 
-*Trang web điều khiển* là nơi người dùng thao tác chính (@fig:photo-ext). Trang nối với Arduino qua cáp USB, có nút dừng khẩn cấp, điều khiển từng khớp và chế độ tự gắp bằng camera (Mục 4.6).
+*Trang web điều khiển* là nơi người dùng thao tác chính (@fig:photo-ext). Trang nối với Arduino qua cáp USB, có nút dừng khẩn cấp, điều khiển từng khớp và chế độ tự gắp bằng camera (Mục 4.7).
 
 #photo-figure(
   photo-box(

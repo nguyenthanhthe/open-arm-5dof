@@ -18,23 +18,55 @@ Bốn khối đều cao 50 mm và rộng khoảng 20–23 mm; quả trứng rộ
 
 == Yêu cầu của đề bài
 
-@tab:yeu-cau là các mốc cần đạt. Phần Kết luận đối chiếu lại từng mốc này.
+@tab:yeu-cau ghi các mốc của đề bài, cách nhóm đáp ứng và mục giải thích chi tiết. Phần Kết luận đối chiếu lại từng mốc này với kết quả.
 
 #figure(
   table(
-    columns: (1fr, 1.7fr),
-    align: left,
-    table.header[*Yêu cầu*][*Mục tiêu*],
-    [Nhiệm vụ], [Gắp năm loại vật và thả vào đúng ô],
-    [Số khớp], [Ít nhất 4 khớp quay, cộng tay kẹp],
-    [Tầm với], [Từ 200 mm trở lên, tính từ trục quay của đế],
-    [Tải trọng], [Giữ được vật từ 50 g trở lên khi vươn xa nhất],
-    [Độ chính xác], [Đi lại cùng một điểm, lệch không quá 3 mm],
-    [Thời gian], [Không quá 15 giây cho một lần gắp – thả],
-    [Ngân sách], [Khoảng 1 500 000 VNĐ],
+    columns: (0.75fr, 1.35fr, 1.8fr, 0.55fr),
+    align: (left, left, left, center),
+    table.header[*Yêu cầu*][*Mục tiêu*][*Cách nhóm đáp ứng*][*Mục*],
+    [Nhiệm vụ], [Gắp năm loại vật và thả vào đúng ô], [Camera tìm vật và ô; một cặp ngón kẹp dùng cho cả năm vật], [3.3, 4.7],
+    [Số khớp], [Ít nhất 4 khớp quay, cộng tay kẹp], [5 khớp; khớp thứ năm xoay vật cho trùng cạnh ô], [3.1],
+    [Tầm với], [Từ 200 mm, tính từ trục quay của đế], [Ba đoạn tay dài 120, 87 và 127.55 mm], [3.3, 4.3],
+    [Tải trọng], [Giữ vật từ 50 g khi vươn xa nhất], [Servo khoẻ ở vai, khuỷu, cổ tay; in rỗng cho nhẹ], [3.4],
+    [Độ chính xác], [Đi lại cùng một điểm, lệch không quá 3 mm], [Hai đầu trục đều có chỗ đỡ; luôn hạ tay từ trên xuống], [3.3, 5.4],
+    [Thời gian], [Không quá 15 giây cho một lần gắp – thả], [Cả năm khớp chạy và dừng cùng lúc], [4.5],
+    [Ngân sách], [Khoảng 1 500 000 VNĐ], [Servo phổ thông, thân tự in 3D], [3.2, 5.6],
   ),
-  caption: [Yêu cầu kỹ thuật của đề bài],
+  caption: [Yêu cầu của đề bài và cách đáp ứng],
 ) <tab:yeu-cau>
+
+== Vật được lệch bao nhiêu thì còn lọt vào ô?
+
+Đây là câu hỏi quyết định độ khó của bài toán, vì ô chỉ rộng hơn vật một chút. Khoảng rộng hơn ở mỗi bên gọi là *khe hở*, ký hiệu $c$. Vật có thể lệch theo hai kiểu: lệch góc và lệch vị trí (@fig:khe-ho).
+
+#figure(
+  image("../assets/khe-ho.svg", width: 100%),
+  caption: [Mức lệch lớn nhất mà vật còn lọt vào ô: (a) khối tam giác trong khuôn cũ, lệch góc tới khi ba đỉnh chạm thành ô; (b) và (c) khối vuông lệch sang bên, nhìn cắt ngang qua khuôn],
+) <fig:khe-ho>
+
+*Lệch góc.* Khi vật xoay lệch, các đỉnh của nó tiến gần thành ô. Gọi $n$ là số cạnh, $r$ là khoảng cách từ tâm tới cạnh và $R$ là khoảng cách từ tâm tới đỉnh của vật. Đỉnh chạm thành ô khi góc lệch bằng:
+
+$ theta_"max" = (180 degree) / n - arccos((r + c) / R) $ <eq:goc-lech>
+
+Ví dụ khối tam giác có $n = 3$, $r = 6.35$ mm, $R = 12.70$ mm. Với khuôn cũ, $c = 0.55$ mm nên $theta_"max" = 60 degree - arccos(6.90 \/ 12.70) = 2.9 degree$. @tab:goc-lech là kết quả cho cả năm vật.
+
+#figure(
+  table(
+    columns: (1.2fr, 1fr, 1fr, 1.5fr),
+    align: (left, center, center, left),
+    table.header[*Vật*][*Khuôn cũ*][*Khuôn mới*][*Nhận xét*],
+    [Khối tam giác], [2.9°], [5.4°], [Khó nhất],
+    [Khối vuông], [3.0°], [5.6°], [Khó gần bằng khối tam giác],
+    [Khối lục giác], [6.0°], [12.1°], [Dễ hơn vì gần tròn],
+    [Khối trụ, quả trứng], [Tuỳ ý], [Tuỳ ý], [Tròn nên không cần xoay],
+  ),
+  caption: [Góc lệch lớn nhất mà vật còn lọt vào ô, khi tâm vật trùng tâm ô],
+) <tab:goc-lech>
+
+*Lệch vị trí.* Ở khuôn cũ (khe hở 0.55 mm, miệng thẳng), vật chỉ được lệch sang bên 0.55 mm. Khuôn mới có khe hở 1 mm và miệng vát rộng thêm 2 mm mỗi bên, nên vật lệch tới *3 mm* vẫn rơi vào miệng rồi trượt xuống. Riêng ô trứng rộng hơn: khe hở 2 mm ở khuôn cũ và 2.5 mm ở khuôn mới.
+
+Hai mức này giải thích vì sao cần khớp xoay J5 và vì sao nhóm làm thêm khuôn mới. Chúng cũng được dùng để đánh giá kết quả ở Chương 5.
 
 == Cải tiến so với phiên bản trước
 

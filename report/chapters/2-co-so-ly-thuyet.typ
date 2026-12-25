@@ -40,7 +40,7 @@ $ T = A_1 A_2 A_3 A_4 A_5 $ <eq:chain>
 
 $ t_"xung" = 500 + theta / 180 degree dot 2000 quad (mu"s") $ <eq:pwm>
 
-Ví dụ xung 1500 µs ứng với 90°. Mạch PCA9685 [5] tạo xung cho cả sáu servo. Nó chia 20 ms thành 4096 nấc, nên bước quay nhỏ nhất là khoảng 0.44°. Khi đầu kẹp cách đế 200 mm, một nấc làm đầu kẹp dịch khoảng *1.5 mm*. Chỉ dựa vào servo thì robot không thể đặt vật chính xác hơn mức này.
+Trong đó $theta$ là góc cần quay. Ví dụ xung 1500 µs ứng với 90°. Mạch PCA9685 [5] tạo xung cho cả sáu servo. Nó chia 20 ms thành 4096 nấc, nên bước quay nhỏ nhất là khoảng 0.44°. Khi đầu kẹp cách đế 200 mm, một nấc làm đầu kẹp dịch khoảng *1.5 mm*. Chỉ dựa vào servo thì robot không thể đặt vật chính xác hơn mức này.
 
 Servo loại này không báo góc thật về Arduino. Chương trình chỉ biết góc đã ra lệnh, không biết servo có tới nơi hay chưa. Vì vậy nhóm dùng thêm camera để kiểm tra.
 
@@ -52,7 +52,7 @@ Mô-men $tau$ của servo chia đều cho hai thanh răng, nên lực ép của 
 
 $ F = tau / (2 R) $ <eq:rack-f>
 
-Vật không rơi nhờ ma sát ở hai mặt tiếp xúc. Với hệ số ma sát $mu$, khối lượng lớn nhất giữ được là:
+Vật không rơi nhờ ma sát ở hai mặt tiếp xúc. Với hệ số ma sát $mu$, khối lượng lớn nhất giữ được là ($g$ là gia tốc trọng trường):
 
 $ m_"max" = (2 mu F) / g = (mu tau) / (g R) $ <eq:grip-mass>
 
@@ -62,14 +62,14 @@ $ m_"max" = (2 mu F) / g = (mu tau) / (g R) $ <eq:grip-mass>
 
 $ tau_i = sum_k m_k g (r_k - r_i) $ <eq:static-torque>
 
-Trong đó $m_k$ là khối lượng từng phần, $r_k - r_i$ là khoảng cách nằm ngang. Nặng nhất là khi tay duỗi thẳng ngang. Mô-men này phải nhỏ hơn sức tối đa của servo (mô-men kẹt); nhóm lấy mốc dưới 80 % để còn dư sức khi tăng tốc.
+Trong đó $m_k$ là khối lượng từng phần, $r_k - r_i$ là khoảng cách nằm ngang. Nặng nhất là khi tay duỗi thẳng ngang. Nhóm yêu cầu mô-men này dưới 80 % sức tối đa của servo (mô-men kẹt), để còn dư sức khi tăng tốc.
 
 == Chuyển động êm bằng đa thức bậc năm
 
-*Dùng để làm gì:* để tay không giật khi bắt đầu và khi dừng. Nếu bắt servo nhảy ngay tới góc mới, cánh tay sẽ rung và vật dễ trượt khỏi kẹp. Vì vậy mỗi đoạn chuyển động dài $T$ giây được chia nhỏ theo đa thức bậc năm [1, 2]:
+*Dùng để làm gì:* để tay không giật khi bắt đầu và khi dừng. Nếu servo nhảy ngay tới góc mới, tay sẽ rung và vật dễ tuột. Vì vậy mỗi đoạn dài $T$ giây đi theo đa thức bậc năm [1, 2]:
 
 $ q(t) = q_"đầu" + (q_"cuối" - q_"đầu") (10 xi^3 - 15 xi^4 + 6 xi^5), quad xi = t / T $ <eq:quintic-q>
 
-Tốc độ và gia tốc bằng 0 ở cả hai đầu nên tay khởi động và dừng nhẹ nhàng. Tốc độ lớn nhất bằng 1.875 lần tốc độ trung bình. Để không vượt tốc độ cho phép $omega_"max"$, cả năm khớp dùng chung thời gian $T$, tính theo khớp quay nhiều nhất:
+Biến $xi$ chạy từ 0 đến 1. Ở hai đầu, tốc độ và gia tốc đều bằng 0 nên tay không giật. Tốc độ lớn nhất bằng 1.875 lần tốc độ trung bình. Để không vượt tốc độ cho phép $omega_"max"$, cả năm khớp dùng chung thời gian $T$, tính theo khớp quay nhiều nhất:
 
 $ T = 1.875 (max |Delta q|) / omega_"max" $ <eq:quintic-T>

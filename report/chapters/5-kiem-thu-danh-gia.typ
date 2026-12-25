@@ -35,7 +35,7 @@ Nhóm dùng MuJoCo [9], phần mềm mô phỏng có trọng lực, ma sát và 
 
 === Hai loại khuôn
 
-Khuôn đầu tiên (gọi là *khuôn cũ*) có ô chỉ rộng hơn vật 0.55 mm mỗi bên nên rất khó thả. Nhóm thiết kế *khuôn mới* có ô rộng hơn vật 1 mm mỗi bên và *miệng vát*, giống miệng phễu, để vật hơi lệch vẫn tự trượt vào.
+Khuôn đầu tiên (gọi là *khuôn cũ*) có khe hở 0.55 mm mỗi bên và miệng thẳng, nên rất khó thả. Nhóm thiết kế *khuôn mới* có khe hở 1 mm mỗi bên và *miệng vát* như miệng phễu, để vật hơi lệch vẫn tự trượt vào (Mục 1.3).
 
 === Kết quả với khuôn mới
 
@@ -67,8 +67,8 @@ Tay thật không bao giờ tới đúng tuyệt đối. Vì vậy nhóm cố ý
 ) <tab:mujoco-khuon>
 
 - *Khuôn mới dễ hơn hẳn.* Khi tay lệch cỡ 1 mm và 2°, khuôn mới vẫn được 28/30 lượt, khuôn cũ không được lượt nào.
-- *Lệch từ 1.5 mm trở lên thì khuôn mới cũng khó.* Khối tam giác hay hỏng nhất.
-- Sai số hiệu chỉnh camera trên bàn thật là 3.3 mm (Mục 5.5). Vì vậy đổi khuôn là chưa đủ, cần giảm sai số này hoặc để camera kiểm tra và gắp lại.
+- *Lệch từ 1.5 mm và 3° thì khuôn mới cũng khó.* Khối tam giác hay hỏng nhất, đúng như dự đoán ở @tab:goc-lech.
+- *Đổi khuôn là chưa đủ.* Sai số hiệu chỉnh camera trên bàn thật là 3.3 mm (Mục 5.5), lớn hơn mức 3 mm mà miệng vát bắt được. Vì vậy cần giảm thêm sai số này.
 
 Đây mới là kết quả mô phỏng. Khuôn mới *chưa được thử trên robot thật*.
 
@@ -127,15 +127,9 @@ Phần này gồm ba phép đo: khả năng vươn và giữ vật (@tab:kq-reac
   caption: [Kết quả gắp – thả 10 lượt cho mỗi vật],
 ) <tab:kq-4vat>
 
-*Vì sao tay thật bị lệch?* Có ba nguyên nhân chính:
-
-- *Servo quay theo nấc.* Mỗi nấc làm đầu kẹp dịch khoảng 1.5 mm ở khoảng cách 200 mm (Mục 2.3).
-- *Bánh răng servo có độ rơ.* Khi đổi chiều quay, trục lỏng ra một chút. Nhóm giảm lỗi này bằng cách luôn hạ tay từ trên xuống.
-- *Nguồn bị sụt áp.* Khi nhiều servo cùng chạy, điện áp giảm làm khớp vai yếu đi, tay võng xuống.
-
 == Thử tự gắp bằng camera
 
-Nhóm chạy chế độ tự gắp (Mục 4.6) trên robot thật ngày 25/12/2026, dùng *khuôn cũ*. Camera đứng đối diện cánh tay, cao khoảng 44 cm so với mặt bàn.
+Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2026, dùng *khuôn cũ*. Camera đứng đối diện cánh tay, cao khoảng 44 cm so với mặt bàn.
 
 *Hiệu chỉnh.* Tay đặt khối vuông ở 10 chỗ trên bàn. Sau hiệu chỉnh, vị trí camera tính ra lệch trung bình *3.3 mm* so với vị trí thật.
 
@@ -162,11 +156,28 @@ Nhóm chạy chế độ tự gắp (Mục 4.6) trên robot thật ngày 25/12/2
   caption: [Kết quả hai lượt tự gắp bằng camera, ngày 25/12/2026],
 ) <tab:kq-camera>
 
-- *Trứng vào ô ngay lần thả đầu trong cả hai lượt.* Ô trứng rộng hơn vật 2 mm mỗi bên và thân trứng cong nên dễ trượt vào.
+- *Trứng vào ô ngay lần thả đầu trong cả hai lượt.*
 - *Khối trụ tới đúng ô nhưng chưa lọt.* Lượt 1, khối bị lệch và tựa trên miệng ô. Lượt 2, khớp J5 bị kẹt gần cuối hành trình nên khối đổ. Chương trình đã được sửa để không đưa J5 tới vùng đó nữa.
 - *Thời gian còn dài*, 58–99 giây mỗi vật. Tay phải nhấc cao để tránh vật khác, hạ chậm khi vào ô và dừng cho camera kiểm tra.
 
 Hai lượt thử cho thấy cả quy trình đã chạy được từ đầu tới cuối, nhưng chưa đủ để kết luận tỷ lệ thành công.
+
+*Vì sao trứng vào được mà khối trụ thì không?* Camera lệch trung bình 3.3 mm, trong khi khuôn cũ chỉ cho khối trụ lệch 0.55 mm. Khối trụ hỏng là điều dự đoán được. Ô trứng có khe hở 2 mm và đáy trứng thuôn nhỏ lại, nên trứng chịu được độ lệch lớn hơn nhiều.
+
+Độ lệch của tay thật có thể đến từ bốn nguồn ở @tab:nguyen-nhan. Nhóm chưa đo riêng từng nguồn.
+
+#figure(
+  table(
+    columns: (1fr, 1.6fr, 1.6fr),
+    align: left,
+    table.header[*Nguồn sai số*][*Ảnh hưởng*][*Cách giảm*],
+    [Hiệu chỉnh camera], [Lệch trung bình 3.3 mm, đo trên bàn thật], [Lấy nhiều điểm hơn, cố định chắc camera và đế],
+    [Servo quay theo nấc], [Một nấc 0.44° làm lệch khoảng 1.5 mm ở tầm 200 mm], [Dùng miệng vát để bù],
+    [Bánh răng servo có độ rơ], [Mỗi 1° làm lệch ngang 2–3 mm (Mục 4.4)], [Luôn hạ tay từ trên xuống để trục tì về một phía],
+    [Nguồn bị sụt áp], [Khớp vai yếu đi, tay võng xuống], [Dùng nguồn 6 V loại 8–10 A],
+  ),
+  caption: [Các nguồn sai số và cách giảm],
+) <tab:nguyen-nhan>
 
 == Chi phí
 

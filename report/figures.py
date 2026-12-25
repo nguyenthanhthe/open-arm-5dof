@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Sinh 6 hình vector SVG kỹ thuật (nền trắng, sắc nét, chuẩn học thuật)
+"""Sinh các hình vector SVG kỹ thuật (nền trắng, sắc nét, chuẩn học thuật)
 cho báo cáo môn học open_arm_5dof.
 
 Nguồn dữ liệu:
@@ -15,6 +15,8 @@ Nguồn dữ liệu:
   4. tu-the-dac-trung.svg
   5. bieu-do-momen.svg
   6. quy-dao-bac5.svg
+  7. cac-khop.svg
+  8. khe-ho.svg
 """
 
 from pathlib import Path
@@ -495,7 +497,53 @@ def fig_trajectory():
     save_svg(fig, "quy-dao-bac5.svg")
 
 
+# ---------------------------------------------------------------------------
+# 7. Vật được lệch bao nhiêu thì còn lọt vào ô (kích thước đo trên STL)
+# ---------------------------------------------------------------------------
+def fig_clearance():
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(9.6, 3.5), gridspec_kw={"width_ratios": [1.05, 1, 1]})
+
+    def tri(r, deg):                         # tam giác đều có bán kính nội tiếp r
+        t = np.radians(np.array([90, 210, 330, 90]) + deg)
+        return 2 * r * np.cos(t), 2 * r * np.sin(t)
+
+    r, gap = 6.35, 0.55
+    th = 60 - math.degrees(math.acos((r + gap) / (2 * r)))
+    a.fill(*tri(r + gap, 0), color="white", ec=SLATE, lw=1.8)
+    a.fill(*tri(r, th), color=TEAL, alpha=0.30)
+    a.plot(*tri(r, th), color=TEAL, lw=1.5)
+    a.plot([0, 0], [0, 2 * r], ls=":", lw=1, color=SLATE)
+    x, y = tri(r, th)
+    a.plot([0, x[0]], [0, y[0]], ls="--", lw=1, color=RED)
+    a.annotate(f"lệch {th:.1f}°", (x[0] * 0.93, y[0] * 0.93), (-12.5, 11.0), color=RED, fontsize=9.5,
+               arrowprops=dict(arrowstyle="-", color=RED, lw=0.8))
+    a.text(0, -1.2, "vật", ha="center", color=TEAL, fontsize=10)
+    a.text(7.0, 6.2, "thành ô", color=SLATE, fontsize=9.5)
+    a.set_xlim(-13.5, 14.5); a.set_ylim(-9.5, 16)
+    a.set_title("(a) Nhìn từ trên: lệch góc", fontsize=10.5)
+
+    for ax, half, ch, shift, name in ((b, 11.3, 0.0, 0.55, "(b) Khuôn cũ: miệng thẳng"),
+                                      (c, 11.75, 2.0, 3.0, "(c) Khuôn mới: miệng vát")):
+        for s in (-1, 1):
+            ax.fill([s * (half + ch), s * half, s * half, s * 18, s * 18], [0, -ch, -9, -9, 0],
+                    color="#cbd5e1", ec=SLATE, lw=1.2)
+        ax.add_patch(Rectangle((-10.75 + shift, 0.15), 21.5, 9, fc=TEAL, alpha=0.30))
+        ax.add_patch(Rectangle((-10.75 + shift, 0.15), 21.5, 9, fc="none", ec=TEAL, lw=1.5))
+        ax.plot([0, 0], [-9, 11], ls=":", lw=1, color=SLATE)
+        ax.plot([shift, shift], [0, 11], ls="--", lw=1, color=RED)
+        ax.text(shift + 0.6, 10.0, f"lệch được {'3' if ch else '0.55'} mm", color=RED, fontsize=9.5)
+        ax.text(shift, 4.3, "vật", ha="center", color=TEAL, fontsize=10)
+        ax.text(-14.9, -5.6, "khuôn", ha="center", color=SLATE, fontsize=8.5)
+        ax.set_xlim(-18.5, 18.5); ax.set_ylim(-10, 13)
+        ax.set_title(name, fontsize=10.5)
+    for ax in (a, b, c):
+        ax.set_aspect("equal"); ax.axis("off")
+    fig.tight_layout(w_pad=1.2)
+    save_svg(fig, "khe-ho.svg")
+
+
 if __name__ == "__main__":
+    fig_clearance()
     fig_architecture()
     fig_joints()
     fig_kinematics()

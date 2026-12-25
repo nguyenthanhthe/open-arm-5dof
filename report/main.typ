@@ -93,8 +93,9 @@
   #abbreviations(
     ("J1 … J6", "", "Sáu trục của robot: đế, vai, khuỷu, cổ tay, xoay bàn tay, kẹp (xem Hình 3.1)."),
     ("Servo", "", "Động cơ có sẵn hộp số và mạch tự giữ góc."),
-    ("Khuôn cũ", "", "Khuôn năm ô, mỗi ô rộng hơn vật 0.55 mm mỗi bên."),
-    ("Khuôn mới", "", "Khuôn năm ô, mỗi ô rộng hơn vật 1 mm mỗi bên và có miệng vát."),
+    ("Khe hở", "", "Khoảng ô rộng hơn vật ở mỗi bên."),
+    ("Khuôn cũ", "", "Khuôn năm ô, khe hở 0.55 mm (ô trứng 2 mm), miệng thẳng."),
+    ("Khuôn mới", "", "Khuôn năm ô, khe hở 1 mm (ô trứng 2.5 mm), có miệng vát."),
     ("Mô-men kẹt", "", "Mô-men lớn nhất servo sinh ra được trước khi đứng lại."),
     ("Động học thuận", "", "Biết góc các khớp, tính vị trí đầu kẹp."),
     ("Động học nghịch", "", "Biết vị trí cần tới, tính góc các khớp."),
@@ -144,19 +145,27 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
   caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>
 
-== Còn hạn chế gì?
+== Còn hạn chế gì và sửa thế nào?
 
-- *Vật hình khối khó vào ô.* Ô của khuôn cũ chỉ rộng hơn vật 0.55 mm mỗi bên, trong khi sai số của camera là 3.3 mm.
-- *Chạy chậm.* Tay phải đi vòng cao, hạ chậm và dừng cho camera kiểm tra.
-- *Servo không báo góc thật.* Chương trình không biết ngay khi một khớp bị kẹt hoặc bị võng.
-- *Khớp vai không dư sức nhiều.* Nếu in chi tiết đặc hơn hoặc gắp vật nặng hơn, servo vai có thể không nâng nổi.
+#figure(
+  table(
+    columns: (1.1fr, 1.7fr, 1.7fr),
+    align: left,
+    table.header[*Hạn chế*][*Nguyên nhân*][*Hướng khắc phục*],
+    [Vật hình khối khó vào ô], [Khuôn cũ chỉ cho lệch 0.55 mm, còn camera lệch trung bình 3.3 mm], [Dùng khuôn mới có miệng vát; hiệu chỉnh camera kỹ hơn],
+    [Chạy chậm, 58–99 giây mỗi vật], [Tay đi vòng cao, hạ chậm và dừng cho camera kiểm tra], [Rút ngắn đường đi, bớt số lần dừng],
+    [Không biết khi khớp bị kẹt hoặc võng], [Servo không báo góc thật], [Thay servo ở vai, khuỷu và cổ tay bằng loại có báo góc],
+    [Khớp vai không dư sức nhiều], [Đã dùng 77 % sức khi duỗi ngang với vật 50 g], [Giữ in rỗng; muốn nâng nặng hơn thì đổi servo vai],
+    [Thiếu số đo trên robot thật], [Mới chạy hai lượt tự gắp, với hai trong năm vật], [Chạy đủ 10 lượt cho mỗi vật và đo độ lặp lại],
+  ),
+  caption: [Hạn chế, nguyên nhân và hướng khắc phục],
+) <tab:han-che>
 
-== Hướng phát triển
+== Bài học rút ra
 
-- Thử khuôn mới trên robot thật, chạy đủ số lượt cho cả năm vật.
-- Hiệu chỉnh camera kỹ hơn để giảm sai số 3.3 mm.
-- Rút ngắn đường đi và số lần dừng để giảm thời gian.
-- Thay servo ở vai, khuỷu và cổ tay bằng loại có báo góc thật, để chương trình tự bù khi tay bị lệch.
++ *Tính sai số trước rồi mới vẽ khuôn.* Khuôn cũ có khe hở nhỏ hơn sai số của tay nhiều lần, nên phải làm lại.
++ *Mô phỏng đạt chưa có nghĩa là chạy thật đạt.* Mô phỏng không có độ rơ, độ võng và sai số camera. Khi thêm sai lệch vào mô phỏng, kết quả mới gần với thực tế.
++ *Không chạy khớp sát cuối hành trình.* Khớp J5 bị kẹt khi quay gần cữ chặn và làm đổ khối trụ, nên chương trình giờ chừa lại một khoảng an toàn.
 
 #heading(numbering: none)[Tài liệu tham khảo]
 #{
