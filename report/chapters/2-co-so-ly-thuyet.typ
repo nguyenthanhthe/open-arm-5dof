@@ -56,17 +56,17 @@ Cơ cấu tay kẹp song song chuyển đổi chuyển động quay của servo 
 
 $ d_p = m dot z, quad R_"pitch" = d_p / 2 $ <eq:gear-d>
 
-Khi trục servo truyền mô-men $tau_"servo"$ (đơn vị `N·m`) vào bánh răng, lực đẩy tiếp tuyến tác dụng lên mỗi thanh răng trong trạng thái lý tưởng (bỏ qua ma sát ray) bằng:
+Khi trục servo truyền mô-men $tau_"servo"$ (đơn vị `N·m`) vào bánh răng, mô-men này chia đều cho hai thanh răng, nên lực đẩy lên mỗi thanh răng trong trạng thái lý tưởng (bỏ qua ma sát ray) bằng:
 
-$ F_n = tau_"servo" / R_"pitch" $ <eq:rack-f>
+$ F_n = tau_"servo" / (2 R_"pitch") $ <eq:rack-f>
 
 Do hai ngón kẹp ép đồng thời từ hai phía lên vật thể có hệ số ma sát tiếp xúc $mu$ giữa vật và bề mặt má kẹp, tổng lực ma sát giữ vật chống lại trọng lực là:
 
-$ F_"giữ" = 2 mu F_n = (2 mu tau_"servo") / R_"pitch" $ <eq:grip-hold>
+$ F_"giữ" = 2 mu F_n = (mu tau_"servo") / R_"pitch" $ <eq:grip-hold>
 
 Từ @eq:grip-hold, khối lượng vật cực đại giữ được theo phương thẳng đứng với hệ số sử dụng mô-men an toàn $eta$ (ví dụ $eta = 0.5$ để tránh quá nhiệt servo) là:
 
-$ m_"max" = (eta dot F_"giữ") / g = (2 eta mu tau_"stall") / (g dot R_"pitch") $ <eq:grip-mass>
+$ m_"max" = (eta dot F_"giữ") / g = (eta mu tau_"stall") / (g dot R_"pitch") $ <eq:grip-mass>
 
 *Quy ước đơn vị mô-men:* Các bảng thông số servo RC thường công bố mô-men theo đơn vị lực kỹ thuật `kgf·cm` (hay viết tắt là `kg·cm`), với hệ số quy đổi sang hệ SI là `1 kgf·cm = 0.0981 N·m` (`g = 9.81 m/s²`). Khi thay đồng thời `tau_stall` theo `kgf·cm` và `R_pitch` theo `cm` vào @eq:grip-mass, gia tốc trọng trường $g$ tự triệt tiêu về trị số: $m_"max" ["kg"] = (2 eta mu tau_"stall" ["kgf·cm"]) / (R_"pitch" ["cm"])$.
 

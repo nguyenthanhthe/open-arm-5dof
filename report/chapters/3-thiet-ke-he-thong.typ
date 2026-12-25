@@ -153,9 +153,9 @@ Tại tư thế duỗi thẳng nằm ngang mang vật `50 g` ở đầu ngón (`
 
 Đối với tay kẹp J6 dùng MG90S ($tau_"stall" = 1.8" kgf·cm"$ ở `4.8 V`) dẫn động bánh răng $m = 0.7$, $z = 24$ ($R_"pitch" = 0.84" cm"$), áp dụng @eq:grip-mass với $eta = 0.5$ và hệ số ma sát giả định giữa ngón nhựa và vật nhựa $mu = 0.2$ (ngón không dán đệm) (gia tốc trọng trường $g$ triệt tiêu giữa `kgf` và `kg`):
 
-$ m_"max" = (2 times 0.5 times 0.2 times 1.8" kgf·cm" times 9.81" m/s"^2) / (9.81" m/s"^2 times 0.84" cm") approx 0.429" kg" = 429" g" $
+$ m_"max" = (0.5 times 0.2 times 1.8" kgf·cm" times 9.81" m/s"^2) / (9.81" m/s"^2 times 0.84" cm") approx 0.214" kg" = 214" g" $
 
-Khi nhân thêm hiệu suất ray trượt chữ T (`~80%`), khối lượng giữ được còn khoảng *`343 g`* — hệ số an toàn *`FoS ≥ 6.8×`* so với tải yêu cầu `50 g`.
+Khi nhân thêm hiệu suất ray trượt chữ T (`~80%`), khối lượng giữ được còn khoảng *`171 g`* — hệ số an toàn *`FoS ≥ 3.4×`* so với tải yêu cầu `50 g`.
 
 === Kiểm bền phần tử hữu hạn (SolidWorks Static FEA)
 

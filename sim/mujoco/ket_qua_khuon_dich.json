@@ -1,0 +1,82 @@
+{
+ "moi 0.0 mm 0.0 do": {
+  "luot": 30,
+  "du_5": 30,
+  "loi": [],
+  "tru": 30,
+  "vuong": 30,
+  "luc_giac": 30,
+  "tam_giac": 30,
+  "trung": 30
+ },
+ "moi 0.5 mm 1.0 do": {
+  "luot": 30,
+  "du_5": 30,
+  "loi": [],
+  "tru": 30,
+  "vuong": 30,
+  "luc_giac": 30,
+  "tam_giac": 30,
+  "trung": 30
+ },
+ "moi 1.0 mm 2.0 do": {
+  "luot": 30,
+  "du_5": 28,
+  "loi": [],
+  "tru": 30,
+  "vuong": 30,
+  "luc_giac": 30,
+  "tam_giac": 28,
+  "trung": 30
+ },
+ "moi 1.5 mm 3.0 do": {
+  "luot": 30,
+  "du_5": 13,
+  "loi": [],
+  "tru": 27,
+  "vuong": 26,
+  "luc_giac": 25,
+  "tam_giac": 20,
+  "trung": 29
+ },
+ "goc 0.0 mm 0.0 do": {
+  "luot": 30,
+  "du_5": 30,
+  "loi": [],
+  "tru": 30,
+  "vuong": 30,
+  "luc_giac": 30,
+  "tam_giac": 30,
+  "trung": 30
+ },
+ "goc 0.5 mm 1.0 do": {
+  "luot": 30,
+  "du_5": 16,
+  "loi": [],
+  "tru": 30,
+  "vuong": 25,
+  "luc_giac": 22,
+  "tam_giac": 25,
+  "trung": 30
+ },
+ "goc 1.0 mm 2.0 do": {
+  "luot": 30,
+  "du_5": 0,
+  "loi": [],
+  "tru": 23,
+  "vuong": 8,
+  "luc_giac": 7,
+  "tam_giac": 11,
+  "trung": 29
+ },
+ "goc 1.5 mm 3.0 do": {
+  "luot": 30,
+  "du_5": 0,
+  "loi": [],
+  "tru": 16,
+  "vuong": 4,
+  "luc_giac": 3,
+  "tam_giac": 5,
+  "trung": 29
+ }
+}

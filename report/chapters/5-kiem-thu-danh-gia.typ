@@ -45,7 +45,43 @@ Trước khi đo đạc trên robot thật, toàn bộ các thành phần cơ kh
   caption: [Chuỗi khung hình mô phỏng vật lý 3D trên MuJoCo: gắp và thả thành công 5/5 vật vào đúng ô khay kèm góc nhìn camera overhead Galaxy A03s],
 ) <fig:mujoco>
 
-*Giải thích phạm vi mô phỏng:* Cảnh MuJoCo hiển thị các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Phần va chạm được đơn giản hoá: mỗi ô khay là một hộp chữ nhật rộng hơn ô thật, khối lục giác, lăng trụ và trứng được thay bằng hình trụ. Vì vậy mô phỏng chỉ kiểm tra quỹ đạo và khả năng giữ vật, chưa kiểm tra việc lắp vừa vào ô có khe hở `0.55 mm`. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
+*Giải thích phạm vi mô phỏng:* Giá đỡ camera trong cảnh này đặt theo thiết kế ban đầu, khác vị trí camera khi thử trên robot thật (Mục 5.5). Cảnh MuJoCo hiển thị các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Phần va chạm được đơn giản hoá: mỗi ô khay là một hộp chữ nhật rộng hơn ô thật, khối lục giác, lăng trụ và trứng được thay bằng hình trụ. Vì vậy mô phỏng chỉ kiểm tra quỹ đạo và khả năng giữ vật, chưa kiểm tra việc lắp vừa vào ô. Mục 5.2.1 bổ sung phần này với lỗ khuôn đúng kích thước. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
+
+=== Mô phỏng thả vật vào khuôn đích với lỗ đúng kích thước
+
+Cảnh thứ hai (`sim/mujoco/sim_khuon_dich.py`) dùng khuôn đích `khuon_2_dich.stl`: khe hở `1.0 mm` mỗi bên ở bốn ô hình học, `2.5 mm` ở ô trứng, miệng vát `45°` sâu `2 mm`. So với cảnh trước, cảnh này sát bài toán thật hơn ở các điểm sau:
+- Thành lỗ và miệng vát được dựng đúng kích thước STL; mỗi vật va chạm bằng đúng hình dạng của nó (trứng dùng bao lồi của tệp STL).
+- Năm vật đứng tự do trên bàn với góc xoay ngẫu nhiên. Tay chọn mặt kẹp, giữ J5 trong giới hạn firmware `−28°…+115°` và xoay vật cho khớp ô.
+- Hệ số ma sát là `0.2` và lực ép mỗi ngón tối đa `4.2 N`, theo phép tính ở Mục 3.3.
+
+@fig:mujoco-khuon là một lượt không có sai số: cả năm vật nằm đúng ô và chạm đáy. Để biết khuôn chịu được sai số tới đâu, vị trí và góc lúc gắp và lúc thả được cộng thêm sai số ngẫu nhiên phân bố chuẩn. Mỗi mức chạy `30` lượt, lặp lại với khay gốc `shape_sorter_tray.stl` (khe `0.55 mm`, không vát). Một vật được tính là lọt khi đứng thẳng, nằm đúng ô và đáy vật chạm đáy ô.
+
+#figure(
+  image("../../sim/mujoco/khuon_dich_5vat.png", width: 92%),
+  caption: [Mô phỏng MuJoCo một lượt gắp – thả năm vật vào khuôn đích `khuon_2_dich.stl`],
+) <fig:mujoco-khuon>
+
+#let kq-khuon = json("../../sim/mujoco/ket_qua_khuon_dich.json")
+#figure(
+  table(
+    columns: (2.3fr, 1.4fr, 0.6fr, 0.8fr, 1fr, 1.05fr, 0.75fr, 1fr),
+    align: center,
+    table.header[*Khuôn*][*Độ lệch chuẩn*][*Trụ*][*Vuông*][*Lục giác*][*Tam giác*][*Trứng*][*Đủ 5 vật*],
+    ..kq-khuon.pairs().map(((ten, b)) => {
+      let t = ten.split(" ")
+      (if t.at(0) == "moi" [Khuôn đích (1.0 mm)] else [Khay gốc (0.55 mm)], [#t.at(1) mm; #t.at(3)°],
+       ..("tru", "vuong", "luc_giac", "tam_giac", "trung").map(k => [#b.at(k)]), [*#b.du_5/#b.luot*])
+    }).flatten(),
+  ),
+  caption: [Số lượt vật lọt vào ô trong mô phỏng, trên `30` lượt mỗi mức sai số],
+) <tab:mujoco-khuon>
+
+*Nhận xét:*
+- Khi không có sai số, cả hai khuôn đều nhận đủ năm vật trong `30/30` lượt. Quỹ đạo, góc J5 và cách kẹp vì vậy phù hợp với cả năm hình dạng.
+- Với độ lệch chuẩn `1.0 mm` và `2°`, khuôn đích vẫn nhận đủ năm vật trong `28/30` lượt, còn khay gốc không có lượt nào đủ năm vật. Miệng vát và khe rộng hơn giúp vật lệch tự trượt vào ô.
+- Ở mức `1.5 mm` và `3°`, khuôn đích chỉ còn `13/30` lượt đủ năm vật; tam giác khó nhất (`20/30`). Sai số hiệu chỉnh trên bàn thật là `3.3 mm` (Mục 5.5), lớn hơn mức này. Vì vậy riêng việc đổi khuôn chưa đủ, vẫn cần giảm sai số hoặc để camera kiểm tra và gắp lại.
+
+*Giới hạn:* Đây là kết quả mô phỏng, khuôn đích chưa được thử trên robot thật. Mô phỏng coi servo bám đúng lệnh, chưa có độ rơ và độ võng, chưa có bước nhận dạng bằng camera và chưa xét va chạm giữa thân tay với vật. Các sai số đó được thay gần đúng bằng sai số ngẫu nhiên nói trên. Điện thoại trong @fig:mujoco-khuon đặt theo vị trí ước lượng từ hình camera ngày `25/12/2026`, chỉ để minh hoạ.
 
 == Thiết lập thử nghiệm trên robot thật
 
@@ -109,6 +145,8 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
 == Thử nghiệm gắp – thả tự động bằng camera
 
 Phần này ghi lại kết quả chạy thuật toán ở Mục 4.6 trên robot thật ngày `25/12/2026`. Vật thử là bộ khối ở @tab:stl-vat-thu, cùng khay `shape_sorter_tray.stl` có khe hở `0.55 mm` mỗi bên ở bốn ô hình học và `2 mm` ở ô trứng. Hai lượt chạy dưới đây dùng trứng và khối trụ.
+
+*Vị trí camera:* Khi thử, điện thoại đặt phía trước đế và nhìn ngược về phía đế, khác vị trí bên hông của thiết kế ở Mục 3.5. Ước lượng từ khung hình, ống kính cách trục đế khoảng `15 cm`, lệch ngang khoảng `5 cm` và cao khoảng `37–45 cm`.
 
 *Hiệu chỉnh:* Cánh tay đặt khối lập phương ở `10` điểm, cách trục đế từ `152` tới `231 mm` (ước lượng qua camera). Sai số trung bình bình phương của phép đổi từ ảnh sang mặt bàn là `3.3 mm`.
 
