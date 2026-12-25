@@ -3905,7 +3905,7 @@ const vision = (() => {
     if (!cfg.lechGap || cfg.lechGap.k !== khoaTay()) cfg.lechGap = { k: khoaTay(), ds: [] };
     cfg.lechGap.ds = [...cfg.lechGap.ds.filter((q) => Math.hypot(q.c[0] - cu[0], q.c[1] - cu[1]) > 35), { c: cu.slice(), d: [v[0] * x + v[1] * y, -v[0] * y + v[1] * x].map((t) => +t.toFixed(1)) }].slice(-10); luu(); return true;
   }
-  const loiKhuon = (u) => (u < 150 ? `lỗ khuôn quá gần đế, dời cả khuôn ra xa đế thêm ${Math.ceil((155 - u) / 10)} cm rồi bấm Tự tìm vật lại` : u > 190 ? `lỗ khuôn xa đế quá (${u.toFixed(0)} mm), kẹp phải chúi ra ngoài nên vật vào lỗ bị nghiêng: dời cả khuôn lại gần đế ${Math.ceil((u - 188) / 10)} cm rồi bấm Tự tìm vật lại` : '');
+  const loiKhuon = (u) => (u < 150 ? `lỗ khuôn quá gần đế, dời cả khuôn ra xa đế thêm ${Math.ceil((155 - u) / 10)} cm rồi bấm Tự tìm vật lại` : u > 190 ? `lỗ khuôn xa đế quá (${u.toFixed(0)} mm), kẹp phải chúi ra ngoài nên vật vào lỗ bị nghiêng: dời cả khuôn lại gần đế ${Math.ceil((u - 192) / 10)} cm rồi bấm Tự tìm vật lại` : '');
   // dời chỗ thả của P đi v (mm), giữ nguyên hướng kẹp, độ cao và độ nghiêng
   function doiTha(P, v) {
     if (Math.hypot(...v) < 0.3) return P;
@@ -3966,14 +3966,20 @@ const vision = (() => {
     ds.sort((a, b) => a.gia - b.gia); let loi = '', kq1 = null;
     // Kẹp phải nghiêng NHƯ NHAU lúc gắp và lúc thả (lệch ≤ 2,5°): đổi độ nghiêng thì vật nghiêng theo, không vào lỗ và đổ khi mở kẹp.
     // Nghiêng nhiều chỉ được khi má khép ngang tay (nghiêng dọc theo mặt má, không đẩy lệch vật).
-    // Quá 7,5° thì vật thả vào bị nghiêng, cấn miệng lỗ và hất khuôn đi: báo dời lại gần. Lỗ trứng rộng nên được nghiêng hơn.
+    // Khuôn ở xa: được ngả tới 17,5° nếu lúc gắp ngả Y HỆT lúc thả và ngả dọc theo mặt má (doc), khi đó vật vẫn đứng thẳng so với bàn.
+    // Lệch nhau thì chỉ cho tới 7,5°: quá nữa vật vào lỗ bị nghiêng, cấn miệng lỗ và hất khuôn đi. Lỗ trứng rộng nên được nghiêng hơn.
     // lech: trước hết tìm tư thế nghiêng y như nhau lúc gắp và lúc thả (vật đứng thẳng khi vào lỗ), không có mới cho lệch 2,5°.
-    for (const lech of chiGap ? [0] : [0, 2.5]) for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, ...(lop === 'egg' ? [10, -10, 12.5, -12.5, 15, -15] : [])]) for (const x of ds.slice(0, 40)) {
+    // Cổ tay xoay từ lúc gắp sang lúc thả (J5 đổi) thì độ ngả quay theo: vật nghiêng 2·|dp|·sin(ΔJ5/2) so với bàn dù kẹp ngả y như nhau.
+    // → tìm cặp góc giữ vật nghiêng ≤ 5° trước (kẹp ngả càng nhiều thì cổ tay càng phải ít xoay); không có mới theo luật cũ, ngả ít. (Trứng: lỗ rộng, cho tới 12°.)
+    const NHO = [0, 2.5, -2.5, 5, -5, 7.5, -7.5], XA = [10, -10, 12.5, -12.5, 15, -15, -17.5], TRUNG = lop === 'egg', DU = TRUNG ? [...NHO, ...XA] : NHO;
+    const nga = (dp, x) => (x.jT == null ? 0 : 2 * Math.abs(dp) * Math.abs(Math.sin(rad(x.jT - x.j5) / 2)));
+    for (const [lech, dps, ngaMax] of chiGap ? [[0, DU, 99]] : [[0, DU, 5], [2.5, DU, 5], ...(TRUNG ? [] : [[0, XA, 5]]), [0, DU, TRUNG ? 12 : 99], [2.5, DU, TRUNG ? 12 : 99]]) for (const dp of dps) for (const x of ds.slice(0, 40)) {
+      if (nga(dp, x) > ngaMax) continue;
       const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))); if (Math.abs(dp) * doc > 5) continue;
       const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, n ? buJ5(x.j5) : x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
       kq1 = kq1 || { q: G.q, u: G.u }; if (chiGap) return kq1;
       if (!x.Q) return { ...kq1, loi: lo ? 'chưa biết hướng lỗ' : 'chưa có lỗ ở khuôn đích' };
-      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, n ? buJ5(x.jT) : x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
+      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, n ? buJ5(x.jT) : x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || !lech || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
       const kq = { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } };
       return kq;                                         // tư thế thẳng đứng nhất tới được; thả thẳng, không nghiêng vật để lùa vào lỗ nữa (lúc lệch thì động tác đó bẩy khuôn đi)
     }
@@ -4723,7 +4729,7 @@ const vision = (() => {
     setTimeout(() => { const e = tuTimVat(true), D = nguon().diem; if (e) { baoTim(`⚠ Chưa tìm được: ${e}.`); return; }
       const co = THU_TU.filter((k) => D[k] && D[k].co), xong = trongLo(), thieu = THU_TU.filter((k) => !co.includes(k) && !xong.includes(k)), loK = (cfg.khuonLo || []).filter((h) => h.lop && !h.trung && co.includes(h.lop)),
         // khuôn xa hoặc gần đế quá thì vật nào cũng vướng: nói một câu về khuôn, lấy lỗ lệch nhiều nhất; còn lại chỉ kể vật nào GẮP không được
-        xaK = loK.map((h) => [Math.hypot(...h.c), h]).filter(([u, h]) => loiKhuon(u) && (h.lop !== 'egg' || u < 150 || u > 215)).sort((a, b) => Math.abs(b[0] - 170) - Math.abs(a[0] - 170))[0],
+        xaK = loK.filter((h) => /^lỗ khuôn/.test(poseNguon(h.lop).loi || '')).map((h) => [Math.hypot(...h.c), h]).filter(([u]) => loiKhuon(u)).sort((a, b) => Math.abs(b[0] - 170) - Math.abs(a[0] - 170))[0],
         xa = co.map((k) => { const l = poseNguon(k).loi; return [k, xaK && l && !/^tam giác/.test(l) ? poseNguon(k, true).loi : l]; }).filter((v) => v[1]);
       const sat = co.flatMap((k, i) => co.slice(i + 1).filter((q) => Math.hypot(D[k].xy[0] - D[q].xy[0], D[k].xy[1] - D[q].xy[1]) < 45).map((q) => ` ⚠ ${LOP[k]} và ${LOP[q]} đứng sát nhau: kẹp không chui vào được và góc xoay đo kém, tách ra 5 cm.`));
       baoTim(`${xaK ? `⚠ Khuôn chưa đúng chỗ: ${loiKhuon(xaK[0])}. ` : ''}Đã thấy ${co.length} vật trên bàn: ${co.map((k) => LOP[k]).join(', ')}.${xong.length ? ` Đã nằm trong khuôn: ${xong.map((k) => LOP[k]).join(', ')}.` : ''}${thieu.length ? ` Chưa thấy: ${thieu.map((k) => LOP[k]).join(', ')}.` : ''}${xa.map(([k, l]) => ` ⚠ ${LOP[k]}: ${l}.`).join('')}${sat.join('')} Nhìn hình: tên phải nằm đúng trên từng vật.`); }, 30);
