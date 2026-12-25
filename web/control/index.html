@@ -3932,6 +3932,9 @@ const vision = (() => {
   }
   // Cổ tay xoay xa góc lúc hiệu chỉnh (~78°) thì hai ngón xuống lệch tới ~1 cm. Khép dọc tay thì vật tự vào giữa, khép ngang tay thì ngón hất đổ vật.
   const xaJ5 = (j) => Math.abs(j - 78);
+  // J5 thật đi hụt so với lệnh khi quá ~65°: đo trên hình vật đang kẹp, lệnh 76° hụt ~5°, 85° hụt ~8°, 92° hụt ~10° (62° thì đúng).
+  // Vật vì thế xoay lệch so với lỗ, không chui vào được. Ra lệnh dư bấy nhiêu, không quá 102° (từ 105° cổ tay hay kẹt)
+  const buJ5 = (j) => (j <= 65 ? j : Math.max(j, Math.min(102, j + 0.35 * (j - 65))));
   function poseRoi(lop, chiGap) {
     const O = nguonO(), V = O && O.o[lop]; if (!V) return { loi: 'không thấy vật này trên bàn' };
     const d = O_DAU[lop], n = SO_CANH[lop] || 0, cao = caoNguon(lop), gan = (cfg.pts[0] && cfg.pts[0].q) || target, s = cfg.j5dao ? -1 : 1, P = buLech(V.c);
@@ -3962,10 +3965,10 @@ const vision = (() => {
     // lech: trước hết tìm tư thế nghiêng y như nhau lúc gắp và lúc thả (vật đứng thẳng khi vào lỗ), không có mới cho lệch 2,5°.
     for (const lech of chiGap ? [0] : [0, 2.5]) for (const dp of [0, 2.5, -2.5, 5, -5, 7.5, -7.5, ...(lop === 'egg' ? [10, -10, 12.5, -12.5, 15, -15] : [])]) for (const x of ds.slice(0, 40)) {
       const doc = Math.abs(Math.cos(rad(x.Hg - dg(Math.atan2(x.cc[1], x.cc[0]))))); if (Math.abs(dp) * doc > 5) continue;
-      const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
+      const G = haThang(x.cc[0], x.cc[1], cao.h, cao.phi, n ? buJ5(x.j5) : x.j5, NHAC, NHAC_IT, gan, cao.u, [dp]); if (G.loi) continue;
       kq1 = kq1 || { q: G.q, u: G.u }; if (chiGap) return kq1;
       if (!x.Q) return { ...kq1, loi: lo ? 'chưa biết hướng lỗ' : 'chưa có lỗ ở khuôn đích' };
-      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
+      const D = haThang(x.Q[0], x.Q[1], (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, cao.phi, n ? buJ5(x.jT) : x.jT, 45, 30, gan, cao.u, (lech ? [dp + lech, dp - lech] : [dp]).filter((v) => lop === 'egg' || Math.abs(v) <= 7.5)); if (D.loi) { loi = loiKhuon(Math.hypot(...x.Q)) || 'thả: ' + D.loi; continue; }
       const kq = { q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, nghieng: [dp, D.nghieng], bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } };
       return kq;                                         // tư thế thẳng đứng nhất tới được; thả thẳng, không nghiêng vật để lùa vào lỗ nữa (lúc lệch thì động tác đó bẩy khuôn đi)
     }
@@ -4847,7 +4850,7 @@ const vision = (() => {
           truocL = x.lech;
           // Vật cùng màu khuôn nên số đo ở đây sai tới 3 mm: lệch ít thì chỉ sửa một phần. Góc: hai má kẹp tự nắn vật thẳng theo kẹp nên không sửa theo camera,
           // trừ khi vật xoay hẳn (> 12°) hoặc hai lần liền lệch cùng một phía
-          const p = fk(P.qd), Hr = gam(p.th, P.qd[4]), hr = huongXY(Hr), doc = x.lech[0] * hr[0] + x.lech[1] * hr[1], ngang = [x.lech[0] - doc * hr[0], x.lech[1] - doc * hr[1]], laMep = Math.hypot(...ngang) > 5;
+          const p = fk(P.qd), Hr = P.Ht ?? gam(p.th, P.qd[4]), hr = huongXY(Hr), doc = x.lech[0] * hr[0] + x.lech[1] * hr[1], ngang = [x.lech[0] - doc * hr[0], x.lech[1] - doc * hr[1]], laMep = Math.hypot(...ngang) > 5;
           const he = laMep ? [1, 0.5, 0][kieu % 3] : [0, 1, 0.5][kieu % 3], di = ngang.map((v) => v * he), con = x.lech.map((v, i) => v - di[i]), sua = clamp(Math.hypot(...con) / 6, 0.5, 1), gx = x.xoay || 0;
           const g = Math.abs(gx) > 12 || (Math.abs(gx) >= 4 && gx * gxCu > 0 && Math.abs(gxCu) >= 4) ? gx : 0; gxCu = gx;
           log(`${LOP[lop]}: đứng lệch lỗ ${Math.hypot(...x.lech).toFixed(0)} mm.`); thongBao(`${LOP[lop]} chưa lọt lỗ: gắp lại, chỉnh rồi thả thẳng (lần ${k + 2})…`);
