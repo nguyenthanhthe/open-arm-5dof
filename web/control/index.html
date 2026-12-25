@@ -3515,7 +3515,7 @@ const vision = (() => {
     const cu = cfg.pts, moi = [], lanChup = [], dua = tuDua; let tuot = 0, xong = false;
     // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
     // khối chừng 1 mm, lúc hạ xuống kẹp lại đụng làm xê khối
-    const wMo = O_DAU.cube.mo, wSiet = Math.min(wKep, clamp(O_DAU.cube.rong - cfg.ep, 0, 40));
+    const wMo = O_DAU.cube.mo, wSiet = Math.min(wKep, lenhSiet(O_DAU.cube));
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
       try {
@@ -3540,7 +3540,7 @@ const vision = (() => {
             if (!(await teach.waitMs(300))) break;
           }
           const cu1 = dangO; dangO = q;
-          if (!(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
+          if (!(await teach.datKep(Math.min(wMo, lenhHe(O_DAU.cube)))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
           if (!(await teach.nhacCao(hq))) break;
           if (!(await teach.diKhop(dungThang()))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
@@ -3909,6 +3909,10 @@ const vision = (() => {
     penta: { x: 0, mat: 30, rong: 20.2, mo: 40, R: 11.65 }, cube: { x: -41, mat: 0, rong: 21.5, mo: 40, R: 15.2 },
     cyl: { x: -82, rong: 21.5, mo: 40, R: 10.75 },
   };
+  // Servo kẹp J6 thay ngày 26/12: lệnh 20 mm thì khe giữa hai ngón NHỰA đúng 20 mm (đo thước). Mỗi ngón dán cao su dày 2 mm nên kẹp chạm vật khi lệnh = bề rộng + 4.
+  // Servo cũ lắp lệch: phải lệnh nhỏ hơn bề rộng ~10 mm mới chạm, nên mức ép cũ 22 = 12 mm ép thật.
+  const CAO_SU = 4, HE_KEP = 4;                          // HE_KEP: khe hở khi hé kẹp cho vật đứng vững trước khi mở hết
+  const lenhSiet = (d) => clamp(Math.round(d.rong + CAO_SU - cfg.ep), 0, 40), lenhHe = (d) => Math.round(d.rong + CAO_SU + HE_KEP);
   const THU_TU = ['egg', 'prism', 'penta', 'cube', 'cyl'];
   const NHAC = 60, NHAC_IT = 52;                        // nhấc lên để đáy vật qua đầu vật bên cạnh (cao 50 mm)
   const DAY_KHUON = 6, LOT_CAU = 17;                    // đáy ô khuôn; quả cầu lót thêm 11 mm cho kẹp tới chỗ to nhất
@@ -4988,7 +4992,7 @@ const vision = (() => {
   function canGiua(lop, j5, ho = 0) {                    // ho: vật gần nhất cách bao xa (mm)
     const g = { cyl: 90 }[lop], d = O_DAU[lop]; if (!g || hcDungCoTay()) return null;   // hiệu chỉnh đúng tư thế gắp rồi thì kẹp thẳng: hai lần trụ tuột đều là lúc xoay cổ tay quanh nó
     const c = [j5 + g, j5 - g].filter((x) => trongJ5(x) && x <= 105).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (c == null) return null;
-    return { j5: +c.toFixed(1), khep: Math.round(d.rong - 12), mo: ho > 55 ? 45 : Math.round(d.rong * 1.16 + 7) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
+    return { j5: +c.toFixed(1), khep: Math.round(d.rong + CAO_SU - 2), mo: ho > 55 ? 45 : Math.min(45, Math.round(d.rong * 1.16 + CAO_SU + 10)) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
   }
   function gapNguon(ds) {
     const loi = (s) => { thongBao(s); return s; };
@@ -5007,8 +5011,8 @@ const vision = (() => {
       const datMoc = (B, G = luoiCa()) => { moc = { A: B, truoc: G, M: mocKhuon(B) }; };   // hình khuôn ngay trước lần thả kế tiếp
       const timLai = async () => { let e = ''; for (let i = 0; i < 6; i++) { if (!(await choHinh())) return 'mất hình camera'; e = tuTimVat(); if (!/chưa có hình/.test(e)) break; } await choHinh(); return e; };   // máy vừa bận tính xong thì hình đang cũ: chờ khung mới rồi mới tìm
       const vao = (lop) => { xong.push(LOP[lop]); hong.delete(lop); log(`Đã đưa ${LOP[lop]} vào khuôn.`); };
-      const chay1 = (lop, P, them = {}) => { const d = O_DAU[lop]; return demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: clamp(Math.round(d.rong - cfg.ep), 0, 40), hoverH: NHAC, hoverDat: 45, mangCao: teach.CAO_VAT, thoat: thoatNgon(lop),
-        heW: Math.round(d.rong - 5),   // kẹp thật chạm vật khi lệnh nhỏ hơn bề rộng ~10 mm, giữ chắc từ ~12 mm
+      const chay1 = (lop, P, them = {}) => { const d = O_DAU[lop]; return demo.execItem(IDX[lop], P.q, { placeOverride: P.qd, openW: d.mo, closeW: lenhSiet(d), hoverH: NHAC, hoverDat: 45, mangCao: teach.CAO_VAT, thoat: thoatNgon(lop),
+        heW: lenhHe(d),
         // đưa đáy vật sâu vào lỗ ~11 mm rồi mới mở kẹp (nhả ở miệng lỗ thì vật chưa được thành lỗ giữ, ngả ra ngoài); đầu ngón vẫn cách mặt khuôn ≥ 8 mm
         an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
       // tay đang treo trên vật kế tiếp: ngó xem vật vừa thả đã vào lỗ chưa. Chắc chắn đã vào thì làm tiếp luôn, còn lại trả về false để đứng thẳng lên nhìn kỹ
@@ -5419,7 +5423,7 @@ const vision = (() => {
   }
 
   // ---------------------------------------------------------------- CHỈNH GẮP (lực kẹp, độ sâu, lệch)
-  if (!Number.isFinite(cfg.ep)) cfg.ep = 22;
+  if (!Number.isFinite(cfg.ep) || cfg.epServo !== 2) { cfg.ep = 12; cfg.epServo = 2; }   // số đã lưu theo servo cũ (22) không còn đúng
   for (const [k, id, fmt] of [['sau', 'vsSau', (v) => v ? `hạ thấp thêm ${v} mm` : 'như hiệu chỉnh'],
     ['buR', 'vsBuR', (v) => v ? `${Math.abs(v)} mm ${v > 0 ? 'xa đế hơn' : 'gần đế hơn'}` : 'không bù'],
     ['buT', 'vsBuT', (v) => v ? `${Math.abs(v)} mm sang ${v > 0 ? 'trái' : 'phải'}` : 'không bù']]) {
