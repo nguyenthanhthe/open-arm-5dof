@@ -233,7 +233,7 @@
             <button id="maXoa" style="width:100%;margin:6px 0 8px">Xoá 4 ô, làm lại từ đầu</button>
           </div>
           <div class="hc-cu">
-          <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, rồi bấm:</div>
+          <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, <b>thẳng trước lưỡi đế</b>, rồi bấm. Tay chỉ hiệu chỉnh trong ô kẻ trên foam:</div>
           <button id="vsTuHC" class="primary" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
           <button id="vsDuaHC" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh có bạn đưa khối (chắc hơn)</button>
           <button id="vsThemHC" style="width:100%;margin:0 0 8px;display:none">➕ Tự thêm điểm ở chỗ còn thiếu (giữ điểm cũ)</button>
@@ -3280,7 +3280,12 @@ const vision = (() => {
   let tuHC = false;
   // n chỗ đặt khối vuông, rải đều vùng tay hạ kẹp được VÀ camera nhìn thấy: mỗi lần lấy chỗ xa nhất so với các chỗ đã có
   // (q0, co = những điểm hiệu chỉnh đang giữ). Kẹp luôn giữ thẳng đứng (lệch ≤ 2°): gần đế mà phải nghiêng kẹp mới tới được thì bỏ, khối nhả ra sẽ đổ.
-  function diemTuHC(q0, n, co, hong = []) {            // hong: chỗ lần trước bị loại vì lệch → không quay lại
+  // Ô KẺ TRÊN FOAM (mm, tính từ trục đế; truoc = về phía trước, ngang = sang hai bên): khuôn và vật chỉ nằm trong ô này nên chỉ hiệu chỉnh trong đó.
+  // Vạch trên cách trục 77, vạch dưới 225; chừa lề để khối vuông nằm trọn trong ô và trong hình. "Trước" = hướng của chỗ kẹp đầu tiên.
+  const O_KE = { truoc: [110, 215], ngang: 150 };
+  function diemTuHC(q0, n, co, hong = [], them = false) {   // hong: chỗ lần trước bị loại vì lệch → không quay lại
+    const thang = them && Number.isFinite(cfg.huongThang) ? cfg.huongThang : q0[0];
+    const trongO = ([x, y]) => { const u = Math.hypot(x, y), g = rad(dg(Math.atan2(y, x)) - thang), t = u * Math.cos(g); return t >= O_KE.truoc[0] && t <= O_KE.truoc[1] && Math.abs(u * Math.sin(g)) <= O_KE.ngang; };
     const p0 = fk(q0), J5 = [0, 25, 40, -15, 30, 10, 45, -10, 20, 35], uv = [];
     const xyQ = (q) => { const p = fk(q), t = rad(p.th); return [p.u * Math.cos(t), p.u * Math.sin(t)]; };
     const viTri = (u, th) => {
@@ -3292,13 +3297,13 @@ const vision = (() => {
     };
     // rải đều hai bên chỗ kẹp đầu tiên (khối đặt thẳng trước mặt): servo J1 lắp lệch răng thì "thẳng" không phải J1 = 0
     // luôn trải từ 160 mm ra: chỗ gắp / khuôn nằm ngoài vành đã hiệu chỉnh thì web phải đoán, sai tới 1 cm
-    for (let th = q0[0] - 75; th <= q0[0] + 75; th += 12.5) {
+    for (let th = thang - 62.5; th <= thang + 62.5; th += 12.5) {
       if (!inLim(0, th)) continue;
       for (let u = clamp(Math.ceil((p0.u - 25) / 5) * 5, 145, 160); u <= clamp(p0.u + 25, 195, 220); u += 5) {
-        const q = viTri(u, th); if (!q) continue; const xy = xyQ(q); if (!hong.some((h) => Math.hypot(h[0] - xy[0], h[1] - xy[1]) < 30)) uv.push({ q, xy }); }   // xa nhất: 195 mm, hoặc hơn chỗ kẹp đầu tiên 25 mm (tay thật trĩu vươn ngắn hơn mô hình 2–4 cm)
+        const q = viTri(u, th); if (!q) continue; const xy = xyQ(q); if (trongO(xy) && !hong.some((h) => Math.hypot(h[0] - xy[0], h[1] - xy[1]) < 30)) uv.push({ q, xy }); }   // xa nhất: 195 mm, hoặc hơn chỗ kẹp đầu tiên 25 mm (tay thật trĩu vươn ngắn hơn mô hình 2–4 cm)
     }
-    // đã có hiệu chỉnh: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
-    const N = Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
+    // đang thêm điểm: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
+    const N = them && Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
     const ds = trong.length >= n ? trong : uv, da = [xyQ(q0), ...(co || [])], ra = [];
     const xa = (c) => Math.min(...da.map((d) => Math.hypot(d[0] - c.xy[0], d[1] - c.xy[1])));
     while (ra.length < n) {
@@ -3329,7 +3334,7 @@ const vision = (() => {
     // tay thật trĩu nên kẹp THẬT chúc thẳng xuống khi J2+J3+J4 trên web chỉ khoảng 140–170 → nhận từ 120
     if (p0.phi < 120) { thongBao(`Chưa chạy: J2+J3+J4 đang là ${p0.phi.toFixed(0)}°, kẹp còn chĩa ngang. Tăng J4 cho kẹp THẬT chúc xuống, kẹp khối vuông sát mặt giấy rồi bấm lại.`); return; }
     if (wKep > 40) { thongBao(`Chưa chạy: kẹp đang mở ${wKep.toFixed(0)} mm. Khép kẹp tới khi kẹp chặt khối vuông rồi bấm lại.`); return; }
-    const giu = them ? diemTot.slice() : [], ds = [q0, ...diemTuHC(q0, them ? 6 : tuDua ? 8 : 10, giu.map((p) => p.xy), them ? cfg.pts.filter((p) => !diemTot.includes(p)).map((p) => p.xy) : [])];
+    const giu = them ? diemTot.slice() : [], ds = [q0, ...diemTuHC(q0, them ? 6 : tuDua ? 8 : 10, giu.map((p) => p.xy), them ? cfg.pts.filter((p) => !diemTot.includes(p)).map((p) => p.xy) : [], them)];
     if (them && ds.length < 2) { thongBao('Vùng camera nhìn thấy đã đủ điểm, không còn chỗ trống để thêm.'); return; }
     if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: kẹp phải nghiêng mới tới được các chỗ khác. Đặt khối vuông xa đế hơn 1–2 cm, cho kẹp THẬT chúc thẳng xuống rồi thử lại.'); return; }
     if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 25 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
@@ -3417,7 +3422,7 @@ const vision = (() => {
           const cuoi = lanChup[lanChup.length - 1].de, dGiu = giu.length && cfg.deGoc ? doDe(cuoi, deCu()) : null;
           if (dGiu && dGiu.v >= 0.85) { cfg.pts = giu; doiDe(dGiu.T); }          // ➕: các điểm cũ dời theo đế trước
           for (const p of giu) { delete p.xy0; delete p.j0; }
-          const goc0 = moi.map((p) => ({ xy: p.xy, j: p.q[0] })); cfg.pts = [...giu, ...moi]; tinhLai();
+          const goc0 = moi.map((p) => ({ xy: p.xy, j: p.q[0] })); cfg.pts = [...giu, ...moi]; if (!them) cfg.huongThang = q0[0]; tinhLai();
           let xeDe = 0;                                        // đế xê ngay trong lúc hiệu chỉnh: đưa mọi điểm về gốc đế của lần chụp cuối
           for (let l = 0; l < 2 && Hm && cuoi; l++) {
             dungDe(cuoi); if (!cfg.deGoc) break; const R = deCu();
