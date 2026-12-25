@@ -3823,6 +3823,8 @@ const vision = (() => {
     for (let m = -4; m <= 4; m++) { const c = cfg.j5off + s * (H - th) + 180 * m, k = clamp(c, lo, hi), e = Math.abs(c - k); if (!best || e < best.e) best = { j5: k, e }; }
     return best.e <= cho ? best.j5 : null;
   }
+  // J5 gần hết tầm (115° = servo 176°) dễ kẹt cứng, đã bị ở 105–112°: có góc khác thì chọn góc khác
+  const cuoiTam = (j) => 3 * Math.max(0, j - 95);
   // tư thế gắp + thả của một vật ở khuôn đầu · { q, qd } hoặc { loi }
   // ---- GẮP VẬT NẰM TỰ DO. Kẹp theo cạnh: vuông, lục giác kẹp hai mặt song song; tam giác một má áp phẳng vào một cạnh, má kia
   // chạm đỉnh đối diện (giữa hai má cách tâm vật 3,2 mm về phía đỉnh). Hướng vật so với kẹp giữ nguyên tới lúc thả nên chọn cặp
@@ -3904,12 +3906,12 @@ const vision = (() => {
     for (const H of n ? Array.from({ length: n }, (_, m) => V.psi + m * 360 / n) : Array.from({ length: 12 }, (_, m) => m * 15)) {
       const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, bg = buGap(c).map((v, i) => v + buTay(c)[i]), cc = [c[0] + bg[0], c[1] + bg[1]], th = dg(Math.atan2(cc[1], cc[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
       let ho = 99; for (const sg of [1, -1]) for (const v of khac) ho = Math.min(ho, Math.hypot(c[0] + sg * h[0] * (d.mo / 2 + 11) - v.c[0], c[1] + sg * h[1] * (d.mo / 2 + 11) - v.c[1]) - v.R - 9);
-      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + (lop === 'cyl' && !canGiua(lop, j5) ? 40 : 0) + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
+      const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + (lop === 'cyl' && !canGiua(lop, j5) ? 40 : 0) + cuoiTam(j5) + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
       if (chiGap || !lo || (n && hGoc == null)) { ds.push({ c, cc, j5, Hg, gia }); continue; }
       const rho = n ? V.psi - Hg : 0, bu = buTay(lo.c), P0 = buLech([lo.c[0] + bu[0], lo.c[1] + bu[1]]);
       for (const Ht of n ? Array.from({ length: n }, (_, k) => hGoc - rho + k * 360 / n) : Array.from({ length: 24 }, (_, k) => (ngangD || 0) + k * 15)) {
         const v = xoayVec(Ht - Hg, [c[0] - P[0], c[1] - P[1]]), Q = [P0[0] + v[0], P0[1] + v[1]], t = dg(Math.atan2(Q[1], Q[0]));
-        for (let m = -2; m <= 2; m++) { const jT = cfg.j5off + s * (Ht - t) + 360 * m; if (trongJ5(jT)) ds.push({ c, cc, j5, Hg, rho, Q, Ht, jT, gia: gia + (ngangD == null ? 0 : Math.abs(gocLech(Ht - ngangD, 180))) + 0.05 * Math.abs(jT - 43) }); }
+        for (let m = -2; m <= 2; m++) { const jT = cfg.j5off + s * (Ht - t) + 360 * m; if (trongJ5(jT)) ds.push({ c, cc, j5, Hg, rho, Q, Ht, jT, gia: gia + (ngangD == null ? 0 : Math.abs(gocLech(Ht - ngangD, 180))) + cuoiTam(jT) + 0.05 * Math.abs(jT - 43) }); }
       }
     }
     if (!ds.length) return { loi: 'cổ tay J5 không xoay tới góc cần' };
@@ -4692,7 +4694,7 @@ const vision = (() => {
   // góc cổ tay để kẹp căn giữa trước khi gắp: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm
   function canGiua(lop, j5) {
     const g = { cube: 90, cyl: 90, penta: 60 }[lop], d = O_DAU[lop]; if (!g) return null;
-    const c = [j5 + g, j5 - g].filter(trongJ5).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (c == null) return null;
+    const c = [j5 + g, j5 - g].filter((x) => trongJ5(x) && x <= 105).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (c == null) return null;
     return { j5: +c.toFixed(1), khep: Math.round(d.rong - 12), mo: Math.round(d.rong * (lop === 'cube' ? 1.42 : 1.16) + 7) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
   }
   function gapNguon(ds) {
