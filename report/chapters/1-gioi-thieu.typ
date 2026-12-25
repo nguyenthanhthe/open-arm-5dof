@@ -92,6 +92,6 @@ Tay kẹp dựa trên thiết kế mã nguồn mở của Techniccontroller (gi�
 
 Các nội dung còn lại do nhóm tự thực hiện, gồm thân cánh tay, giá đỡ camera, đường dẫn truyền ảnh từ điện thoại qua ADB, chương trình tính động học, chương trình trên Arduino, mô phỏng, trang web điều khiển (`web/control`) và trang web hướng dẫn lắp ráp 3D (`web/manual`). Toàn bộ tài nguyên trực tuyến của đề tài gồm:
 
-- *Mã nguồn, tệp CAD và mô phỏng:* #link("https://github.com/nguyenthanhthe/open-arm-5dof")
-- *Trang web điều khiển (`web/control`):* #link("https://open-arm-5dof-control.vercel.app")
-- *Trang web hướng dẫn lắp ráp 3D (`web/manual`):* #link("https://open-arm-manual.vercel.app")
+- *Mã nguồn, tệp CAD và mô phỏng:* #link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]
+- *Trang web điều khiển (`web/control`):* #link("https://open-arm-5dof-control.vercel.app")[open-arm-5dof-control.vercel.app]
+- *Trang web hướng dẫn lắp ráp 3D (`web/manual`):* #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]

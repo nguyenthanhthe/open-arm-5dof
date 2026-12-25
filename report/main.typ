@@ -152,7 +152,6 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Độ lặp lại], [≤ 3~mm], [Chưa có số đo], [Chờ đo],
     [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
     [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm 58–99~giây], [*Chưa đạt*],
-    [Ngân sách], [1~500~000~VNĐ], [756~000~VNĐ cho servo, mạch và phụ kiện điện; chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
   ),
   caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>
