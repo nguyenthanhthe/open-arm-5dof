@@ -3777,7 +3777,7 @@ const vision = (() => {
   // x: chỗ dọc khuôn (trụ → cầu) · mat: hướng một mặt bên so với trục khuôn · rong: bề rộng ngang khuôn (mm)
   // lechM: giữa hai má kẹp lệch khỏi tâm vật (tam giác: đỉnh xa hơn đáy) · R: bán kính ngoại tiếp
   const O_DAU = {
-    egg: { x: 82, rong: 32, mo: 45, R: 16 }, prism: { x: 41, mat: 30, rong: 19, mo: 40, lechM: 3.2, R: 12.7 },
+    egg: { x: 82, rong: 32, mo: 45, R: 16 }, prism: { x: 41, mat: 30, rong: 19, mo: 45, lechM: 3.2, R: 12.7 },
     penta: { x: 0, mat: 30, rong: 20.2, mo: 40, R: 11.65 }, cube: { x: -41, mat: 0, rong: 21.5, mo: 40, R: 15.2 },
     cyl: { x: -82, rong: 21.5, mo: 40, R: 10.75 },
   };
@@ -3884,14 +3884,16 @@ const vision = (() => {
   // KẸP HỤT cũng tự đo được: má kẹp khép vào làm vật dời về đúng tâm kẹp THẬT (theo chiều khép). Vật dời bao nhiêu thì lần sau nhắm bù bấy nhiêu.
   // Nhớ theo từng vùng bàn (hướng xa đế / ngang), xa chỗ đã đo thì bù ít dần. Hiệu chỉnh lại camera thì bỏ hết.
   let tranhH = null;                                    // hướng khép vừa trượt: lần sau ưu tiên khép theo cặp mặt khác, để đo nốt chiều còn lại
-  function buGap(c) {
-    const L = cfg.lechGap && cfg.lechGap.k === khoaTay() ? cfg.lechGap.ds : []; let a = 0, b = 0, t = 0, m = 0;
+  // Phần xa / gần đế không bao giờ bù quá 6 mm; số học được quá 12 mm thì bỏ hẳn: đó là ngón hất vật văng đi chứ kẹp không lệch tới vậy.
+  // it: bù ra xa đế ít nhất chừng này
+  function buGap(c, it = -6) {
+    const L = (cfg.lechGap && cfg.lechGap.k === khoaTay() ? cfg.lechGap.ds : []).filter((v) => Math.abs(v.d[0]) <= 12); let a = 0, b = 0, t = 0, m = 0;
     for (const v of L) { const w = Math.exp(-((Math.hypot(v.c[0] - c[0], v.c[1] - c[1]) / 70) ** 2)); a += w * v.d[0]; b += w * v.d[1]; t += w; m = Math.max(m, w); }
-    if (m < 0.05) return [0, 0]; a *= m / t; b *= m / t; const [x, y] = truc2(c); return [a * x - b * y, a * y + b * x];
+    const [x, y] = truc2(c); if (m < 0.05) a = b = 0; else { a *= m / t; b *= m / t; } a = clamp(a, it, 6); return [a * x - b * y, a * y + b * x];
   }
   function hocGap(cu, moi, H) {                         // vật ở cu, kẹp khép theo hướng H rồi trượt, vật dời tới moi · trả về số mm đã học
     const h = huongXY(H), e = (moi[0] - cu[0]) * h[0] + (moi[1] - cu[1]) * h[1], b = buGap(cu), v = [b[0] - e * h[0], b[1] - e * h[1]], [x, y] = truc2(moi);
-    if (Math.abs(e) < 1.5 || Math.hypot(...v) > 30) return 0;
+    if (Math.abs(e) < 1.5 || Math.hypot(...v) > 30 || Math.abs(v[0] * x + v[1] * y) > 12) return 0;
     if (!cfg.lechGap || cfg.lechGap.k !== khoaTay()) cfg.lechGap = { k: khoaTay(), ds: [] };
     cfg.lechGap.ds = [...cfg.lechGap.ds.filter((q) => Math.hypot(q.c[0] - moi[0], q.c[1] - moi[1]) > 35), { c: moi.slice(), d: [v[0] * x + v[1] * y, -v[0] * y + v[1] * x].map((t) => +t.toFixed(1)) }].slice(-10);
     luu(); return e;
@@ -3935,6 +3937,9 @@ const vision = (() => {
   // J5 thật đi hụt so với lệnh khi quá ~65°: đo trên hình vật đang kẹp, lệnh 76° hụt ~5°, 85° hụt ~8°, 92° hụt ~10° (62° thì đúng).
   // Vật vì thế xoay lệch so với lỗ, không chui vào được. Ra lệnh dư bấy nhiêu, không quá 102° (từ 105° cổ tay hay kẹt)
   const buJ5 = (j) => (j <= 65 ? j : Math.max(j, Math.min(102, j + 0.35 * (j - 65))));
+  // Lúc hạ xuống, hai ngón nằm lệch về phía đế ~5 mm (đo trên hình lúc hạ của vuông, lục giác, tam giác): ngón phía xa sát vật.
+  // Vuông và lục giác vẫn lọt, tam giác thì bị ngón này đè lên mặt phẳng làm xoay đi → riêng tam giác nhắm ra xa đế thêm.
+  const XA_TG = 4;                                      // mm
   function poseRoi(lop, chiGap) {
     const O = nguonO(), V = O && O.o[lop]; if (!V) return { loi: 'không thấy vật này trên bàn' };
     const d = O_DAU[lop], n = SO_CANH[lop] || 0, cao = caoNguon(lop), gan = (cfg.pts[0] && cfg.pts[0].q) || target, s = cfg.j5dao ? -1 : 1, P = buLech(V.c);
@@ -3942,7 +3947,7 @@ const vision = (() => {
     const lo = (cfg.khuonLo || []).find((h) => h.lop === lop && !h.trung), T = trucKhuon(), ngangD = T ? T.goc + 90 : null;
     const hGoc = lo && lo.n === n && Number.isFinite(lo.ang) ? lo.ang : null, ds = [];
     for (const H of n ? Array.from({ length: n }, (_, m) => V.psi + m * 360 / n) : Array.from({ length: 12 }, (_, m) => m * 15)) {
-      const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, bg = buGap(c).map((v, i) => v + buTay(c)[i]), cc = [c[0] + bg[0], c[1] + bg[1]], th = dg(Math.atan2(cc[1], cc[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
+      const h = huongXY(H), c = d.lechM ? [P[0] - h[0] * d.lechM, P[1] - h[1] * d.lechM] : P, bg = buGap(c, lop === 'prism' ? XA_TG : undefined).map((v, i) => v + buTay(c)[i]), cc = [c[0] + bg[0], c[1] + bg[1]], th = dg(Math.atan2(cc[1], cc[0])), j5 = j5Khep(H, th, 0); if (j5 == null) continue;
       let ho = 99; for (const sg of [1, -1]) for (const v of khac) ho = Math.min(ho, Math.hypot(c[0] + sg * h[0] * (d.mo / 2 + 11) - v.c[0], c[1] + sg * h[1] * (d.mo / 2 + 11) - v.c[1]) - v.R - 9);
       const Hg = gam(th, j5), gia = Math.max(0, 8 - ho) * 12 + 0.6 * Math.max(0, xaJ5(j5) - 25) + (lop === 'cyl' && !canGiua(lop, j5) ? 40 : 0) + cuoiTam(j5) + (tranhH != null && Math.abs(gocLech(Hg - tranhH, 180)) < 25 ? 90 : 0);
       if (chiGap || !lo || (n && hGoc == null)) { ds.push({ c, cc, j5, Hg, gia }); continue; }
