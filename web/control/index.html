@@ -234,8 +234,8 @@
           </div>
           <div class="hc-cu">
           <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, <b>thẳng trước lưỡi đế</b>, rồi bấm. Tay chỉ hiệu chỉnh trong ô kẻ trên foam:</div>
-          <button id="vsTuHC" class="primary" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)</button>
-          <button id="vsDuaHC" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh có bạn đưa khối (chắc hơn)</button>
+          <button id="vsDuaHC" class="primary" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh: bạn đặt khối vào kẹp (nên dùng)</button>
+          <button id="vsTuHC" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (tay tự mang khối, tuột là dừng)</button>
           <button id="vsThemHC" style="width:100%;margin:0 0 8px;display:none">➕ Tự thêm điểm ở chỗ còn thiếu (giữ điểm cũ)</button>
           <div id="vsCho" style="display:none;border:2px solid #e8702a;border-radius:10px;padding:10px;margin:0 0 8px">
             <div id="vsChoTxt" style="font-weight:600;margin:0 0 8px"></div>
@@ -322,7 +322,7 @@
           <label class="opts" style="display:block;margin:6px 0 0">Trái / phải (đứng sau đế nhìn ra): <b id="vsBuTTxt"></b>
             <input type="range" id="vsBuT" min="-30" max="30" step="1" style="width:100%"></label>
           <div class="hint">Kẹp dừng trên vật, chưa chạm → tăng <b>Độ sâu</b> 5 mm mỗi lần. Kẹp xuống trượt khỏi vật → xem nó lệch về phía nào rồi bù ngược lại.
-            Lệch nhiều (&gt; 15 mm) hoặc mỗi chỗ lệch một kiểu → làm lại <b>🤖 Tự hiệu chỉnh</b> và <b>Mặt bàn thật</b>.</div>
+            Lệch nhiều (&gt; 15 mm) hoặc mỗi chỗ lệch một kiểu → làm lại <b>✋ Hiệu chỉnh</b> và <b>Mặt bàn thật</b>.</div>
           <label class="dock-opt"><input type="checkbox" id="vsJ5Dao"> <span>Đảo chiều xoay kẹp J5 (khi kẹp xoay ngược hướng vật)</span></label>
         </details>
       </section>
@@ -3297,7 +3297,7 @@ const vision = (() => {
   function diemTuHC(q0, n, co, hong = [], them = false) {   // hong: chỗ lần trước bị loại vì lệch → không quay lại
     const thang = them && Number.isFinite(cfg.huongThang) ? cfg.huongThang : q0[0];
     const trongO = ([x, y]) => { const u = Math.hypot(x, y), g = rad(dg(Math.atan2(y, x)) - thang), t = u * Math.cos(g); return t >= O_KE.truoc[0] && t <= O_KE.truoc[1] && Math.abs(u * Math.sin(g)) <= O_KE.ngang; };
-    const p0 = fk(q0), J5 = [-25, -21, -17, -23, -19, -25, -18, -22, -20, -24], uv = [];   // sát đầu thấp của J5: xoay thêm 90° để ép vuông chỉ lên 65–73°
+    const p0 = fk(q0), J5 = [0, 10, -12, 5, -8, 8, -5, 12, -10, 3], uv = [];   // J5 xoay ít, tránh kẹt cổ tay
     const xyQ = (q) => { const p = fk(q), t = rad(p.th); return [p.u * Math.cos(t), p.u * Math.sin(t)]; };
     const viTri = (u, th) => {
       for (const dp of [0, 2, -2]) {
@@ -3315,7 +3315,7 @@ const vision = (() => {
     }
     // đang thêm điểm: bỏ chỗ nằm ngoài khung hình (khối phải lọt trọn)
     const N = them && Hm && dao3(Hm), trong = N ? uv.filter((c) => { const a = apH(N, c.xy); return a[0] > 0.05 && a[0] < 0.95 && a[1] > 0.07 && a[1] < 0.93; }) : uv;
-    const ds = trong.length >= n ? trong : uv, da = [...(j5Ep(q0) == null ? [] : [xyQ(q0)]), ...(co || [])], ra = [];
+    const ds = trong.length >= n ? trong : uv, da = [xyQ(q0), ...(co || [])], ra = [];
     const xa = (c) => Math.min(...da.map((d) => Math.hypot(d[0] - c.xy[0], d[1] - c.xy[1])));
     while (ra.length < n) {
       if (!da.length) { const g = ds.reduce((m, c) => (Math.abs(c.q[0] - thang) + Math.abs(Math.hypot(...c.xy) - 175) / 4 < Math.abs(m.q[0] - thang) + Math.abs(Math.hypot(...m.xy) - 175) / 4 ? c : m), ds[0]); if (!g) break; ra.push(g.q); da.push(g.xy); continue; }
@@ -3361,10 +3361,7 @@ const vision = (() => {
     try { while (!ok) if (!(await teach.waitMs(100))) return false; return true; }
     finally { el.style.display = 'none'; b.onclick = null; }
   }
-  // Khối kẹp hai mặt thì vẫn trượt được dọc má kẹp (đo thật: −6…+12 mm, dồn dần qua từng điểm) → đặt xuống xong xoay kẹp 90° khép thêm lần nữa
-  // cho khối về đúng giữa cả hai phương. Phải đủ 90°: xoay thiếu thì má kẹp vặn chéo khối. null = xoay sẽ quá 80°, góc cao dễ kẹt cổ tay
-  const j5Ep = (q) => (q[4] + 90 <= 80 ? q[4] + 90 : q[4] - 90 >= JOINTS[4].min ? q[4] - 90 : null);
-  // tuDua: ngay từ đầu người dùng đưa khối vào kẹp ở từng điểm; không thì cánh tay tự mang, kẹp hụt 2 lần mới nhờ người đưa
+  // tuDua: người dùng đặt khối vào kẹp ở từng điểm (chính xác hơn: khối không trượt dồn qua từng điểm); không thì cánh tay tự mang, tuột khối là DỪNG
   // them: giữ các điểm đang có, chỉ đặt khối ở những chỗ còn trống
   async function tuHieuChinh(tuDua = false, them = false) {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
@@ -3376,25 +3373,25 @@ const vision = (() => {
     if (them && ds.length < 2) { thongBao('Vùng camera nhìn thấy đã đủ điểm, không còn chỗ trống để thêm.'); return; }
     if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: kẹp phải nghiêng mới tới được các chỗ khác. Đặt khối vuông xa đế hơn 1–2 cm, cho kẹp THẬT chúc thẳng xuống rồi thử lại.'); return; }
     if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 45 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
-    const cu = cfg.pts, moi = [], lanChup = []; let dua = tuDua;
+    const cu = cfg.pts, moi = [], lanChup = [], dua = tuDua; let tuot = 0, xong = false;
     // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
     // khối chừng 1 mm, lúc hạ xuống kẹp lại đụng làm xê khối
     const wMo = O_DAU.cube.mo, wSiet = Math.min(wKep, clamp(O_DAU.cube.rong - cfg.ep, 0, 40));
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
       try {
-        let dangO = q0, truoc = null, hut = 0;   // dangO: khối vuông đang được kẹp ở tư thế này
+        let dangO = q0, truoc = null;   // dangO: khối vuông đang được kẹp ở tư thế này
         if (!(await teach.datKep(wSiet))) return;
         for (let k = 0; k < ds.length && !teach.isAborted(); k++) {
           const q = ds[k], hq = teach.lenCao(q);
-          if (!hq || (k === 0 && j5Ep(q) == null)) continue;     // chỗ kẹp đầu tiên không ép vuông được thì không lấy làm điểm đo
+          if (!hq) continue;
           thongBao(`Tự hiệu chỉnh: điểm ${k + 1}/${ds.length}…`);
           if (dua && k > 0) {                                    // tay đang đứng thẳng, kẹp mở: hạ kẹp trống, người đặt khối vào
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: NHẤC KHỐI VUÔNG RA khỏi bàn, rút tay ra xa rồi bấm nút. Cánh tay sẽ hạ kẹp xuống.`, 'Đã nhấc khối ra, hạ kẹp đi'))) break;
             if (!(await teach.datKep(wMo)) || !(await teach.diKhop(hq.qTren)) || !(await teach.haCao(hq))) break;
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
-            if (!(await choBam(`Điểm ${k + 1}/${ds.length}: đặt khối đứng trên giấy, GIỮA hai má kẹp, hai mặt phẳng song song với má. Rút tay ra rồi bấm nút.`, 'Khối đã nằm giữa hai má, khép kẹp'))) break;
+            if (!(await choBam(`Điểm ${k + 1}/${ds.length}: đặt khối đứng trên giấy giữa hai má kẹp, mặt khối song song với má, khối nằm CHÍNH GIỮA bề ngang của má. Rút tay ra rồi bấm nút.`, 'Khối đã nằm giữa hai má, khép kẹp'))) break;
             if (!(await teach.datKep(wSiet)) || !(await teach.waitMs(400))) break;
           } else if (k > 0) {                                    // mang khối vuông từ chỗ cũ sang chỗ mới
             const hc = teach.lenCao(dangO);
@@ -3406,24 +3403,19 @@ const vision = (() => {
           }
           const cu1 = dangO; dangO = q;
           if (!(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.waitMs(400)) || !(await teach.datKep(wMo))) break;   // nhả từ từ: hé kẹp cho khối đứng vững rồi mới mở hết
-          if (!(await teach.diKhop([...q.slice(0, 4), j5Ep(q)])) || !(await teach.datKep(wSiet)) || !(await teach.datKep(Math.min(wMo, wSiet + 22))) || !(await teach.datKep(wMo))) break;   // ép vuông phương còn lại
           if (!(await teach.nhacCao(hq))) break;
           if (!(await teach.diKhop(dungThang()))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
           let anh = null; for (let l = 0; l < 30 && !(anh = chupCa()); l++) if (!(await teach.waitMs(200))) break;
           if (!anh) { log('Tự hiệu chỉnh: camera mất hình, dừng.'); break; }
-          // tay đã sang chỗ khác mà hình vẫn y như lần trước: khối còn nằm ở chỗ cũ (kẹp hụt) → quay lại kẹp thấp hơn 6 mm, làm lại điểm này
+          // khối phải đổi chỗ theo cánh tay: hình y như lần trước, hoặc khối xê chưa tới nửa quãng cần đi → đã tuột khỏi kẹp, dừng luôn
           const doi = truoc ? timKhoiHC([truoc, anh]) : null;
-          if (!dua && doi && !doi[0] && !doi[1]) {
-            if (++hut > 2) { log(`Tự hiệu chỉnh: kẹp hụt 2 lần ở điểm ${k + 1}, từ đây nhờ người đưa khối`); dua = true; k--; continue; }
-            log(`Tự hiệu chỉnh: kẹp hụt ở điểm ${k + 1}, quay lại kẹp thấp hơn ${6 * hut} mm`); thongBao('Kẹp hụt khối vuông: đang quay lại kẹp…');
-            const pc = fk(cu1), rc = ikPhang(pc.u, pc.v - 6, pc.phi, cu1), q1 = rc ? [cu1[0], ...rc, cu1[4]] : cu1, h1 = teach.lenCao(q1);
-            if (!h1 || !(await teach.diKhop(h1.qTren)) || !(await teach.haCao(h1))) break;
-            q1.forEach((x, i) => setTarget(i, x));
-            if (!(await teach.waitMs(300)) || !(await teach.datKep(wSiet))) break;
-            dangO = q1; k--; continue;
+          if (!dua && doi) {
+            const xyD = (z) => { const p = fk(z), a = rad(p.th); return [p.u * Math.cos(a), p.u * Math.sin(a)]; }, A = xyD(cu1), B = xyD(q), can = Math.hypot(B[0] - A[0], B[1] - A[1]);
+            const M = Hm && doi[0] && doi[1] ? [apH(Hm, doi[0].n), apH(Hm, doi[1].n)] : null, di = M ? Math.hypot(M[1][0] - M[0][0], M[1][1] - M[0][1]) : null;
+            if ((!doi[0] && !doi[1]) || (di != null && di < can / 2)) { tuot = k + 1; log(`Tự hiệu chỉnh: khối bị tuột khi mang sang điểm ${tuot}${di != null ? ` (cần đi ${can.toFixed(0)} mm, khối chỉ đi ${di.toFixed(0)} mm)` : ''}, đã dừng`); break; }
           }
-          truoc = anh; hut = 0;
+          truoc = anh;
           lanChup.push({ q, anh, de: anhXam(anh) });
           log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1}${doi ? (doi[1] ? ', camera thấy khối' : ', camera KHÔNG thấy khối ở chỗ này') : ''}`);
           if (dua) continue;
@@ -3435,7 +3427,8 @@ const vision = (() => {
           if (!(await teach.datKep(wSiet))) break;
         }
         // trả khối vuông về chỗ ban đầu
-        if (!teach.isAborted() && dangO !== q0 && !dua) {
+        xong = !tuot && !teach.isAborted() && lanChup.length >= ds.length - 1;
+        if (xong && dangO !== q0 && !dua) {
           const hc = teach.lenCao(dangO), h0 = teach.lenCao(q0);
           if (hc && h0 && (await teach.nhacCao(hc)) && (await teach.mangSang(h0))
             && (await teach.haCao(h0))) {
@@ -3447,6 +3440,9 @@ const vision = (() => {
         }
       } finally {
         tuHC = false;
+        if (!xong) {                                         // dừng giữa chừng: điểm chưa đủ rải khắp bàn, không thay hiệu chỉnh đang có
+          thongBao(tuot ? `Khối vuông bị tuột khỏi kẹp ở điểm ${tuot}: đã dừng, giữ hiệu chỉnh cũ. Dùng nút ✋ (bạn đặt khối vào kẹp ở từng điểm) thì không bị tuột.` : 'Tự hiệu chỉnh dừng giữa chừng: giữ hiệu chỉnh cũ.'); ui(); return;
+        }
         const xyL = lanChup.map(({ q }) => { const pq = fk(q), t = rad(pq.th); return [pq.u * Math.cos(t), pq.u * Math.sin(t)]; });
         const chon = timKhoiHC(lanChup.map((c) => c.anh));
         chon.forEach((b, i) => {
@@ -3466,7 +3462,7 @@ const vision = (() => {
           }
           for (const p of moi) delete p.lan; if (Hm) dungDe(cuoi); if (xeDe > 1.5) log(`Trong lúc hiệu chỉnh đế đã xê ${xeDe.toFixed(1)} mm: đã tính bù.`);
           luu(); const chieu = doChieuJ5();
-          thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + (rms > 3 ? ' ⚠ Sai số lớn: đế tay có thể đã trượt giữa chừng. Dán chặt đế rồi bấm 🤖 làm lại từ đầu (đừng bấm ➕, nút đó giữ điểm cũ).' : '') + chieu);
+          thongBao(`Tự hiệu chỉnh xong: ${them ? `thêm ${moi.length}, tổng ${cfg.pts.length}` : moi.length} điểm, sai số ${rms != null ? rms.toFixed(1) : '?'} mm, lệch J5 ${cfg.j5off.toFixed(0)}°.` + (rms > 3 ? ' ⚠ Sai số lớn: đế tay có thể đã trượt giữa chừng. Dán chặt đế rồi bấm ✋ làm lại từ đầu (đừng bấm ➕, nút đó giữ điểm cũ).' : '') + chieu);
         } else {
           cfg.pts = cu; tinhLai();
           thongBao(`Tự hiệu chỉnh chưa đủ điểm (${moi.length}/${them ? 1 : 4}) nên giữ hiệu chỉnh cũ. Kiểm tra camera thấy rõ khối vuông trên giấy ở các chỗ cánh tay đặt.`);
@@ -5195,7 +5191,7 @@ const vision = (() => {
     $('vsCap2').disabled = !choChup;
     $('vsDuaHC').style.display = tuHC ? 'none' : ''; $('vsThemHC').style.display = !tuHC && Hm && !maBat() ? '' : 'none';
     const loXa = Hm && !maBat() ? (cfg.khuonLo || []).filter((o) => o.lop && o.c && Math.min(...diemTot.map((p) => Math.hypot(p.xy[0] - o.c[0], p.xy[1] - o.c[1]))) > 50).map((o) => LOP[o.lop]) : [];
-    $('vsTuHC').textContent = tuHC ? '■ Dừng tự hiệu chỉnh' : '🤖 Tự hiệu chỉnh (cánh tay tự đặt khối vuông)';
+    $('vsTuHC').textContent = tuHC ? '■ Dừng tự hiệu chỉnh' : '🤖 Tự hiệu chỉnh (tay tự mang khối, tuột là dừng)';
     $('ngChay').textContent = chay ? '■ Dừng' : '▶ Đưa hết vật vào khuôn';
     $('vsCalTxt').textContent = `Điểm hiệu chỉnh: ${cfg.pts.length}${diemTot.length < cfg.pts.length ? ` (${cfg.pts.length - diemTot.length} điểm bị kẹp lệch, gần như không tính: dấu + đỏ)` : ''}` + (Hm ? ` · sai số ${rms.toFixed(1)} mm · lệch J5 ${cfg.j5off.toFixed(0)}°` : maBat() ? ' (cần ≥ 3 ô)' : ' (cần ≥ 4)')
       + (cfg.pts.some((p) => p.lop === 'cube') ? '' : ' · nên có ít nhất 1 điểm bằng khối vuông để biết góc xoay kẹp')
