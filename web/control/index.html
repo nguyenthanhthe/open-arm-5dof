@@ -3527,7 +3527,7 @@ const vision = (() => {
           let anh = null; for (let l = 0; l < 30 && !(anh = chupCa()); l++) if (!(await teach.waitMs(200))) break;
           if (!anh) { log('Tự hiệu chỉnh: camera mất hình, dừng.'); break; }
           // khối phải đổi chỗ theo cánh tay: hình y như lần trước, hoặc khối xê chưa tới nửa quãng cần đi → đã tuột khỏi kẹp, dừng luôn
-          // so với cả mấy lần chụp trước: chỉ so hai hình mà hai chỗ đứng gần nhau thì khối cũ và mới đè lên nhau, web từng báo tuột nhầm (26/12 04:11)
+          // so với cả mấy lần chụp trước cho chắc: 26/12 04:11 web báo tuột ở điểm 4 dù khối đã đi 37 mm và đứng vững (chưa tái hiện được phép đo sai lúc đó)
           const doi = truoc ? timKhoiHC([...lanChup.slice(-4).map((c) => c.anh), anh]).slice(-2) : null;
           if (!dua && doi) {
             const xyD = (z) => { const p = fk(z), a = rad(p.th); return [p.u * Math.cos(a), p.u * Math.sin(a)]; }, A = xyD(cu1), B = xyD(q), can = Math.hypot(B[0] - A[0], B[1] - A[1]);
