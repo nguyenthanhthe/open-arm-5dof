@@ -1,5 +1,5 @@
 #import "../uet.typ": *
-#import "../data/thuc-nghiem.typ": photo-config, reach-payload-rows, repeatability-rows, cycle-4objects-rows, camera-runs-rows, bom-cost-rows
+#import "../data/thuc-nghiem.typ": photo-config, reach-payload-rows, repeatability-rows, cycle-4objects-rows, camera-runs-rows
 
 = Kiểm thử và đánh giá
 
@@ -190,20 +190,3 @@ Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:ng
   ),
   caption: [Các nguồn sai số và biện pháp giảm],
 ) <tab:nguyen-nhan>
-
-== Chi phí vật tư
-
-@tab:chi-phi tổng hợp chi phí servo, mạch điều khiển và phụ kiện điện của cánh tay.
-
-#figure(
-  table(
-    columns: (2.2fr, 0.7fr, 0.9fr, 1fr),
-    align: (left, center, right, right),
-    table.header[*Vật tư*][*Số lượng*][*Đơn giá (VNĐ)*][*Thành tiền (VNĐ)*],
-    ..bom-cost-rows.flatten(),
-    [*Tổng*], [], [], [*756~000*],
-  ),
-  caption: [Chi phí vật tư, theo giá tham khảo tháng 10–12/2026],
-) <tab:chi-phi>
-
-Tổng chi phí của các mục trên là 756~000~VNĐ, khoảng 50~% ngân sách 1~500~000~VNĐ. Bảng chưa gồm nguồn 6~V, nhựa in và ốc vít.

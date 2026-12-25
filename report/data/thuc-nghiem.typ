@@ -71,14 +71,3 @@
   ([2], [Trứng], [58 giây], [*Đạt* ngay lần thả đầu tiên]),
   ([2], [Khối trụ], [99 giây], [Không đạt, khối đổ khi mở kẹp do khớp J5 bị kẹt]),
 )
-
-// Bảng chi phí vật tư thực tế (so với ngân sách dự kiến 1 500 000 VNĐ)
-#let bom-cost-rows = (
-  ([Servo MG996R (J1–J4)], [4], [75 000], [300 000]),
-  ([Servo MG90S (J5–J6)], [2], [45 000], [90 000]),
-  ([Arduino Uno R3], [1], [140 000], [140 000]),
-  ([Mạch PCA9685 điều khiển 16 servo], [1], [126 000], [126 000]),
-  ([Đĩa nhôm gắn trục servo], [4], [16 000], [64 000]),
-  ([Giắc cắm nguồn], [1], [6 000], [6 000]),
-  ([Dây nối dài servo 30 cm], [5], [6 000], [30 000]),
-)
