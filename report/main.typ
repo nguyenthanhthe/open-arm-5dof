@@ -43,6 +43,13 @@
 
   #v(0.3em)
   *Từ khoá:* cánh tay robot, servo, động học nghịch, tay kẹp, in 3D, camera, mô phỏng.
+
+  #note-box(title: "Demo trực tuyến")[
+    Mở bằng Chrome hoặc Edge, không cần đăng nhập.
+    - Điều khiển và mô phỏng cánh tay: #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app]
+    - Hướng dẫn lắp ráp 3D: #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]
+    - Mã nguồn và bản thiết kế: #link("https://github.com/nguyenthanhthe/open-arm-5dof")[github.com/nguyenthanhthe/open-arm-5dof]
+  ]
 ]
 
 #front-page("Lời cảm ơn và phân công công việc")[
@@ -145,7 +152,7 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Độ lặp lại], [≤ 3~mm], [Chưa có số đo], [Chờ đo],
     [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
     [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm 58–99~giây], [*Chưa đạt*],
-    [Ngân sách], [1 500~000~VNĐ], [756~000~VNĐ, chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
+    [Ngân sách], [1~500~000~VNĐ], [756~000~VNĐ, chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
   ),
   caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>

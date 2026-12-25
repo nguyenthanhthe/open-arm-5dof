@@ -301,7 +301,7 @@ Camera là điện thoại Samsung Galaxy A03s (Android 13) đặt trên giá in
 
 === Trang web điều khiển (`web/control`)
 
-Trang web điều khiển là ứng dụng đơn trang (SPA) triển khai tĩnh tại `https://open-arm-control.vercel.app`, chạy trực tiếp trên Chrome hoặc Edge mà không cần cài phần mềm điều khiển riêng. Trình duyệt giao tiếp thẳng với Arduino Uno qua *Web Serial API* [15] (tốc độ `115200 bps`, giao thức văn bản phiên bản 3 gồm các lệnh `J`, `G`, `!` và phản hồi trạng thái), đồng bộ mô hình 3D bằng *Three.js* [16] (`open_arm_5dof_v2_parts.glb`), đồng thời lưu cấu hình camera, điểm hiệu chỉnh và bài dạy cục bộ trong `localStorage`.
+Trang web điều khiển là ứng dụng đơn trang (SPA) triển khai tĩnh tại #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app], chạy trực tiếp trên Chrome hoặc Edge mà không cần cài phần mềm điều khiển riêng. Trình duyệt giao tiếp thẳng với Arduino Uno qua *Web Serial API* [15] (tốc độ `115200 bps`, giao thức văn bản phiên bản 3 gồm các lệnh `J`, `G`, `!` và phản hồi trạng thái), đồng bộ mô hình 3D bằng *Three.js* [16] (`open_arm_5dof_v2_parts.glb`), đồng thời lưu cấu hình camera, điểm hiệu chỉnh và bài dạy cục bộ trong `localStorage`.
 
 Giao diện được chia thành bốn thẻ chức năng như ở @tab:web-control-tabs và minh hoạ trên @fig:photo-ext.
 
@@ -340,7 +340,7 @@ Ngoài giao diện web, nhóm thiết kế thêm hai phương thức điều khi
 
 === Trang web hướng dẫn lắp ráp 3D (`web/manual`)
 
-Để hỗ trợ lắp ráp chính xác 23 tệp STL, lịch vít tự taro và sơ đồ đấu nối mà không phải mở phần mềm CAD nặng, nhóm xây dựng ứng dụng web hướng dẫn lắp ráp 3D tương tác (`web/manual`) trên nền Three.js [16] (`GLTFLoader`, `OrbitControls`). Dữ liệu mô hình và kịch bản từng bước được xuất trực tiếp từ thiết kế SolidWorks; giao diện hoạt động tốt trên cả máy tính và điện thoại, kèm thanh tiến độ, nút phát lại hoạt ảnh bước lắp (`R`) và căn lại khung nhìn (`F`).
+Để hỗ trợ lắp ráp chính xác 23 tệp STL, lịch vít tự taro và sơ đồ đấu nối mà không phải mở phần mềm CAD nặng, nhóm xây dựng ứng dụng web hướng dẫn lắp ráp 3D tương tác (`web/manual`, địa chỉ #link("https://open-arm-manual.vercel.app")[open-arm-manual.vercel.app]) trên nền Three.js [16] (`GLTFLoader`, `OrbitControls`). Dữ liệu mô hình và kịch bản từng bước được xuất trực tiếp từ thiết kế SolidWorks; giao diện hoạt động tốt trên cả máy tính và điện thoại, kèm thanh tiến độ, nút phát lại hoạt ảnh bước lắp (`R`) và căn lại khung nhìn (`F`).
 
 @tab:web-manual-modes tóm tắt ba chế độ hoạt động của trang và @fig:web-manual trình bày hai khung nhìn tiêu biểu.
 

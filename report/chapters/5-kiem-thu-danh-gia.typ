@@ -193,7 +193,7 @@ Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:ng
 
 == Chi phí vật tư
 
-@tab:chi-phi tổng hợp chi phí vật tư của cánh tay.
+@tab:chi-phi tổng hợp chi phí servo, mạch điều khiển và phụ kiện điện của cánh tay.
 
 #figure(
   table(
@@ -201,9 +201,9 @@ Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:ng
     align: (left, center, right, right),
     table.header[*Vật tư*][*Số lượng*][*Đơn giá (VNĐ)*][*Thành tiền (VNĐ)*],
     ..bom-cost-rows.flatten(),
-    [*Tổng các mục đã xác định*], [], [], [*756~000*],
+    [*Tổng*], [], [], [*756~000*],
   ),
   caption: [Chi phí vật tư, theo giá tham khảo tháng 10–12/2026],
 ) <tab:chi-phi>
 
-Tổng chi phí của các mục đã xác định là 756~000~VNĐ, khoảng 50~% ngân sách 1 500~000~VNĐ. Phần còn lại dành cho nguồn 6~V, nhựa in và ốc vít.
+Tổng chi phí của các mục trên là 756~000~VNĐ, khoảng 50~% ngân sách 1~500~000~VNĐ. Bảng chưa gồm nguồn 6~V, nhựa in và ốc vít.

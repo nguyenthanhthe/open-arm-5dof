@@ -81,8 +81,4 @@
   ([Đĩa nhôm gắn trục servo], [4], [16 000], [64 000]),
   ([Giắc cắm nguồn], [1], [6 000], [6 000]),
   ([Dây nối dài servo 30 cm], [5], [6 000], [30 000]),
-  ([Nguồn 6 V, từ 5 A trở lên], [1], [[Cần điền]], [[Cần điền]]),
-  ([Nhựa PETG (dùng khoảng 731 g)], [1 cuộn], [[Cần điền]], [[Cần điền]]),
-  ([Ốc vít các loại], [1 bộ], [[Cần điền]], [[Cần điền]]),
-  ([Mô hình điều khiển thu nhỏ (tuỳ chọn)], [1 bộ], [[Cần điền]], [[Cần điền]]),
 )
