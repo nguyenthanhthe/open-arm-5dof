@@ -6,7 +6,7 @@
 #let kq-khuon = json("../../sim/mujoco/ket_qua_khuon_dich.json")
 
 #y-chinh[
-  Các phép kiểm chứng trên máy tính đều đạt yêu cầu; mô phỏng đặt được cả năm vật vào khuôn. Trên robot thực tế với khuôn mới, *cả năm vật đều đã được đặt đúng ô ít nhất một lần* khi thử riêng từng vật. Khi chạy liên tục cả năm vật, lượt tốt nhất đạt *3/5 vật*; hai vật còn lại hỏng ở bước gắp. Thời gian xử lý trung bình khoảng 60~giây mỗi vật, chưa đạt mục tiêu 15~giây.
+  Các phép kiểm chứng trên máy tính đều đạt yêu cầu; mô phỏng đặt được cả năm vật vào khuôn. Trên robot thực tế, tầm với đo được là *335~mm* và cánh tay giữ được vật *68~g* khi duỗi ngang. Với khuôn mới, *cả năm vật đều đã được đặt đúng ô ít nhất một lần* khi thử riêng từng vật. Khi chạy liên tục cả năm vật, lượt tốt nhất đạt *3/5 vật*; hai vật còn lại hỏng ở bước gắp. Thời gian xử lý trung bình khoảng 60~giây mỗi vật, chưa đạt mục tiêu 15~giây.
 ]
 
 == Kiểm chứng trên máy tính
@@ -73,9 +73,9 @@ Cánh tay thực tế luôn có sai số định vị. Để đánh giá ảnh h
 
 - *Khuôn mới cho kết quả tốt hơn rõ rệt.* Với sai lệch 1~mm và 2°, khuôn mới đạt 28/30 lượt, trong khi khuôn cũ không đạt lượt nào.
 - *Hiệu quả của khuôn mới giảm khi sai lệch đạt 1.5~mm và 3°.* Khối tam giác có tỉ lệ thành công thấp nhất, phù hợp với phân tích ở @tab:goc-lech.
-- *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.4), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
+- *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.5), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
 
-Các kết quả trên là kết quả mô phỏng; thử nghiệm khuôn mới trên robot thực tế được trình bày ở Mục 5.4.
+Các kết quả trên là kết quả mô phỏng; thử nghiệm khuôn mới trên robot thực tế được trình bày ở Mục 5.5.
 
 == Quy trình thử nghiệm
 
@@ -97,6 +97,19 @@ Thử nghiệm trên robot được thực hiện theo các bước sau:
   ),
   caption: [Bố trí thử nghiệm gồm cánh tay, năm vật, khuôn và giá camera (đã tách nền)],
 ) <fig:photo-testbed>
+
+== Đo tầm với và khả năng giữ vật
+
+Hai yêu cầu về tầm với và tải trọng được kiểm tra trên robot thực tế ngày 26/12/2026.
+
+*Tầm với.* Cánh tay được duỗi theo phương ngang. Khoảng cách đo bằng thước từ tâm đế đến đầu ngón kẹp là *33.5~cm*, trùng với giá trị tính toán 335~mm và lớn hơn yêu cầu 200~mm.
+
+*Khả năng giữ vật.* Tay kẹp giữ một vật nặng *68~g*, nặng hơn mức 50~g của đề bài. Khi cánh tay duỗi ngang (J2~=~75°, @fig:giu-vat), khớp vai chịu tải lớn nhất, khoảng 83~% mô-men kẹt nếu tính theo cách ở Mục 3.4. Cánh tay giữ vật trong *10~giây*; đầu ngón kẹp vẫn cách mặt bàn 13~cm, không bị sụt và không rung. Ở tư thế J2~=~60°, cánh tay rung nhẹ nhưng vẫn giữ được vật; nguyên nhân rung chưa được xác định.
+
+#figure(
+  image("../assets/photos/photo_11_giu_vat_68g.jpg", width: 100%),
+  caption: [Cánh tay duỗi ngang giữ vật 68~g (trái, đã xoá nền) và khối lượng vật trên cân (phải)],
+) <fig:giu-vat>
 
 == Thử nghiệm gắp – thả tự động
 
