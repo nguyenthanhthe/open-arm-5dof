@@ -4241,17 +4241,31 @@ const vision = (() => {
     return co / n > 0.5;
   }
   // vật còn nằm quanh chỗ cũ (kể cả bị ngàm đẩy lệch tới ~3 cm)? Bỏ qua chỗ thuộc khuôn và vật khác
-  function conQuanh(lop, c) {
+  // Tay đang treo vật thì vật đó hiện trên hình là mảng màu dính mép trên (nó ở cao, gần camera), có khi đè đúng chỗ cũ của nó trên bàn.
+  // Xoá mảng đó thành trắng để không tưởng nhầm là vật vẫn còn nằm trên bàn. Trả về hình đã xoá (rộng 960)
+  function boVatTreo(src, sw, sh) {
+    const cv = document.createElement('canvas'), W = cv.width = 960, H = cv.height = Math.round(960 * sh / sw), cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(src, 0, 0, W, H);
+    const I = cx.getImageData(0, 0, W, H), d = I.data, da = new Uint8Array(W * H), S = [];
+    const loai = (o) => { const a = d[4 * o], b = d[4 * o + 1], c = d[4 * o + 2], M = Math.max(a, b, c), m = Math.min(a, b, c); return doMau(M, m) > 60 && M - m > 0.4 * M ? (M === c ? 3 : M === b ? 2 : 1) : 0; };
+    const them = (o, k) => { if (!da[o] && loai(o) === k) { da[o] = k; S.push(o); } };
+    for (let x = 0; x < W; x++) { const k = loai(2 * W + x); if (k) them(2 * W + x, k); }
+    while (S.length) { const o = S.pop(), x = o % W, k = da[o]; if (x) them(o - 1, k); if (x < W - 1) them(o + 1, k); if (o >= W) them(o - W, k); if (o < W * (H - 1)) them(o + W, k); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (da[y * W + x]) for (let j = Math.max(0, y - 2); j <= Math.min(H - 1, y + 2); j++) for (let i = Math.max(0, x - 2); i <= Math.min(W - 1, x + 2); i++) { const q = 4 * (j * W + i); d[q] = d[q + 1] = d[q + 2] = 210; }
+    cx.putImageData(I, 0, 0); return cv;
+  }
+  function conQuanh(lop, c, src, sw, sh) {
     const O = nguonO(), ne = [...(cfg.khuonLo || []).map((h) => h.c), ...THU_TU.filter((k) => k !== lop && O && O.o[k]).map((k) => O.o[k].c)];
-    if (coMauTai(c) === true) return true;
+    if (coMauTai(c, src, sw, sh) === true) return true;
     for (const R of [7, 14, 21, 27]) for (let g = 0; g < 360; g += R < 10 ? 45 : 30) {
       const h = huongXY(g), q = [c[0] + h[0] * R, c[1] + h[1] * R];
-      if (ne.every((v) => Math.hypot(v[0] - q[0], v[1] - q[1]) > 28) && coMauTai(q) === true) return true;
+      if (ne.every((v) => Math.hypot(v[0] - q[0], v[1] - q[1]) > 28) && coMauTai(q, src, sw, sh) === true) return true;
     }
     return false;
   }
   // chắc hơn: dò màu trước (nhanh), không thấy thì tìm hẳn hình của vật trong vòng 45 mm quanh chỗ cũ (1–2 giây)
   const conVat = (lop, c, src = vid, sw = vid.videoWidth, sh = vid.videoHeight) => { if (src === vid && conQuanh(lop, c)) return true; const v = tuDo() && timRoi(src, sw, sh, { chi: [lop], quanh: [...c, 45] }).vat[lop]; return !!v && v.khop > 0.8 && !Object.keys(nguon().diem || {}).some((k) => k !== lop && nguon().diem[k].xy && Math.hypot(nguon().diem[k].xy[0] - v.xy[0], nguon().diem[k].xy[1] - v.xy[1]) < 14); };
+  // như conVat nhưng lúc tay đang kẹp một vật và treo trên cao
+  const conVatTreo = (lop, c) => { if (!stream || tuoiAnh() > 1500) return true; const I = boVatTreo(vid, vid.videoWidth, vid.videoHeight); return conQuanh(lop, c, I, I.width, I.height) || conVat(lop, c, I, I.width, I.height); };
   const soiO = (lop) => (nguon().soi === false || maBat() ? null : coVatO(lop));
   const TH = { x0: -80, y0: -270, b: 2.5, nx: 156, ny: 216 };
   const vongTron = (R, z) => Array.from({ length: 12 }, (_, i) => [R * Math.cos(i * Math.PI / 6), R * Math.sin(i * Math.PI / 6), z]);
@@ -4843,7 +4857,7 @@ const vision = (() => {
           const V = D()[lop]; if (!V || !V.co) return true;
           const P = poseNguon(lop), cu = V.xy.slice(); if (P.loi) { hong.set(lop, P.loi); return true; }
           thongBao(`${LOP[lop]}: gắp rồi thả thẳng vào lỗ… (xong ${xong.length + (cho ? 1 : 0)})`);
-          const kq = await chay1(lop, P, { openW: O_DAU[lop].mo, canGiua: canGiua(lop, P.q[4]), truocKep: ngoNhanh, conCho: async () => !(await choHinh()) || conVat(lop, cu) });
+          const kq = await chay1(lop, P, { openW: O_DAU[lop].mo, canGiua: canGiua(lop, P.q[4]), truocKep: ngoNhanh, conCho: async () => !(await choHinh()) || conVatTreo(lop, cu) });
           if (kq === 'xem') { if (!(await veThang()) || !(await kiemTra())) return false; continue; }
           if (kq === true) { cho = { lop, P, cu, ...moc }; V.co = false; tranhH = null; return true; }
           if (kq !== 'truot') return false;
