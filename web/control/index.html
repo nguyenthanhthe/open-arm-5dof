@@ -4763,11 +4763,12 @@ const vision = (() => {
     return false;
   }
   // đưa các vật trong ds vào khuôn. Trả về câu lỗi nếu chưa chạy được
-  // góc cổ tay để kẹp căn giữa trước khi gắp: vuông, trụ xoay 90°, lục giác 60° (cặp mặt song song khác). Tam giác, trứng: không làm
+  // góc cổ tay để kẹp căn giữa trước khi gắp: chỉ khối trụ (tròn, xoay thế nào cũng được).
+  // Vật có cạnh thì kẹp thẳng một lần: xoay cổ tay quanh lục giác làm nó xoay theo, lần kẹp thật trúng hai góc nhọn rồi tuột (đo trên hình 26/12)
   function canGiua(lop, j5) {
-    const g = { cube: 90, cyl: 90, penta: 60 }[lop], d = O_DAU[lop]; if (!g) return null;
+    const g = { cyl: 90 }[lop], d = O_DAU[lop]; if (!g) return null;
     const c = [j5 + g, j5 - g].filter((x) => trongJ5(x) && x <= 105).sort((a, b) => Math.abs(a) - Math.abs(b))[0]; if (c == null) return null;
-    return { j5: +c.toFixed(1), khep: Math.round(d.rong - 12), mo: Math.round(d.rong * (lop === 'cube' ? 1.42 : 1.16) + 7) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
+    return { j5: +c.toFixed(1), khep: Math.round(d.rong - 12), mo: Math.round(d.rong * 1.16 + 7) };   // mo: vừa đủ để xoay quanh vật mà không chạm góc vật
   }
   function gapNguon(ds) {
     const loi = (s) => { thongBao(s); return s; };
