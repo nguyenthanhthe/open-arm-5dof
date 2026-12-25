@@ -146,14 +146,13 @@
 #let y-chinh(body) = block(
   width: 100%,
   inset: (x: 11pt, y: 9pt),
-  stroke: (left: 3pt + rgb("#0f766e")),
-  fill: rgb("#f0fdfa"),
+  stroke: 0.5pt + black,
   breakable: false,
   below: 0.9em,
 )[
   #set par(first-line-indent: 0pt, justify: true, leading: 0.52em)
   #set text(12pt)
-  #text(weight: "bold", fill: rgb("#0f766e"))[Ý chính. ]#body
+  #text(weight: "bold")[Ý chính. ]#body
 ]
 
 #let report(draft: false, body) = {
