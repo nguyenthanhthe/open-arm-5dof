@@ -109,9 +109,9 @@ def fig_architecture():
     box(27, 2, w, 9.5, "Nguồn 5 V", "từ cổng USB", LIGHT, TEAL)
     box(80.5, 2, w, 9.5, "Nguồn 6 V riêng", "tối thiểu 5 A", LIGHT_RED, RED)
     ax.plot([45.8, 62.7], [6.7, 6.7], color=TEAL, lw=1.7, zorder=2)
-    arrow((62.7, 6.7), (62.7, 20.6), "nuôi mạch\nđiều khiển", TEAL, dy=1.5, dx=-1, ha="right")
-    arrow((89.7, 11.9), (89.7, 20.6), "nuôi servo", RED, dy=0, dx=-1, ha="right")
-    ax.text(50, 38.2, "Mũi tên ngang: đường đi của tín hiệu.   Mũi tên dọc: đường cấp điện.",
+    arrow((62.7, 6.7), (62.7, 20.6), "cấp cho mạch\nđiều khiển", TEAL, dy=1.5, dx=-1, ha="right")
+    arrow((89.7, 11.9), (89.7, 20.6), "cấp cho servo", RED, dy=0, dx=-1, ha="right")
+    ax.text(50, 38.2, "Mũi tên ngang: tín hiệu.   Mũi tên dọc: nguồn điện.",
             ha="center", va="center", fontsize=8.8, color=SLATE, style="italic")
     save_svg(fig, "kien-truc-he-thong.svg")
 
@@ -126,11 +126,11 @@ def fig_joints():
     ax.axis("off")
     for (x, y), ty, name, sub in [
         ((262, 112), 95, "J6  Kẹp", "đóng, mở hai ngón"),
-        ((288, 205), 200, "J5  Xoay bàn tay", "xoay vật cho khớp ô"),
-        ((282, 284), 305, "J4  Gập cổ tay", "giữ bàn tay chúc xuống"),
-        ((282, 413), 420, "J3  Khuỷu", "vươn ra, co vào"),
-        ((282, 592), 545, "J2  Vai", "nâng, hạ cả cánh tay"),
-        ((225, 660), 665, "J1  Đế", "quay trái, phải"),
+        ((288, 205), 200, "J5  Xoay bàn tay", "xoay vật theo hướng của ô"),
+        ((282, 284), 305, "J4  Gập cổ tay", "giữ bàn tay hướng xuống"),
+        ((282, 413), 420, "J3  Khuỷu", "thay đổi độ vươn"),
+        ((282, 592), 545, "J2  Vai", "nâng, hạ cánh tay"),
+        ((225, 660), 665, "J1  Đế", "quay toàn bộ cánh tay"),
     ]:
         ax.annotate("", (x, y), xytext=(28, ty), arrowprops=dict(arrowstyle="-", color=RED, lw=1.3))
         ax.scatter([x], [y], s=26, color=RED, zorder=5)
@@ -217,7 +217,7 @@ def fig_kinematics():
     ax1.set_xlim(-86, 290)
     ax1.set_ylim(-44, 332)
     ax1.set_aspect("equal")
-    ax1.set_title("(a) Nhìn từ bên hông (mm)", fontsize=9.1, fontweight="bold", pad=8)
+    ax1.set_title("(a) Hình chiếu bên (mm)", fontsize=9.1, fontweight="bold", pad=8)
     ax1.set_xlabel("Khoảng cách phía trước r (mm)", fontsize=8.4)
     ax1.set_ylabel("Độ cao so với mặt bàn (mm)", fontsize=8.4)
     ax1.grid(True, linestyle=":", alpha=0.5, color=GRID)
@@ -256,7 +256,7 @@ def fig_kinematics():
     ax2.set_ylim(-218, 188)
     ax2.invert_yaxis()
     ax2.set_aspect("equal")
-    ax2.set_title("(b) Nhìn từ trên xuống", fontsize=9.1, fontweight="bold", pad=8)
+    ax2.set_title("(b) Hình chiếu từ trên", fontsize=9.1, fontweight="bold", pad=8)
     ax2.set_xlabel("Trục X (mm)", fontsize=8.4)
     ax2.set_ylabel("Trục Z (mm)", fontsize=8.4)
     ax2.legend(loc="lower left", fontsize=6.9, framealpha=0.95)
@@ -312,12 +312,12 @@ def fig_workspace():
     rng = np.random.default_rng(7)
     idx = rng.choice(len(r_k), size=min(4800, len(r_k)), replace=False)
     ax.scatter(r_k[idx], h_k[idx], s=3.2, color="#93c5fd", alpha=0.42, edgecolors="none",
-               label="Đầu kẹp tới được")
+               label="Vị trí đầu kẹp đạt tới")
     if sc_mask.any():
         sc_idx = np.where(sc_mask)[0]
         sc_idx = rng.choice(sc_idx, size=min(500, len(sc_idx)), replace=False)
         ax.scatter(r[sc_idx], h[sc_idx], s=4.8, color="#ef4444", alpha=0.58, edgecolors="none",
-                   label="Tay chạm vào đế (đã khoá)")
+                   label="Tay kẹp chạm đế (đã loại)")
 
     ax.axhline(0, color=SLATE, linewidth=1.5)
     ax.add_patch(Rectangle((-54, 0), 108, 83, facecolor="#e2e8f0", edgecolor=SLATE, linewidth=0.9, zorder=3))
@@ -343,7 +343,7 @@ def fig_workspace():
     ax.set_aspect("equal")
     ax.set_xlabel("Khoảng cách tới trục đế (mm)", fontsize=8.8)
     ax.set_ylabel("Độ cao so với mặt bàn (mm)", fontsize=8.8)
-    ax.set_title("(a) Vùng đầu kẹp tới được (nhìn từ bên hông)", fontsize=9.2, fontweight="bold", pad=8)
+    ax.set_title("(a) Vùng làm việc (hình chiếu bên)", fontsize=9.2, fontweight="bold", pad=8)
     ax.grid(True, linestyle=":", alpha=0.55, color=GRID)
     ax.legend(loc="upper right", fontsize=6.6, framealpha=0.95, edgecolor=GRID)
     save_svg(fig, "vung-lam-viec.svg")
@@ -412,12 +412,12 @@ def fig_torque():
                     ha="center", va="bottom", fontsize=9, zorder=5,
                     bbox=dict(boxstyle="round,pad=0.08", fc="white", ec="none", alpha=0.85))
     ax.axhline(11.0, color=RED, lw=1.8, ls="--", zorder=4)
-    ax.text(2.55, 11.2, "Sức tối đa của servo MG996R: 11 kgf·cm", color=RED, fontsize=9.5,
+    ax.text(2.55, 11.2, "Mô-men kẹt của servo MG996R: 11 kgf·cm", color=RED, fontsize=9.5,
             ha="right", va="bottom", fontweight="bold")
     ax.set_xticks(x, names, fontsize=10.5)
     ax.set_xlim(-0.6, 2.6)
     ax.set_ylim(0, 14.6)
-    ax.set_ylabel("Mô-men phải chịu (kgf·cm)", fontsize=9.5)
+    ax.set_ylabel("Mô-men tải (kgf·cm)", fontsize=9.5)
     ax.grid(axis="y", linestyle=":", alpha=0.55, color=GRID, zorder=0)
     ax.legend(loc="center right", fontsize=9.5)
     save_svg(fig, "bieu-do-momen.svg")
@@ -468,7 +468,7 @@ def fig_trajectory():
     ax2.text(tt[-1] / 2, wmax_deg + 4, "Đường đứt: tốc độ tối đa cho phép", fontsize=8.2, color=SLATE, ha="center")
 
     # Tên từng giai đoạn trên đầu đồ thị
-    phases = ["tới vật", "hạ", "kẹp", "nâng", "xoay sang ô", "hạ", "thả", "nâng", "về chỗ cũ"]
+    phases = ["tới vật", "hạ", "kẹp", "nâng", "chuyển tới ô", "hạ", "thả", "nâng", "về vị trí đầu"]
     T_seg = [max(1.875 * np.max(np.abs(poses_deg[k + 1] - poses_deg[k])) / wmax_deg, 0.3)
              for k in range(len(poses_deg) - 1)]
     spans = []
@@ -521,7 +521,7 @@ def fig_clearance():
     a.text(0, -1.2, "vật", ha="center", color=TEAL, fontsize=10)
     a.text(7.0, 6.2, "thành ô", color=SLATE, fontsize=9.5)
     a.set_xlim(-13.5, 14.5); a.set_ylim(-9.5, 16)
-    a.set_title("(a) Nhìn từ trên: lệch góc", fontsize=10.5)
+    a.set_title("(a) Hình chiếu từ trên: lệch góc", fontsize=10.5)
 
     for ax, half, ch, shift, name in ((b, 11.3, 0.0, 0.55, "(b) Khuôn cũ: miệng thẳng"),
                                       (c, 11.75, 2.0, 3.0, "(c) Khuôn mới: miệng vát")):
@@ -532,7 +532,7 @@ def fig_clearance():
         ax.add_patch(Rectangle((-10.75 + shift, 0.15), 21.5, 9, fc="none", ec=TEAL, lw=1.5))
         ax.plot([0, 0], [-9, 11], ls=":", lw=1, color=SLATE)
         ax.plot([shift, shift], [0, 11], ls="--", lw=1, color=RED)
-        ax.text(shift + 0.6, 10.0, f"lệch được {'3' if ch else '0.55'} mm", color=RED, fontsize=9.5)
+        ax.text(shift + 0.6, 10.0, f"cho phép {'3' if ch else '0.55'} mm", color=RED, fontsize=9.5)
         ax.text(shift, 4.3, "vật", ha="center", color=TEAL, fontsize=10)
         ax.text(-14.9, -5.6, "khuôn", ha="center", color=SLATE, fontsize=8.5)
         ax.set_xlim(-18.5, 18.5); ax.set_ylim(-10, 13)

@@ -18,28 +18,28 @@
 )
 
 #front-page("Tóm tắt")[
-  *Bài toán.* Đề tài làm một cánh tay robot để bàn, tự nhặt năm vật có hình khác nhau (quả trứng, khối tam giác, lục giác, vuông và trụ) rồi đặt mỗi vật vào đúng ô của nó trên khuôn.
+  *Bài toán.* Đề tài thiết kế và chế tạo một cánh tay robot để bàn có khả năng tự gắp năm vật có hình dạng khác nhau (quả trứng, khối tam giác, lục giác, vuông và trụ) và đặt mỗi vật vào đúng ô tương ứng trên khuôn.
 
-  *Cách làm.* Cánh tay có năm khớp quay và một tay kẹp, chạy bằng sáu servo, thân in 3D bằng nhựa PETG. Một điện thoại đặt trên cao làm camera. Máy tính nhìn hình để tìm vật và ô, tính góc các khớp rồi gửi lệnh cho Arduino quay servo.
+  *Phương pháp.* Cánh tay gồm năm khớp quay và một tay kẹp, dẫn động bằng sáu servo, thân in 3D bằng nhựa PETG. Một điện thoại đặt phía trên bàn làm camera. Máy tính xử lý hình ảnh để xác định vị trí vật và ô, tính góc các khớp rồi gửi lệnh tới Arduino để điều khiển servo.
 
-  *Kết quả.* @tab:tom-tat ghi các kết quả chính, tách rõ phần đã chạy thật với phần mới tính toán hoặc mô phỏng.
+  *Kết quả.* @tab:tom-tat trình bày các kết quả chính, phân biệt rõ kết quả thực nghiệm với kết quả tính toán và mô phỏng.
 
   #figure(
     table(
       columns: (1.35fr, 0.95fr, 1.75fr, 0.95fr),
       align: (left, center, left, center),
-      table.header[*Nội dung*][*Yêu cầu*][*Kết quả*][*Dựa trên*],
-      [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [Robot thật],
-      [Tầm với khi duỗi ngang], [≥ 200 mm], [335 mm], [Tính toán],
-      [Vật nặng nhất giữ được], [≥ 50 g], [Khoảng 170 g], [Tính toán],
-      [Đưa cả năm vật vào khuôn mới], [Đúng ô], [30/30 lượt khi tay không lệch; 28/30 lượt khi lệch cỡ 1 mm và 2°], [Mô phỏng],
-      [Tự gắp bằng camera, khuôn cũ], [Đúng ô], [Trứng vào ô 2/2 lượt; khối trụ 0/2 lượt], [Robot thật],
-      [Thời gian mỗi vật], [≤ 15 giây], [58–99 giây], [Robot thật],
+      table.header[*Nội dung*][*Yêu cầu*][*Kết quả*][*Cơ sở*],
+      [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [Thực tế],
+      [Tầm với khi duỗi ngang], [≥ 200~mm], [335~mm], [Tính toán],
+      [Khối lượng vật giữ được], [≥ 50~g], [Khoảng 170~g], [Tính toán],
+      [Đưa cả năm vật vào khuôn mới], [Đúng ô], [30/30 lượt khi không có sai lệch; 28/30 lượt khi sai lệch khoảng 1~mm và 2°], [Mô phỏng],
+      [Gắp – thả tự động, khuôn cũ], [Đúng ô], [Trứng đạt 2/2 lượt; khối trụ 0/2 lượt], [Thực nghiệm],
+      [Thời gian mỗi vật], [≤ 15~giây], [58–99~giây], [Thực nghiệm],
     ),
     caption: [Kết quả chính của đề tài],
   ) <tab:tom-tat>
 
-  *Việc còn lại.* Khuôn mới có ô rộng hơn và miệng vát chưa được thử trên robot thật. Nhóm cũng cần giảm sai số của camera (đang là 3.3 mm) và rút ngắn thời gian cho mỗi vật.
+  *Hướng phát triển.* Khuôn mới có ô rộng hơn và miệng vát chưa được thử nghiệm trên robot thực tế. Sai số định vị của camera (hiện là 3.3~mm) và thời gian xử lý mỗi vật cần được tiếp tục giảm.
 
   #v(0.3em)
   *Từ khoá:* cánh tay robot, servo, động học nghịch, tay kẹp, in 3D, camera, mô phỏng.
@@ -48,7 +48,7 @@
 #front-page("Lời cảm ơn và phân công công việc")[
   Nhóm xin bày tỏ lòng biết ơn chân thành tới TS. Nguyễn Quang Định và KS. Mai Hoàng Tùng đã tận tình hướng dẫn, góp ý về kết cấu cơ khí, lựa chọn cơ cấu chấp hành và phương pháp kiểm thử trong suốt quá trình thực hiện học phần *Các cơ cấu chấp hành Robot*.
 
-  Tay kẹp dựa trên thiết kế mã nguồn mở của *Techniccontroller* (giấy phép MIT) [8]. Các phần còn lại do nhóm tự làm.
+  Tay kẹp dựa trên thiết kế mã nguồn mở của *Techniccontroller* (giấy phép MIT) [8]. Các phần còn lại do nhóm tự thiết kế và thực hiện.
 
   #v(0.5cm)
   #align(center, text(weight: "bold")[BẢNG PHÂN CÔNG NHIỆM VỤ THÀNH VIÊN (TỶ LỆ 50/50)])
@@ -63,16 +63,16 @@
       – Thiết kế CAD tham số OCP và lắp ráp SolidWorks 2026 (`01..10b`, giá đỡ A03s). \
       – Kiểm tra va chạm B-Rep, định tuyến dây và phân tích bền FEA. \
       – Xây dựng động học thuận/nghịch, quỹ đạo bậc năm trên MATLAB. \
-      – Lập trình firmware Arduino Uno/PCA9685 v3, bộ unit test 60 phép thử, mô phỏng MuJoCo và giao diện Web Control.
+      – Lập trình firmware Arduino Uno/PCA9685 v3, bộ kiểm thử 60 trường hợp, mô phỏng MuJoCo và giao diện trang web điều khiển.
     ],
     [50%],
     [Phạm Quốc Hưng \ (MSSV: 24022877)],
     [
-      – Vận hành in 3D PETG không support toàn bộ bộ chi tiết và dưỡng thử khe hở J5. \
-      – Lắp ráp cơ khí, doa lỗ horn J5 và đi dây gọn mặt sau cánh tay. \
-      – Thi công mạch điện, đấu nguồn 6 V độc lập và lắp tay điều khiển mini-model 6× biến trở WH148 + CD74HC4067. \
-      – Phát triển chế độ gắp – thả tự động bằng camera trên Web Control (hiệu chỉnh, nhận dạng vật và ô khay, kiểm tra sau khi thả). \
-      – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thực nghiệm và đo đạc số liệu kiểm thử 5 vật thể.
+      – In 3D toàn bộ chi tiết bằng nhựa PETG, không dùng vật liệu đỡ, và in dưỡng thử khe hở J5. \
+      – Lắp ráp cơ khí, doa lỗ cần servo J5 và đi dây ở mặt sau cánh tay. \
+      – Thi công mạch điện, đấu nguồn 6~V độc lập và lắp mô hình điều khiển thu nhỏ (sáu biến trở WH148 và mạch CD74HC4067). \
+      – Phát triển chế độ gắp – thả tự động bằng camera trên trang web điều khiển (hiệu chỉnh, nhận dạng vật và ô, kiểm tra sau khi thả). \
+      – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thử nghiệm và đo số liệu kiểm thử với năm vật.
     ],
     [50%],
   )
@@ -93,26 +93,26 @@
   #abbreviations(
     ("J1 … J6", "", "Sáu trục của robot: đế, vai, khuỷu, cổ tay, xoay bàn tay, kẹp (xem Hình 3.1)."),
     ("Servo", "", "Động cơ có sẵn hộp số và mạch tự giữ góc."),
-    ("Khe hở", "", "Khoảng ô rộng hơn vật ở mỗi bên."),
+    ("Khe hở", "", "Khoảng cách giữa vật và thành ô ở mỗi bên."),
     ("Khuôn cũ", "", "Khuôn năm ô, khe hở 0.55 mm (ô trứng 2 mm), miệng thẳng."),
     ("Khuôn mới", "", "Khuôn năm ô, khe hở 1 mm (ô trứng 2.5 mm), có miệng vát."),
-    ("Mô-men kẹt", "", "Mô-men lớn nhất servo sinh ra được trước khi đứng lại."),
-    ("Động học thuận", "", "Biết góc các khớp, tính vị trí đầu kẹp."),
-    ("Động học nghịch", "", "Biết vị trí cần tới, tính góc các khớp."),
-    ("D-H", "Denavit–Hartenberg", "Quy ước mô tả vị trí giữa hai khâu liền nhau bằng bốn số."),
+    ("Mô-men kẹt", "", "Mô-men lớn nhất của servo, đạt được khi trục bị giữ đứng yên."),
+    ("Động học thuận", "", "Tính vị trí đầu kẹp từ góc các khớp."),
+    ("Động học nghịch", "", "Tính góc các khớp từ vị trí đầu kẹp mong muốn."),
+    ("D-H", "Denavit–Hartenberg", "Quy ước mô tả vị trí giữa hai khâu liên tiếp bằng bốn thông số."),
     ("PCA9685", "", "Mạch tạo xung điều khiển cho nhiều servo."),
     ("PETG", "", "Loại nhựa in 3D dùng cho thân cánh tay."),
     ("STL", "", "Định dạng tệp dùng cho máy in 3D."),
     ("MuJoCo", "", "Phần mềm mô phỏng có trọng lực, ma sát và va chạm."),
-    ("kgf·cm", "", "Đơn vị mô-men: lực 1 kg đặt cách trục 1 cm, bằng 0.098 N·m."),
-    ($q_1 dots.h q_5$, "", "Góc của năm khớp quay; bằng 0 khi tay đứng thẳng."),
-    ($phi$, "", [Góc nghiêng của bàn tay; $180 degree$ là chúc thẳng xuống.]),
+    ("kgf·cm", "", "Đơn vị mô-men: lực 1 kgf đặt cách trục 1 cm, bằng 0.098 N·m."),
+    ($q_1 dots.h q_5$, "", "Góc của năm khớp quay; bằng 0 khi cánh tay đứng thẳng."),
+    ($phi$, "", [Góc nghiêng của bàn tay; $180 degree$ là hướng thẳng xuống.]),
     ($r, Y$, "", "Độ vươn và độ cao của đầu kẹp."),
     ($e$, "", "Độ lệch sang bên của bàn tay so với cánh tay (−17.9 mm)."),
     ($tau, mu$, "", "Mô-men; hệ số ma sát."),
   )
   #v(0.4em)
-  #text(10.5pt)[Báo cáo dùng dấu chấm cho phần thập phân, ví dụ 1.5 mm.]
+  #text(10.5pt)[Báo cáo dùng dấu chấm cho phần thập phân, ví dụ 1.5~mm.]
 ]
 
 #show: main-matter
@@ -125,47 +125,49 @@
 
 = Kết luận
 
-== Đã làm được gì?
+== Kết quả đạt được
 
-Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thiết kế, in 3D, mạch điện tới chương trình điều khiển. Robot đã tự tìm vật bằng camera, tự gắp và đưa được quả trứng vào đúng ô. @tab:doi-chieu-ket-luan đối chiếu với từng yêu cầu của đề bài.
+Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao gồm thiết kế cơ khí, chế tạo bằng in 3D, mạch điện và chương trình điều khiển. Robot đã tự định vị vật bằng camera và đặt được quả trứng vào đúng ô. @tab:doi-chieu-ket-luan đối chiếu với yêu cầu của đề bài.
 
 #figure(
   table(
-    columns: (1fr, 0.95fr, 1.75fr, 1.15fr),
+    columns: (0.95fr, 0.9fr, 2.5fr, 1.05fr),
     align: (left, center, left, center),
     table.header[*Yêu cầu*][*Mục tiêu*][*Kết quả*][*Đánh giá*],
     [Số khớp], [≥ 4 và tay kẹp], [5 khớp và tay kẹp], [*Đạt*],
-    [Tầm với], [≥ 200 mm], [335 mm khi duỗi ngang; 204 mm khi bàn tay chúc thẳng xuống], [Đạt theo tính toán],
-    [Tải trọng], [≥ 50 g], [Tay kẹp giữ được khoảng 170 g; khớp vai dùng 77 % sức khi nâng 50 g], [Đạt theo tính toán],
-    [Độ lặp lại], [≤ 3 mm], [Chưa có số đo], [Chờ đo],
+    [Tầm với], [≥ 200~mm], [335~mm khi duỗi ngang; 204~mm khi hướng xuống], [Đạt theo tính toán],
+    [Tải trọng], [≥ 50~g], [Giữ được khoảng 170~g; vai chịu 77~% mô-men kẹt], [Đạt theo tính toán],
+    [Độ lặp lại], [≤ 3~mm], [Chưa có số đo], [Chờ đo],
     [Gắp và thả đúng ô], [Năm vật], [Trứng 2/2 lượt, khối trụ 0/2 lượt; ba vật còn lại mới đạt trong mô phỏng], [*Đạt một phần*],
-    [Thời gian mỗi vật], [≤ 15 giây], [8.8 giây theo tính toán; 58–99 giây khi chạy thật bằng camera], [*Chưa đạt*],
-    [Ngân sách], [1 500 000 VNĐ], [756 000 VNĐ, chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
+    [Thời gian mỗi vật], [≤ 15~giây], [Tính toán 8.8~giây; thực nghiệm 58–99~giây], [*Chưa đạt*],
+    [Ngân sách], [1 500~000~VNĐ], [756~000~VNĐ, chưa gồm nguồn, nhựa và ốc vít], [Tạm tính],
   ),
   caption: [Đối chiếu kết quả với yêu cầu của đề bài],
 ) <tab:doi-chieu-ket-luan>
 
-== Còn hạn chế gì và sửa thế nào?
+== Hạn chế và hướng khắc phục
+
+@tab:han-che tổng hợp các hạn chế chính, nguyên nhân và hướng khắc phục.
 
 #figure(
   table(
     columns: (1.1fr, 1.7fr, 1.7fr),
     align: left,
     table.header[*Hạn chế*][*Nguyên nhân*][*Hướng khắc phục*],
-    [Vật hình khối khó vào ô], [Khuôn cũ chỉ cho lệch 0.55 mm, còn camera lệch trung bình 3.3 mm], [Dùng khuôn mới có miệng vát; hiệu chỉnh camera kỹ hơn],
-    [Chạy chậm, 58–99 giây mỗi vật], [Tay đi vòng cao, hạ chậm và dừng cho camera kiểm tra], [Rút ngắn đường đi, bớt số lần dừng],
-    [Không biết khi khớp bị kẹt hoặc võng], [Servo không báo góc thật], [Thay servo ở vai, khuỷu và cổ tay bằng loại có báo góc],
-    [Khớp vai không dư sức nhiều], [Đã dùng 77 % sức khi duỗi ngang với vật 50 g], [Giữ in rỗng; muốn nâng nặng hơn thì đổi servo vai],
-    [Thiếu số đo trên robot thật], [Mới chạy hai lượt tự gắp, với hai trong năm vật], [Chạy đủ 10 lượt cho mỗi vật và đo độ lặp lại],
+    [Chưa đặt được khối trụ vào ô], [Khuôn cũ chỉ cho phép sai lệch 0.55~mm, trong khi camera có sai số trung bình 3.3~mm], [Dùng khuôn mới có miệng vát; tăng độ chính xác hiệu chỉnh camera],
+    [Thời gian xử lý dài, 58–99~giây mỗi vật], [Cánh tay nâng cao, hạ chậm và dừng để camera kiểm tra], [Rút ngắn quỹ đạo, giảm số lần dừng],
+    [Không phát hiện được khớp bị kẹt hoặc võng], [Servo không phản hồi góc thực tế], [Thay servo ở vai, khuỷu và cổ tay bằng loại có phản hồi góc],
+    [Dự trữ mô-men ở khớp vai thấp], [Mô-men tải bằng 77~% mô-men kẹt khi duỗi ngang với vật 50~g], [Duy trì chế độ in rỗng; dùng servo có mô-men lớn hơn nếu cần tăng tải],
+    [Số liệu thực nghiệm còn ít], [Mới thực hiện hai lượt gắp – thả tự động với hai trong năm vật], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
   ),
   caption: [Hạn chế, nguyên nhân và hướng khắc phục],
 ) <tab:han-che>
 
-== Bài học rút ra
+== Bài học kinh nghiệm
 
-+ *Tính sai số trước rồi mới vẽ khuôn.* Khuôn cũ có khe hở nhỏ hơn sai số của tay nhiều lần, nên phải làm lại.
-+ *Mô phỏng đạt chưa có nghĩa là chạy thật đạt.* Mô phỏng không có độ rơ, độ võng và sai số camera. Khi thêm sai lệch vào mô phỏng, kết quả mới gần với thực tế.
-+ *Không chạy khớp sát cuối hành trình.* Khớp J5 bị kẹt khi quay gần cữ chặn và làm đổ khối trụ, nên chương trình giờ chừa lại một khoảng an toàn.
++ *Cần phân tích sai số trước khi thiết kế khuôn.* Khe hở của khuôn cũ nhỏ hơn nhiều so với sai số của cánh tay nên khuôn phải được thiết kế lại.
++ *Kết quả mô phỏng không thay thế được thực nghiệm.* Mô phỏng lý tưởng bỏ qua độ rơ, độ võng và sai số camera; cần bổ sung sai lệch để sát thực tế hơn.
++ *Cần dành khoảng an toàn ở cuối hành trình khớp.* Khớp J5 bị kẹt gần cữ chặn và làm đổ khối trụ; chương trình hiện đã giới hạn góc quay để tránh vùng này.
 
 #heading(numbering: none)[Tài liệu tham khảo]
 #{
@@ -190,10 +192,10 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
   text(11pt)[*Nguồn ảnh linh kiện* (@fig:hai-servo và @fig:so-do-mach, đã cắt nền). Mạch PCA9685 và Arduino Uno: Adafruit (#link("https://learn.adafruit.com/adafruit-16-channel-pwm-slash-servo-shield")[learn.adafruit.com], #link("https://www.flickr.com/photos/35434449@N08/8964038944")[Flickr], giấy phép CC BY-NC-SA 2.0). Servo MG996R và bộ nguồn minh hoạ: #link("https://thepihut.com/products/towerpro-servo-motor-mg996r-metal-gear-180")[The Pi Hut]. Servo MG90S: #link("https://nshopvn.com/product/servo-mg90s-banh-rang-kim-loai-360-do/")[Nshop].]
 }
 
-#appendix-section("A", "Danh sách tệp in và vít")[
-  Phụ lục này dành cho người muốn in và lắp lại cánh tay. Các tệp nằm trong thư mục `cad/stl/`, đã xoay sẵn đúng chiều in.
+#appendix-section("A", "Danh mục tệp in và vít lắp ghép")[
+  Phụ lục này liệt kê các tệp in 3D và loại vít dùng để chế tạo lại cánh tay. Các tệp nằm trong thư mục `cad/stl/` và đã được đặt đúng chiều in.
 
-  *Cài đặt máy in:* nhựa PETG, đầu phun 0.4 mm, lớp 0.2 mm (riêng bánh răng 0.12–0.16 mm), 4 lớp vỏ, in rỗng 30–40 %, không dùng vật liệu đỡ, bàn in từ 220 × 220 mm. Cả bộ cần khoảng 731 g nhựa. Cột cuối của @tab:phu-luc-stl là diện tích mặt úp nghiêng quá 45°; phần này nhỏ nên máy in vẫn tự đắp được.
+  *Cài đặt máy in:* nhựa PETG, đầu phun 0.4~mm, lớp 0.2~mm (riêng bánh răng 0.12–0.16~mm), 4 lớp vỏ, in rỗng 30–40~%, không dùng vật liệu đỡ, bàn in từ 220 × 220~mm. Cả bộ cần khoảng 731~g nhựa. Cột cuối của @tab:phu-luc-stl là diện tích mặt úp nghiêng quá 45°; phần này nhỏ nên máy in vẫn tự đắp được.
 
   #show figure.where(kind: table): set block(breakable: true)
   #figure(
@@ -201,29 +203,29 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
       columns: (2.0fr, 0.35fr, 0.7fr, 1.35fr, 0.65fr),
       align: (left, center, right, center, right),
       table.header[*Tên tệp STL*][*SL*][*V (cm³)*][*Kích thước X×Y×Z (mm)*][*Úp >45°*],
-      [`01_base_tower.stl`], [1], [141.76], [135.7 × 130.1 × 83.0], [72 mm²],
-      [`01_base_deck.stl`], [1], [28.31], [101.0 × 101.0 × 8.0], [0 mm²],
-      [`01_base_leg.stl` (chưa lắp)], [4], [32.47], [171.9 × 36.0 × 30.0], [577 mm²],
-      [`02_turret_joint1.stl`], [1], [117.49], [108.0 × 108.0 × 85.0], [1023 mm²],
-      [`03_upper_arm_joint2.stl`], [1], [132.27], [64.0 × 177.5 × 34.0], [282 mm²],
-      [`04_forearm_joint3.stl`], [1], [59.70], [64.0 × 124.5 × 34.0], [244 mm²],
-      [`05b_j4_bushing.stl`], [1], [0.44], [13.0 × 13.0 × 6.1], [0 mm²],
-      [`05_wrist_pitch_joint4.stl`], [1], [37.20], [41.7 × 64.9 × 72.6], [247 mm²],
-      [`06_wrist_roll_adapter.stl`], [1], [13.19], [56.0 × 38.0 × 18.0], [0 mm²],
-      [`06_collar_ring_3230.stl` *(dưỡng)*], [1], [1.89], [38.0 × 38.0 × 6.0], [0 mm²],
-      [`06_collar_ring_3240.stl` *(dưỡng)*], [1], [1.86], [38.0 × 38.0 × 6.0], [0 mm²],
-      [`06_collar_ring_3250.stl` *(dưỡng)*], [1], [1.83], [38.0 × 38.0 × 6.0], [0 mm²],
-      [`07_tc_base_plate.stl`], [1], [31.70], [55.0 × 34.0 × 24.3], [41 mm²],
-      [`08_tc_rail_base.stl`], [1], [15.64], [60.0 × 40.0 × 13.5], [201 mm²],
-      [`09_tc_spur_gear.stl` *(chính)*], [1], [0.82], [18.2 × 18.2 × 5.2], [0 mm²],
-      [`09_tc_spur_gear_spline0.10.stl`], [1], [0.82], [18.2 × 18.2 × 5.2], [0 mm²],
-      [`09_tc_spur_gear_broach480.stl`], [1], [0.82], [18.2 × 18.2 × 5.2], [0 mm²],
-      [`10_tc_finger_a.stl`], [1], [3.71], [36.7 × 25.8 × 39.2], [139 mm²],
-      [`10_tc_finger_b.stl`], [1], [3.71], [36.7 × 25.8 × 39.2], [139 mm²],
-      [`a03s_stand_base.stl`], [1], [130.11], [158.5 × 194.5 × 68.0], [303 mm²],
-      [`a03s_stand_mast_low.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0 mm²],
-      [`a03s_stand_mast_high.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0 mm²],
-      [`a03s_stand_cradle_boom.stl`], [1], [116.56], [171.4 × 190.8 × 44.1], [6 mm²],
+      [`01_base_tower.stl`], [1], [141.76], [135.7 × 130.1 × 83.0], [72~mm²],
+      [`01_base_deck.stl`], [1], [28.31], [101.0 × 101.0 × 8.0], [0~mm²],
+      [`01_base_leg.stl` (chưa lắp)], [4], [32.47], [171.9 × 36.0 × 30.0], [577~mm²],
+      [`02_turret_joint1.stl`], [1], [117.49], [108.0 × 108.0 × 85.0], [1023~mm²],
+      [`03_upper_arm_joint2.stl`], [1], [132.27], [64.0 × 177.5 × 34.0], [282~mm²],
+      [`04_forearm_joint3.stl`], [1], [59.70], [64.0 × 124.5 × 34.0], [244~mm²],
+      [`05b_j4_bushing.stl`], [1], [0.44], [13.0 × 13.0 × 6.1], [0~mm²],
+      [`05_wrist_pitch_joint4.stl`], [1], [37.20], [41.7 × 64.9 × 72.6], [247~mm²],
+      [`06_wrist_roll_adapter.stl`], [1], [13.19], [56.0 × 38.0 × 18.0], [0~mm²],
+      [`06_collar_ring_3230.stl` *(dưỡng)*], [1], [1.89], [38.0 × 38.0 × 6.0], [0~mm²],
+      [`06_collar_ring_3240.stl` *(dưỡng)*], [1], [1.86], [38.0 × 38.0 × 6.0], [0~mm²],
+      [`06_collar_ring_3250.stl` *(dưỡng)*], [1], [1.83], [38.0 × 38.0 × 6.0], [0~mm²],
+      [`07_tc_base_plate.stl`], [1], [31.70], [55.0 × 34.0 × 24.3], [41~mm²],
+      [`08_tc_rail_base.stl`], [1], [15.64], [60.0 × 40.0 × 13.5], [201~mm²],
+      [`09_tc_spur_gear.stl` *(chính)*], [1], [0.82], [18.2 × 18.2 × 5.2], [0~mm²],
+      [`09_tc_spur_gear_spline0.10.stl`], [1], [0.82], [18.2 × 18.2 × 5.2], [0~mm²],
+      [`09_tc_spur_gear_broach480.stl`], [1], [0.82], [18.2 × 18.2 × 5.2], [0~mm²],
+      [`10_tc_finger_a.stl`], [1], [3.71], [36.7 × 25.8 × 39.2], [139~mm²],
+      [`10_tc_finger_b.stl`], [1], [3.71], [36.7 × 25.8 × 39.2], [139~mm²],
+      [`a03s_stand_base.stl`], [1], [130.11], [158.5 × 194.5 × 68.0], [303~mm²],
+      [`a03s_stand_mast_low.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0~mm²],
+      [`a03s_stand_mast_high.stl`], [1], [91.13], [32.0 × 209.0 × 28.0], [0~mm²],
+      [`a03s_stand_cradle_boom.stl`], [1], [116.56], [171.4 × 190.8 × 44.1], [6~mm²],
     ),
     caption: [Các tệp in của cánh tay, tay kẹp và giá camera],
   ) <tab:phu-luc-stl>
@@ -238,9 +240,9 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
       [`block_hexagon.stl`], [17.63], [23.3 × 20.2 × 50.0], [Khối lục giác đều],
       [`block_square.stl`], [23.11], [21.5 × 21.5 × 50.0], [Khối vuông],
       [`block_cylinder.stl`], [18.14], [21.5 × 21.5 × 50.0], [Khối trụ `Ø21.5 mm`],
-      [`shape_sorter_tray.stl`], [210.59], [220.0 × 52.0 × 22.0], [*Khuôn cũ*, ô rộng hơn vật 0.55 mm mỗi bên],
+      [`shape_sorter_tray.stl`], [210.59], [220.0 × 52.0 × 22.0], [*Khuôn cũ*, ô rộng hơn vật 0.55~mm mỗi bên],
       [`khuon_1_dau.stl`], [223.18], [220.0 × 52.0 × 22.0], [Khuôn để sẵn vật trước khi gắp],
-      [`khuon_2_dich.stl`], [206.44], [220.0 × 52.0 × 22.0], [*Khuôn mới*, ô rộng hơn vật 1 mm mỗi bên, miệng vát],
+      [`khuon_2_dich.stl`], [206.44], [220.0 × 52.0 × 22.0], [*Khuôn mới*, ô rộng hơn vật 1~mm mỗi bên, miệng vát],
     ),
     caption: [Các tệp in của vật thử và khuôn],
   ) <tab:stl-vat-thu>
@@ -262,7 +264,7 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
       [`M2 × 6` tự taro], [4], [2 tai MG90S J5 (`05`) + 2 tai MG90S J6 (`07`)], [3.30],
       [`M1.7 × 5` horn], [4], [4 cánh horn nhựa J5 (doa `Ø1.8`) vào lỗ mồi `Ø1.40` trên `06`], [2.70],
     ),
-    caption: [Loại vít và chỗ bắt (chưa kể vít giữa trục đi kèm servo)],
+    caption: [Loại vít và vị trí lắp (chưa kể vít giữa trục đi kèm servo)],
   ) <tab:phu-luc-vit>
   #text(9.5pt, style: "italic")[(\*) Một bản thiết kế trước dùng vít M4×16 kèm đai ốc ở chỗ này. Khi lắp, xem lỗ trên chi tiết là lỗ kín (dùng vít tự ren) hay lỗ xuyên.]
 ]
@@ -281,8 +283,8 @@ Nhóm đã làm xong một cánh tay robot năm khớp có tay kẹp, từ thi�
   #text(9.5pt, style: "italic")[Ghi chú: khung tên ghi mã học phần cũ; mã đúng là 2627I_ELT3240_1 như trên trang bìa.]
 ]
 
-#appendix-section("C", "Đoạn mã MATLAB tính góc khớp")[
-  Đoạn mã dưới đây thực hiện các công thức ở Mục 4.1 và 4.2, trích từ tệp `matlab/open_arm_5dof_kinematics.m`. Hàm `fk` tính vị trí từ góc, hàm `ik` tính góc từ vị trí. Giới hạn khớp trong đoạn mã này là của mô hình 3D; giới hạn dùng trên robot thật nằm ở @tab:gioi-han-khop.
+#appendix-section("C", "Chương trình MATLAB tính động học")[
+  Đoạn mã dưới đây thực hiện các công thức ở Mục 4.1 và 4.2, trích từ tệp `matlab/open_arm_5dof_kinematics.m`. Hàm `fk` giải bài toán động học thuận, hàm `ik` giải bài toán động học nghịch. Giới hạn khớp trong đoạn mã là của mô hình 3D; giới hạn áp dụng trên robot thực tế được cho ở @tab:gioi-han-khop.
 
 ```matlab
 function P = params()

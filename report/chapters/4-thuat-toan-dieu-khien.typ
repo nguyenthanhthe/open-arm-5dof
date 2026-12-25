@@ -3,21 +3,21 @@
 = Thuật toán và chương trình điều khiển
 
 #y-chinh[
-  Chương này trả lời ba câu hỏi. Muốn đầu kẹp tới một điểm thì mỗi khớp quay bao nhiêu độ (Mục 4.1–4.4)? Làm sao để tay đi êm, không giật (Mục 4.5–4.6)? Làm sao để robot tự tìm vật và bỏ vào đúng ô (Mục 4.7)?
+  Chương này trình bày ba nội dung: bài toán động học và ảnh hưởng của sai số góc khớp (Mục 4.1–4.4); hoạch định quỹ đạo và chương trình trên Arduino (Mục 4.5–4.6); quy trình gắp – thả tự động bằng camera (Mục 4.7).
 ]
 
-== Từ góc khớp tính ra vị trí đầu kẹp
+== Bài toán động học thuận
 
-@fig:so-do-dong-hoc vẽ cánh tay thành các đoạn thẳng. Gốc toạ độ nằm trên mặt bàn, ngay dưới trục đế; $Y$ là độ cao; $X$ và $Z$ là hai phương trên mặt bàn, tay hướng về phía $-X$ khi đế ở 0°.
+@fig:so-do-dong-hoc biểu diễn cánh tay dưới dạng sơ đồ động học. Gốc toạ độ nằm trên mặt bàn, tại chân trục đế; $Y$ là độ cao; $X$ và $Z$ là hai phương trên mặt bàn. Cánh tay hướng về phía $-X$ khi góc đế bằng 0°.
 
 #figure(
   image("../assets/so-do-dong-hoc.svg", width: 94%),
-  caption: [Cánh tay vẽ thành các đoạn thẳng: (a) nhìn từ bên hông, dùng để tính độ vươn và độ cao; (b) nhìn từ trên xuống, dùng để tính góc quay của đế],
+  caption: [Sơ đồ động học của cánh tay: (a) hình chiếu bên, dùng để tính độ vươn và độ cao; (b) hình chiếu từ trên, dùng để tính góc quay của đế],
 ) <fig:so-do-dong-hoc>
 
-Có một chi tiết phải để ý ở hình (b): trục bàn tay không nằm giữa cánh tay mà *lệch sang bên 17.9 mm*. Nếu bỏ qua, đầu kẹp sẽ luôn lệch chừng đó. Trong các công thức, độ lệch này là $e = -17.9$ mm.
+Ở hình (b), trục bàn tay không nằm trong mặt phẳng giữa của cánh tay mà *lệch sang bên 17.9~mm*. Nếu bỏ qua, độ lệch này gây sai số hệ thống ở vị trí đầu kẹp. Trong các công thức, độ lệch được ký hiệu là $e = -17.9$ mm.
 
-@tab:dh-params là bốn thông số D-H của từng khớp (Mục 2.2).
+@tab:dh-params trình bày bốn thông số D-H của từng khớp (Mục 2.2).
 
 #figure(
   table(
@@ -33,47 +33,49 @@ Có một chi tiết phải để ý ở hình (b): trục bàn tay không nằm
   caption: [Thông số Denavit–Hartenberg của cánh tay (trục $z$ của đế hướng lên trên)],
 ) <tab:dh-params>
 
-Khi nhân các ma trận và rút gọn, ta được công thức ngắn hơn. Gọi $phi = q_2 + q_3 + q_4$ là góc nghiêng của bàn tay; $phi = 180°$ nghĩa là bàn tay chúc thẳng xuống. Độ vươn $r$ và độ cao $Y$ của đầu kẹp là tổng của ba đoạn tay:
+Nhân các ma trận và rút gọn cho công thức dạng tường minh. Gọi $phi = q_2 + q_3 + q_4$ là góc nghiêng của bàn tay; $phi = 180°$ ứng với bàn tay hướng thẳng xuống. Độ vươn $r$ và độ cao $Y$ của đầu kẹp là tổng hình chiếu của ba khâu:
 
 $ r &= 120 sin q_2 + 87 sin(q_2 + q_3) + 127.55 sin phi \
   Y &= 128 + 120 cos q_2 + 87 cos(q_2 + q_3) + 127.55 cos phi $ <eq:fk-ry>
 
-Sau đó xoay theo góc đế $q_1$ để ra vị trí trên mặt bàn:
+Vị trí trên mặt bàn thu được sau khi xoay theo góc đế $q_1$:
 
 $ X = -r cos q_1 + e sin q_1, quad Z = r sin q_1 + e cos q_1 $ <eq:fk-world>
 
-== Từ vị trí vật tính ra góc khớp
+== Bài toán động học nghịch
 
-Đây là phép tính robot dùng mỗi khi đi gắp. Đầu vào là vị trí cần tới $(X, Y, Z)$, góc nghiêng bàn tay $phi$ và góc xoay bàn tay. Kết quả được tính bằng công thức, qua ba bước.
+Bài toán động học nghịch được giải trong mỗi lần gắp – thả. Đầu vào gồm vị trí mong muốn $(X, Y, Z)$, góc nghiêng $phi$ và góc xoay của bàn tay. Nghiệm được tính trực tiếp bằng công thức theo ba bước.
 
-*Bước 1. Quay đế về phía vật.* Khoảng cách từ trục đế tới vật là $rho = sqrt(X^2 + Z^2)$. Góc đế có thêm phần bù cho độ lệch $e$:
+*Bước 1. Xác định góc đế.* Khoảng cách từ trục đế tới vật là $rho = sqrt(X^2 + Z^2)$. Góc đế bao gồm thành phần bù cho độ lệch $e$:
 
 $ q_1 = "atan2"(Z, -X) - arcsin(e / rho), quad r = sqrt(rho^2 - e^2) $ <eq:ik-q1>
 
-*Bước 2. Tính vai và khuỷu.* Biết đầu kẹp và góc nghiêng bàn tay thì suy ra được cổ tay J4 cách vai J2 bao nhiêu theo phương ngang ($u$) và phương đứng ($v$):
+*Bước 2. Xác định góc vai và góc khuỷu.* Từ vị trí đầu kẹp và góc nghiêng của bàn tay, khoảng cách từ vai J2 đến cổ tay J4 theo phương ngang ($u$) và phương đứng ($v$) là:
 
 $ u = r - 127.55 sin phi, quad v = Y - 127.55 cos phi - 128 $ <eq:ik-uv>
 
-Vai, khuỷu và cổ tay tạo thành một tam giác đã biết ba cạnh. Định lý cosin cho góc khuỷu, từ đó ra góc vai:
+Vai, khuỷu và cổ tay tạo thành một tam giác đã biết ba cạnh. Áp dụng định lý cosin, ta có góc khuỷu và góc vai:
 
 $ cos q_3 &= (u^2 + v^2 - 120^2 - 87^2) / (2 dot 120 dot 87) \
   q_2 &= "atan2"(u, v) - "atan2"(87 sin q_3, 120 + 87 cos q_3) $ <eq:ik-q23>
 
-*Bước 3. Tính cổ tay.* Phần góc còn thiếu để bàn tay nghiêng đúng $phi$ là của J4:
+*Bước 3. Xác định góc cổ tay.* Góc J4 được chọn để bàn tay đạt góc nghiêng $phi$:
 
 $ q_4 = phi - q_2 - q_3 $ <eq:ik-q45>
 
-Khuỷu có thể gập lên hoặc gập xuống mà đầu kẹp vẫn ở một chỗ, nên bài toán có thể có nhiều đáp án. Chương trình thử lần lượt và lấy đáp án đầu tiên nằm trong giới hạn khớp ở @tab:gioi-han-khop. Nếu không có đáp án nào, chương trình báo ngoài tầm với và không cho tay chạy.
+Cùng một vị trí đầu kẹp có thể ứng với tư thế khuỷu gập lên hoặc gập xuống, do đó bài toán có thể có nhiều nghiệm. Chương trình xét lần lượt các nghiệm và chọn nghiệm đầu tiên nằm trong giới hạn khớp ở @tab:gioi-han-khop. Nếu không có nghiệm hợp lệ, chương trình báo vị trí nằm ngoài vùng làm việc và không thực hiện chuyển động.
 
-*Ví dụ bằng số.* Vật đứng ở $X = -160$, $Z = 60$ mm; điểm kẹp cao $Y = 25$ mm; bàn tay chúc thẳng xuống ($phi = 180 degree$).
+*Ví dụ tính toán.* Vật đặt tại $X = -160$ mm, $Z = 60$ mm; điểm kẹp ở độ cao $Y = 25$ mm; bàn tay hướng thẳng xuống ($phi = 180 degree$).
 
 + Khoảng cách tới trục đế là $rho = sqrt(160^2 + 60^2) = 170.9$ mm. Góc đế $q_1 = 20.6 degree + 6.0 degree = 26.6 degree$ và độ vươn $r = 169.9$ mm.
 + Cổ tay cách vai $u = 169.9$ mm theo phương ngang và $v = 25 + 127.55 - 128 = 24.6$ mm theo phương đứng. Từ đó $cos q_3 = 0.360$, nên $q_3 = 68.9 degree$ và $q_2 = 81.8 degree - 28.2 degree = 53.6 degree$.
 + Góc cổ tay $q_4 = 180 degree - 53.6 degree - 68.9 degree = 57.5 degree$.
 
-Bốn góc đều nằm trong giới hạn khớp. Thay chúng vào @eq:fk-ry và @eq:fk-world thì ra lại đúng điểm $(-160; 25; 60)$, tức phép tính đúng.
+Cả bốn góc đều nằm trong giới hạn khớp. Thay các góc này vào @eq:fk-ry và @eq:fk-world cho lại điểm $(-160; 25; 60)$, xác nhận kết quả tính toán.
 
-== Tay với tới được những đâu?
+== Vùng làm việc
+
+@fig:workspace-pair trình bày vùng làm việc của cánh tay và ba tư thế tiêu biểu.
 
 #figure(
   grid(
@@ -82,56 +84,56 @@ Bốn góc đều nằm trong giới hạn khớp. Thay chúng vào @eq:fk-ry v�
     image("../assets/vung-lam-viec.svg", width: 100%),
     image("../assets/tu-the-dac-trung.svg", width: 100%),
   ),
-  caption: [Vùng làm việc nhìn từ bên hông: (trái) các điểm đầu kẹp tới được; (phải) ba tư thế tiêu biểu],
+  caption: [Vùng làm việc theo hình chiếu bên: (trái) các điểm đầu kẹp đạt tới; (phải) ba tư thế tiêu biểu],
 ) <fig:workspace-pair>
 
-Từ @fig:workspace-pair rút ra ba điều:
+Kết quả cho thấy:
 
-- Tay vươn ngang được 335 mm, nhưng để gắp vật trên bàn thì bàn tay phải chúc xuống nên không vươn xa như vậy.
-- Khi bàn tay chúc *thẳng đứng*, tay gắp được vật cách trục đế từ *147 đến 204 mm*. Nếu cho phép nghiêng tới 10° thì gắp được tới 227 mm. Khuôn và vật phải đặt trong vùng này.
-- Vùng màu đỏ là các tư thế gập sát, tay kẹp sẽ chạm vào đế. Giới hạn góc khuỷu ở @tab:gioi-han-khop đã loại hết các tư thế này.
+- Tầm với theo phương ngang đạt 335~mm. Khi gắp vật trên bàn, bàn tay phải hướng xuống nên tầm với giảm.
+- Khi bàn tay hướng *thẳng đứng*, cánh tay gắp được vật cách trục đế từ *147 đến 204~mm*. Nếu cho phép bàn tay nghiêng tối đa 10°, giới hạn này tăng lên 227~mm. Khuôn và vật cần được đặt trong vùng này.
+- Vùng màu đỏ ứng với các tư thế gập sát, trong đó tay kẹp chạm vào đế. Giới hạn góc khuỷu ở @tab:gioi-han-khop đã loại bỏ các tư thế này.
 
-== Một khớp lệch 1° thì đầu kẹp lệch bao nhiêu?
+== Ảnh hưởng của sai số góc khớp
 
-Servo không bao giờ quay đúng tuyệt đối, nên cần biết sai số ở khớp nào ảnh hưởng nhiều nhất. Nhóm lấy tư thế trong ví dụ ở Mục 4.2, tăng từng khớp thêm 1° rồi tính lại vị trí đầu kẹp (@tab:do-nhay).
+Servo luôn có sai số góc, vì vậy cần xác định mức ảnh hưởng của từng khớp đến vị trí đầu kẹp. Xét tư thế trong ví dụ ở Mục 4.2, góc của từng khớp được tăng thêm 1° và vị trí đầu kẹp được tính lại (@tab:do-nhay).
 
 #figure(
   table(
     columns: (1.6fr, 1fr, 1fr, 1fr, 1fr),
     align: (left, center, center, center, center),
-    table.header[*Khớp lệch 1°*][*J1 – Đế*][*J2 – Vai*][*J3 – Khuỷu*][*J4 – Cổ tay*],
-    [Lệch ngang (mm)], [3.0], [1.8], [3.1], [2.2],
-    [Lệch lên xuống (mm)], [0], [3.0], [1.3], [0],
+    table.header[*Khớp có sai số 1°*][*J1 – Đế*][*J2 – Vai*][*J3 – Khuỷu*][*J4 – Cổ tay*],
+    [Sai lệch ngang (mm)], [3.0], [1.8], [3.1], [2.2],
+    [Sai lệch theo độ cao (mm)], [0], [3.0], [1.3], [0],
   ),
-  caption: [Độ lệch của đầu kẹp khi một khớp lệch 1°, tính ở điểm cách trục đế 171 mm],
+  caption: [Sai lệch vị trí đầu kẹp khi một khớp có sai số 1°, tính tại điểm cách trục đế 171~mm],
 ) <tab:do-nhay>
 
-Chỉ một khớp lệch 1° đã làm đầu kẹp lệch ngang 2–3 mm, gấp nhiều lần khe hở 0.55 mm của khuôn cũ. Vì vậy robot không thể chỉ tính góc rồi thả, mà cần thêm hai cách hỗ trợ: *miệng vát* để vật tự trượt vào ô (Mục 1.3) và *camera kiểm tra lại* sau khi thả (Mục 4.7).
+Sai số 1° ở một khớp gây sai lệch ngang 2–3~mm, lớn hơn nhiều lần khe hở 0.55~mm của khuôn cũ. Vì vậy, chỉ dựa vào tính toán động học là chưa đủ. Nhóm bổ sung hai giải pháp: *miệng vát* để dẫn hướng vật vào ô (Mục 1.3) và *kiểm tra bằng camera* sau khi thả (Mục 4.7).
 
-== Di chuyển êm
+== Hoạch định quỹ đạo
 
-Mỗi đoạn đường dùng đa thức bậc năm ở Mục 2.6. @fig:quy-dao là một lượt gắp – thả hoàn chỉnh tính theo công thức: đồ thị trên là góc của từng khớp, đồ thị dưới là tốc độ quay.
+Mỗi đoạn chuyển động áp dụng đa thức bậc năm ở Mục 2.6. @fig:quy-dao trình bày kết quả tính cho một lượt gắp – thả hoàn chỉnh, gồm góc khớp (đồ thị trên) và tốc độ quay (đồ thị dưới).
 
 #figure(
   image("../assets/quy-dao-bac5.svg", width: 80%),
   caption: [Góc và tốc độ của năm khớp trong một lượt gắp – thả],
 ) <fig:quy-dao>
 
-Ở cuối mỗi đoạn, tốc độ đều về 0 nên tay không bị giật, và không khớp nào vượt tốc độ cho phép 67.5°/s. Cả lượt mất *8.8 giây*, ngắn hơn mức 15 giây của đề bài. Đây là thời gian tính toán; thời gian chạy thật bằng camera dài hơn nhiều (Mục 5.5).
+Tại cuối mỗi đoạn, tốc độ các khớp đều bằng 0 nên chuyển động không bị giật; không khớp nào vượt tốc độ cho phép 67.5°/s. Tổng thời gian một lượt là *8.8~giây*, đáp ứng yêu cầu 15~giây. Đây là kết quả tính toán; thời gian thực nghiệm với camera dài hơn đáng kể (Mục 5.5).
 
-== Chương trình trên Arduino
+== Chương trình điều khiển trên Arduino
 
-Máy tính gửi lệnh dạng chữ qua cáp USB, ví dụ `J 0 30 60 90 0` để đặt góc năm khớp hoặc `G 20` để mở kẹp 20 mm. Cứ 20 ms, Arduino tính góc kế tiếp và cập nhật sáu servo một lần, qua thư viện của Adafruit [7]. Chương trình có các tính năng bảo vệ:
+Máy tính gửi lệnh dạng văn bản qua cáp USB, ví dụ `J 0 30 60 90 0` để đặt góc năm khớp hoặc `G 20` để đặt độ mở kẹp 20~mm. Theo chu kỳ 20~ms, Arduino tính góc kế tiếp và cập nhật sáu servo thông qua thư viện của Adafruit [7]. Chương trình có các chức năng bảo vệ và giám sát sau:
 
-- *Chặn góc:* lệnh vượt giới hạn khớp sẽ bị cắt về mức cho phép, kèm một dòng cảnh báo.
-- *Dừng khẩn cấp:* lệnh `!` thả lỏng mọi servo ngay lập tức.
-- *Nhớ vị trí:* góc cuối cùng được lưu lại, nên khi bật nguồn tay không giật về vị trí khác.
-- *Chống nóng tay kẹp:* sau khi kẹp chặt, servo tự nới nhẹ nhưng vẫn giữ vật.
-- *Báo trạng thái:* Arduino gửi về máy tính tay đang chạy, đang đứng yên hay đang thả lỏng.
+- *Giới hạn góc:* lệnh vượt giới hạn khớp được đưa về giá trị cho phép, kèm theo cảnh báo.
+- *Dừng khẩn cấp:* lệnh `!` ngắt tín hiệu điều khiển của tất cả servo ngay lập tức.
+- *Lưu vị trí:* góc cuối cùng được lưu lại để cánh tay không chuyển động đột ngột khi bật nguồn.
+- *Chống quá nhiệt cho servo kẹp:* sau khi kẹp chặt, lực kẹp được giảm nhẹ nhưng vẫn đủ giữ vật.
+- *Báo trạng thái:* Arduino gửi trạng thái của cánh tay (đang chuyển động, giữ vị trí hoặc đã ngắt servo) về máy tính.
 
-== Tự gắp và thả bằng camera
+== Gắp – thả tự động bằng camera
 
-Ở chế độ này, người dùng chỉ cần đặt vật và khuôn lên bàn rồi bấm chạy. @fig:luong-camera là các bước cho mỗi vật.
+Trong chế độ này, người dùng đặt vật và khuôn lên bàn, sau đó khởi động chương trình. @fig:luong-camera trình bày quy trình xử lý cho mỗi vật.
 
 #figure(
   {
@@ -142,34 +144,34 @@ Máy tính gửi lệnh dạng chữ qua cáp USB, ví dụ `J 0 30 60 90 0` đ�
     grid(
       columns: (1fr, 10pt, 1fr, 10pt, 1fr, 10pt, 1fr, 10pt, 1fr),
       column-gutter: 2pt,
-      o([Bước 1 \ Chụp], [camera nhìn mặt bàn]), m,
-      o([Bước 2 \ Nhận dạng], [vật gì, ô nào, ở đâu]), m,
-      o([Bước 3 \ Tính góc], [vị trí và hướng xoay]), m,
-      o([Bước 4 \ Gắp và thả], [đưa vật vào ô]), m,
-      o([Bước 5 \ Kiểm tra], [chụp lại, xem đã vào chưa]),
+      o([Bước 1 \ Thu ảnh], [camera chụp mặt bàn]), m,
+      o([Bước 2 \ Nhận dạng], [loại và vị trí của vật, ô]), m,
+      o([Bước 3 \ Tính góc], [giải động học nghịch]), m,
+      o([Bước 4 \ Gắp – thả], [đặt vật vào ô]), m,
+      o([Bước 5 \ Kiểm tra], [chụp lại và xác nhận kết quả]),
     )
   },
-  caption: [Năm bước robot tự làm cho mỗi vật],
+  caption: [Quy trình gắp – thả tự động cho mỗi vật],
   kind: image,
 ) <fig:luong-camera>
 
-*Hiệu chỉnh: dạy camera biết "điểm này trong hình là chỗ nào trên bàn".* Trước khi chạy, cánh tay tự đặt khối vuông ở nhiều chỗ. Mỗi chỗ cho một cặp số: vị trí trong hình $(u, v)$ và vị trí thật trên bàn $(x, y)$. Từ ít nhất bốn cặp, chương trình tìm ra bảng đổi $H$, gồm $3 times 3$ số [12]:
+*Hiệu chỉnh camera.* Bước này xác định quan hệ giữa toạ độ trong ảnh và toạ độ trên mặt bàn. Cánh tay lần lượt đặt khối vuông tại nhiều vị trí; mỗi vị trí cho một cặp toạ độ, gồm toạ độ ảnh $(u, v)$ và toạ độ thực trên bàn $(x, y)$. Từ ít nhất bốn cặp, chương trình tính ma trận chuyển đổi $H$ kích thước $3 times 3$ [12]:
 
 $ lambda mat(x; y; 1) = H mat(u; v; 1) $ <eq:homography>
 
-Trong đó $lambda$ là hệ số tỉ lệ, chia cho nó thì ra $x$ và $y$ tính bằng mm.
+Trong đó $lambda$ là hệ số tỉ lệ; chia hai thành phần đầu cho $lambda$ cho giá trị $x$ và $y$ tính bằng mm.
 
-Điểm nào lệch nhiều so với các điểm còn lại thì được tính nhẹ đi. Chương trình cũng bù thêm phần sai lệch do mặt khuôn và đỉnh vật cao hơn mặt bàn.
+Các điểm có sai lệch lớn so với phần còn lại được gán trọng số nhỏ hơn. Chương trình cũng bù sai lệch do mặt khuôn và đỉnh vật cao hơn mặt bàn.
 
-*Nhận dạng vật và ô.* Vật và khuôn có màu nên tách được khỏi nền giấy trắng. Chương trình nhìn đường viền để biết đó là hình gì và tâm nằm ở đâu (@fig:nhan-dang). Năm ô nằm thẳng hàng và cách đều 41 mm, nên chỉ cần thấy vài ô là suy ra được các ô còn lại.
+*Nhận dạng vật và ô.* Vật và khuôn có màu khác biệt với nền giấy trắng nên được tách nền theo màu sắc. Từ đường viền, chương trình xác định hình dạng và tâm của từng đối tượng (@fig:nhan-dang). Do năm ô thẳng hàng và cách đều 41~mm, vị trí các ô bị che khuất được suy ra từ các ô đã nhận dạng.
 
 #figure(
   image("../assets/photos/photo_07_nhan_dang.jpg", width: 100%),
-  caption: [Ba bước nhận dạng, làm lại trên một khung hình của lượt chạy thật. Ở ảnh 3, viền cam là khuôn và vật, viền xanh là năm ô, dấu cộng đỏ là tâm],
+  caption: [Ba bước nhận dạng, minh hoạ trên một khung hình của lượt thử nghiệm. Ở ảnh 3, viền cam là khuôn và vật, viền xanh là năm ô, dấu cộng đỏ là tâm],
 ) <fig:nhan-dang>
 
-*Xoay vật cho khớp ô.* Hai ngón kẹp ép vào hai mặt song song của vật. Từ lúc gắp tới lúc thả, vật không xoay trong tay, nên chỉ cần xoay J5 để cạnh vật trùng với cạnh ô.
+*Định hướng vật.* Hai ngón kẹp ép vào hai mặt song song của vật. Vì vật không xoay tương đối so với tay kẹp trong quá trình di chuyển, chỉ cần điều khiển khớp J5 để cạnh vật song song với cạnh ô.
 
-*Đưa vật vào ô.* Khuôn cũ chỉ rộng hơn vật 0.55 mm mỗi bên, trong khi tay có thể lệch vài mm. Nhóm dùng cách lắp nghiêng [13]: nghiêng vật 8–15° để một góc đáy vào ô trước, sau đó dựng thẳng cho cả vật tụt xuống. Khi tính thử với tay lệch cỡ 1 mm, thả thẳng chỉ lọt khoảng 20 % số lần, còn nghiêng 15° lọt 70–100 % tuỳ hình.
+*Đặt vật vào ô.* Khuôn cũ có khe hở 0.55~mm mỗi bên, trong khi sai lệch của cánh tay có thể lên tới vài mm. Nhóm áp dụng phương pháp lắp nghiêng [13]: vật được nghiêng 8–15° để một góc đáy vào ô trước, sau đó được dựng thẳng để toàn bộ đáy vật vào ô. Theo tính toán với sai lệch khoảng 1~mm, tỉ lệ thành công khi thả thẳng chỉ khoảng 20~%, còn khi nghiêng 15° đạt 70–100~% tuỳ hình dạng vật.
 
-*Kiểm tra lại.* Sau khi thả, camera chụp lại để xem ô đã được lấp chưa. Nếu vật còn đứng lệch trên miệng ô, tay gắp lại và thả lần nữa. Nếu vật bị đổ, chương trình dừng và báo cho người dùng.
+*Kiểm tra kết quả.* Sau khi thả, camera chụp lại để xác nhận vật đã nằm trong ô. Nếu vật còn tựa trên miệng ô, cánh tay gắp lại và thực hiện lần thả tiếp theo. Nếu vật bị đổ, chương trình dừng và thông báo cho người dùng.

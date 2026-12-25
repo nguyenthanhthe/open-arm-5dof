@@ -6,84 +6,86 @@
 #let kq-khuon = json("../../sim/mujoco/ket_qua_khuon_dich.json")
 
 #y-chinh[
-  Trên máy tính, mọi phép kiểm tra đều đạt và mô phỏng đưa được cả năm vật vào khuôn. Trên robot thật, chế độ camera đã đưa được *quả trứng* vào đúng ô trong cả hai lượt thử, còn *khối trụ* chưa lọt. Mỗi vật mất 58–99 giây, chậm hơn mục tiêu 15 giây.
+  Các phép kiểm chứng trên máy tính đều đạt yêu cầu; mô phỏng đặt được cả năm vật vào khuôn. Trên robot thực tế, chế độ tự động đã đặt được *quả trứng* vào đúng ô trong cả hai lượt thử, còn *khối trụ* chưa vào được ô. Thời gian xử lý mỗi vật là 58–99~giây, chưa đạt mục tiêu 15~giây.
 ]
 
-== Kiểm tra trên máy tính
+== Kiểm chứng trên máy tính
 
-Trước khi chạy thật, nhóm kiểm tra từng phần trên máy tính để tránh làm hỏng servo (@tab:kiem-chung).
+Trước khi thử nghiệm trên robot, từng phần của hệ thống được kiểm chứng trên máy tính để tránh hư hỏng thiết bị (@tab:kiem-chung).
 
 #figure(
   table(
     columns: (1.25fr, 1.75fr, 1.3fr),
     align: left,
-    table.header[*Câu hỏi*][*Cách kiểm tra*][*Kết quả*],
-    [Các khâu có va vào nhau không?], [Cho mô hình 3D chạy qua 106 tư thế và dò chỗ chồng lên nhau], [Không va chạm],
-    [Dây servo có bị kẹt không?], [Cho dây chạy theo tay qua 52 tư thế], [Không cắt qua chi tiết nào],
-    [Công thức tính góc có đúng không?], [Lấy 5 000 tư thế ngẫu nhiên, tính ra vị trí rồi tính ngược lại góc], [Về đúng điểm ban đầu ở cả 5 000 tư thế],
-    [Một lượt gắp – thả mất bao lâu?], [Tính theo tốc độ cho phép của servo], [8.8 giây],
-    [Chương trình Arduino có lỗi không?], [Chạy 60 tình huống giả lập, gồm cả lệnh sai và khởi động lại], [Đúng cả 60 tình huống],
+    table.header[*Hạng mục*][*Phương pháp*][*Kết quả*],
+    [Va chạm giữa các khâu], [Kiểm tra giao cắt của mô hình 3D ở 106 tư thế], [Không có va chạm],
+    [Đường đi của dây servo], [Kiểm tra giao cắt giữa dây và chi tiết ở 52 tư thế], [Không có giao cắt],
+    [Công thức động học], [Tính thuận rồi tính nghịch với 5~000 tư thế ngẫu nhiên], [Trùng khớp ở cả 5~000 tư thế],
+    [Thời gian một lượt gắp – thả], [Tính theo tốc độ cho phép của servo], [8.8~giây],
+    [Chương trình Arduino], [Chạy 60 trường hợp giả lập, gồm cả lệnh sai và khởi động lại], [Đạt cả 60 trường hợp],
   ),
-  caption: [Các phép kiểm tra trên máy tính],
+  caption: [Kết quả kiểm chứng trên máy tính],
 ) <tab:kiem-chung>
 
-Các phép kiểm tra này xác nhận thiết kế và công thức đúng. Chúng chưa tính tới độ rơ của servo và độ võng của tay, nên không thay được thử nghiệm thật.
+Các kết quả trên xác nhận tính đúng đắn của thiết kế và công thức. Tuy nhiên, các phép kiểm chứng chưa xét đến độ rơ của servo và độ võng của cánh tay, vì vậy không thay thế được thử nghiệm thực tế.
 
 == Mô phỏng gắp – thả
 
-Nhóm dùng MuJoCo [9], phần mềm mô phỏng có trọng lực, ma sát và va chạm, để xem tay có giữ được vật và vật có lọt vào ô hay không.
+Quá trình gắp – thả được mô phỏng bằng MuJoCo [9], phần mềm mô phỏng vật lý có xét trọng lực, ma sát và va chạm, nhằm đánh giá khả năng giữ vật và đặt vật vào ô.
 
-=== Hai loại khuôn
+=== Các phương án khuôn
 
-Khuôn đầu tiên (gọi là *khuôn cũ*) có khe hở 0.55 mm mỗi bên và miệng thẳng, nên rất khó thả. Nhóm thiết kế *khuôn mới* có khe hở 1 mm mỗi bên và *miệng vát* như miệng phễu, để vật hơi lệch vẫn tự trượt vào (Mục 1.3). @fig:hai-khuon so sánh hai khuôn.
+Khuôn đầu tiên (gọi là *khuôn cũ*) có khe hở 0.55~mm mỗi bên và miệng thẳng, đòi hỏi độ chính xác cao khi thả vật. Nhóm thiết kế *khuôn mới* với khe hở 1~mm mỗi bên và *miệng vát* có tác dụng dẫn hướng vật vào ô khi có sai lệch (Mục 1.3). @fig:hai-khuon so sánh hai phương án.
 
 #figure(
   image("../assets/hai-khuon.png", width: 96%),
   caption: [Khuôn cũ có miệng ô thẳng (trái) và khuôn mới có miệng ô vát (phải)],
 ) <fig:hai-khuon>
 
-=== Kết quả với khuôn mới
+=== Kết quả mô phỏng với khuôn mới
 
-@fig:mujoco-khuon là một lượt chạy: cả năm vật đứng tự do trên bàn, tay nhặt từng vật và thả vào đúng ô. Mô phỏng dùng đúng kích thước vật và ô, đúng giới hạn khớp và lực kẹp đã tính ở Mục 3.4.
+@fig:mujoco-khuon trình bày một lượt mô phỏng, trong đó năm vật đứng tự do trên bàn và cánh tay lần lượt gắp, thả từng vật vào đúng ô. Mô phỏng sử dụng kích thước thiết kế của vật và ô, giới hạn khớp và lực kẹp đã tính ở Mục 3.4.
 
 #figure(
   image("../../sim/mujoco/khuon_dich_5vat.png", width: 84%),
   caption: [Mô phỏng một lượt gắp – thả năm vật vào khuôn mới],
 ) <fig:mujoco-khuon>
 
-=== Nếu tay bị lệch thì sao?
+=== Ảnh hưởng của sai lệch vị trí và góc
 
-Tay thật không bao giờ tới đúng tuyệt đối. Vì vậy nhóm cố ý thêm sai lệch ngẫu nhiên vào mô phỏng rồi đếm số lượt mà *cả năm vật* đều vào ô. Mỗi trường hợp chạy 30 lượt.
+Cánh tay thực tế luôn có sai số định vị. Để đánh giá ảnh hưởng này, sai lệch ngẫu nhiên được thêm vào mô phỏng và số lượt có *cả năm vật* vào đúng ô được ghi nhận (@tab:mujoco-khuon). Mỗi trường hợp gồm 30 lượt; mức sai lệch là độ lệch chuẩn của phân bố ngẫu nhiên.
 
 #figure(
   table(
     columns: (1.6fr, 1fr, 1fr),
     align: center,
-    table.header[*Tay lệch cỡ bao nhiêu*][*Khuôn mới*][*Khuôn cũ*],
+    table.header[*Mức sai lệch*][*Khuôn mới*][*Khuôn cũ*],
     ..kq-khuon.keys().filter(k => k.starts-with("moi")).map(k => {
       let t = k.split(" ")
       let cu = kq-khuon.pairs().find(p => not p.at(0).starts-with("moi") and p.at(0).split(" ").at(1) == t.at(1)).at(1)
       let moi = kq-khuon.at(k)
-      (if float(t.at(1)) == 0 [Không lệch] else [#t.at(1) mm và #t.at(3)°],
+      (if float(t.at(1)) == 0 [Không có sai lệch] else [#t.at(1) mm và #t.at(3)°],
        [*#moi.du_5/#moi.luot*], [#cu.du_5/#cu.luot])
     }).flatten(),
   ),
-  caption: [Số lượt mô phỏng mà cả năm vật đều vào đúng ô],
+  caption: [Số lượt mô phỏng có cả năm vật vào đúng ô],
 ) <tab:mujoco-khuon>
 
-- *Khuôn mới dễ hơn hẳn.* Khi tay lệch cỡ 1 mm và 2°, khuôn mới vẫn được 28/30 lượt, khuôn cũ không được lượt nào.
-- *Lệch từ 1.5 mm và 3° thì khuôn mới cũng khó.* Khối tam giác hay hỏng nhất, đúng như dự đoán ở @tab:goc-lech.
-- *Đổi khuôn là chưa đủ.* Sai số hiệu chỉnh camera trên bàn thật là 3.3 mm (Mục 5.5), lớn hơn mức 3 mm mà miệng vát bắt được. Vì vậy cần giảm thêm sai số này.
+- *Khuôn mới cho kết quả tốt hơn rõ rệt.* Với sai lệch 1~mm và 2°, khuôn mới đạt 28/30 lượt, trong khi khuôn cũ không đạt lượt nào.
+- *Hiệu quả của khuôn mới giảm khi sai lệch đạt 1.5~mm và 3°.* Khối tam giác có tỉ lệ thành công thấp nhất, phù hợp với phân tích ở @tab:goc-lech.
+- *Chỉ thay khuôn là chưa đủ.* Sai số trung bình của camera trong thực nghiệm là 3.3~mm (Mục 5.5), lớn hơn giới hạn dẫn hướng 3~mm của miệng vát. Vì vậy, sai số này cần được tiếp tục giảm.
 
-Đây mới là kết quả mô phỏng. Khuôn mới *chưa được thử trên robot thật*.
+Các kết quả trên mới dừng ở mức mô phỏng; khuôn mới *chưa được thử nghiệm trên robot thực tế*.
 
-== Chuẩn bị thử nghiệm thật
+== Quy trình thử nghiệm
 
-+ Đặt cánh tay trên bàn phẳng, cố định đế. Nối nguồn 6 V cho servo và cáp USB cho Arduino.
-+ Đưa sáu servo về góc giữa rồi mới gắn đĩa nhôm, sau đó chỉnh nhỏ để tay đứng thật thẳng.
-+ Mở và khép thử tay kẹp, kiểm tra hai ngón chạm nhau ở giữa.
-+ Đặt vật và khuôn trong vùng cách trục đế 147–227 mm.
-+ Đo tầm với, thử giữ vật 50 g trong 30 giây, đo độ lặp lại ở năm điểm và chạy 10 lượt cho mỗi vật.
+Thử nghiệm trên robot được thực hiện theo các bước sau:
+
++ Đặt cánh tay trên bàn phẳng và cố định đế; nối nguồn 6~V cho servo và cáp USB cho Arduino.
++ Đưa sáu servo về góc giữa trước khi lắp đĩa nhôm, sau đó tinh chỉnh để cánh tay đứng thẳng.
++ Mở và khép tay kẹp, kiểm tra hai ngón tiếp xúc nhau ở giữa.
++ Đặt vật và khuôn trong vùng cách trục đế 147–227~mm.
++ Đo tầm với, kiểm tra khả năng giữ vật 50~g trong 30~giây, đo độ lặp lại tại năm điểm và thực hiện 10 lượt gắp – thả cho mỗi vật.
 
 #photo-figure(
   photo-box(
@@ -93,30 +95,30 @@ Tay thật không bao giờ tới đúng tuyệt đối. Vì vậy nhóm cố ý
     hint: photo-config.testbed-4objects.hint,
     height: 3.6cm,
   ),
-  caption: [Bàn thử nghiệm: cánh tay, năm vật và khuôn],
+  caption: [Bố trí thử nghiệm gồm cánh tay, năm vật và khuôn],
 ) <fig:photo-testbed>
 
-== Kết quả đo trên robot thật
+== Kết quả đo trên robot thực tế
 
-Phần này gồm ba phép đo: khả năng vươn và giữ vật (@tab:kq-reach), độ lặp lại (@tab:kq-lap) và tỷ lệ thả đúng ô (@tab:kq-4vat).
+Thử nghiệm gồm ba nội dung: tầm với và khả năng giữ tải (@tab:kq-reach), độ lặp lại (@tab:kq-lap) và tỉ lệ đặt vật vào đúng ô (@tab:kq-4vat).
 
 #figure(
   table(
     columns: (1.5fr, 0.9fr, 1fr, 0.9fr, 1.2fr),
     align: (left, center, center, center, left),
-    table.header[*Nội dung đo*][*Yêu cầu*][*Theo tính toán*][*Đo thật*][*Cách đo*],
+    table.header[*Nội dung đo*][*Yêu cầu*][*Tính toán*][*Thực đo*][*Phương pháp đo*],
     ..reach-payload-rows.flatten(),
   ),
-  caption: [Tầm với, khả năng giữ tải và độ nóng của servo vai],
+  caption: [Tầm với, khả năng giữ tải và nhiệt độ của servo vai],
 ) <tab:kq-reach>
 
-Để đo độ lặp lại, tay đi tới cùng một điểm 5–10 lần và ghi lại mỗi lần lệch bao nhiêu. Năm điểm được chọn ở gần, ở xa và ở hai bên; đầu kẹp cách mặt bàn 25 mm.
+Độ lặp lại được xác định bằng cách điều khiển cánh tay tới cùng một điểm 5–10 lần và ghi lại sai lệch của mỗi lần. Năm điểm đo được phân bố ở vị trí gần, xa và hai bên; đầu kẹp cách mặt bàn 25~mm.
 
 #figure(
   table(
     columns: (1.1fr, 0.9fr, 1.3fr, 0.95fr, 0.95fr, 0.95fr),
     align: (left, center, center, center, center, center),
-    table.header[*Điểm*][*Cách trục đế*][*Toạ độ X; Z (mm)*][*Lệch trung bình*][*Lệch nhiều nhất*][*Trong 3 mm?*],
+    table.header[*Điểm*][*Cách trục đế*][*Toạ độ X; Z (mm)*][*Sai lệch trung bình*][*Sai lệch lớn nhất*][*Đạt ≤ 3~mm*],
     ..repeatability-rows.flatten(),
   ),
   caption: [Độ lặp lại của đầu kẹp ở năm điểm],
@@ -126,19 +128,19 @@ Phần này gồm ba phép đo: khả năng vươn và giữ vật (@tab:kq-reac
   table(
     columns: (1.2fr, 0.95fr, 1fr, 1fr, 1.1fr),
     align: (left, center, center, center, left),
-    table.header[*Vật*][*Bề rộng kẹp*][*Thời gian một lượt*][*Số lần vào ô*][*Nhận xét*],
+    table.header[*Vật*][*Bề rộng kẹp*][*Thời gian một lượt*][*Số lần đạt*][*Nhận xét*],
     ..cycle-4objects-rows.flatten(),
   ),
   caption: [Kết quả gắp – thả 10 lượt cho mỗi vật],
 ) <tab:kq-4vat>
 
-== Thử tự gắp bằng camera
+== Thử nghiệm gắp – thả tự động
 
-Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2026, dùng *khuôn cũ*. Camera đứng đối diện cánh tay, cao khoảng 44 cm so với mặt bàn.
+Chế độ gắp – thả tự động (Mục 4.7) được thử nghiệm trên robot thực tế ngày 25/12/2026 với *khuôn cũ*. Camera đặt đối diện cánh tay, cách mặt bàn khoảng 44~cm.
 
-*Hiệu chỉnh.* Tay đặt khối vuông ở 10 chỗ trên bàn. Sau hiệu chỉnh, vị trí camera tính ra lệch trung bình *3.3 mm* so với vị trí thật.
+*Hiệu chỉnh.* Cánh tay đặt khối vuông tại 10 vị trí trên bàn. Sau hiệu chỉnh, vị trí xác định từ camera có sai số trung bình *3.3~mm* so với vị trí thực.
 
-*Chạy thử.* Nhóm chạy hai lượt, mỗi lượt gồm trứng và khối trụ đặt tự do trên bàn. @fig:photo-pick là hình camera chụp trong lượt 1.
+*Kết quả.* Nhóm thực hiện hai lượt thử, mỗi lượt gồm quả trứng và khối trụ đặt tự do trên bàn. @fig:photo-pick thể hiện diễn biến của lượt 1; @tab:kq-camera tổng hợp kết quả hai lượt.
 
 #photo-figure(
   photo-box(
@@ -148,7 +150,7 @@ Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2
     hint: photo-config.pick-egg-action.hint,
     height: 4.3cm,
   ),
-  caption: [Lượt 1 chạy thật, nhìn từ camera. Hàng trên: gắp trứng và đưa vào ô. Hàng dưới: gắp khối trụ và đưa tới ô. Thời gian tính từ khung hình đầu tiên],
+  caption: [Diễn biến lượt thử 1, ghi từ camera. Hàng trên: gắp và đặt quả trứng vào ô. Hàng dưới: gắp khối trụ và đưa tới ô. Thời gian tính từ khung hình đầu tiên],
 ) <fig:photo-pick>
 
 #figure(
@@ -158,38 +160,40 @@ Nhóm chạy chế độ tự gắp (Mục 4.7) trên robot thật ngày 25/12/2
     table.header[*Lượt*][*Vật*][*Thời gian*][*Kết quả*],
     ..camera-runs-rows.flatten(),
   ),
-  caption: [Kết quả hai lượt tự gắp bằng camera, ngày 25/12/2026],
+  caption: [Kết quả hai lượt gắp – thả tự động, ngày 25/12/2026],
 ) <tab:kq-camera>
 
-- *Trứng vào ô ngay lần thả đầu trong cả hai lượt.*
-- *Khối trụ tới đúng ô nhưng chưa lọt.* Lượt 1, khối bị lệch và tựa trên miệng ô (@fig:khoi-tru). Lượt 2, khớp J5 bị kẹt gần cuối hành trình nên khối đổ. Chương trình đã được sửa để không đưa J5 tới vùng đó nữa.
-- *Thời gian còn dài*, 58–99 giây mỗi vật. Tay phải nhấc cao để tránh vật khác, hạ chậm khi vào ô và dừng cho camera kiểm tra.
+- *Quả trứng* được đặt vào đúng ô ngay ở lần thả đầu tiên trong cả hai lượt.
+- *Khối trụ* được đưa tới đúng ô nhưng chưa vào được ô. Ở lượt 1, khối bị lệch và tựa trên miệng ô (@fig:khoi-tru). Ở lượt 2, khớp J5 bị kẹt gần cuối hành trình làm khối trụ đổ. Sau đó, chương trình đã được điều chỉnh để giới hạn góc quay của J5 ngoài vùng này.
+- *Thời gian xử lý* là 58–99~giây mỗi vật, chưa đạt yêu cầu. Nguyên nhân là cánh tay phải nâng cao để tránh các vật khác, hạ chậm khi đặt vật và dừng để camera kiểm tra.
 
 #figure(
   image("../assets/photos/photo_09_khoi_tru.jpg", width: 92%),
-  caption: [Khối trụ ở cuối mỗi lượt. Trứng đã nằm trong ô lớn bên trái ở cả hai lượt],
+  caption: [Vị trí khối trụ ở cuối mỗi lượt. Quả trứng đã nằm trong ô lớn bên trái ở cả hai lượt],
 ) <fig:khoi-tru>
 
-Hai lượt thử cho thấy cả quy trình đã chạy được từ đầu tới cuối, nhưng chưa đủ để kết luận tỷ lệ thành công.
+Hai lượt thử cho thấy quy trình tự động đã vận hành được đầy đủ các bước, nhưng số lượt chưa đủ để kết luận về tỉ lệ thành công.
 
-*Vì sao trứng vào được mà khối trụ thì không?* Camera lệch trung bình 3.3 mm, trong khi khuôn cũ chỉ cho khối trụ lệch 0.55 mm. Khối trụ hỏng là điều dự đoán được. Ô trứng có khe hở 2 mm và đáy trứng thuôn nhỏ lại, nên trứng chịu được độ lệch lớn hơn nhiều.
+*Phân tích kết quả.* Sai số trung bình của camera là 3.3~mm, trong khi khuôn cũ chỉ cho phép khối trụ lệch 0.55~mm. Vì vậy, kết quả không đạt của khối trụ phù hợp với phân tích ở Mục 1.3. Ngược lại, ô trứng có khe hở 2~mm và đáy quả trứng thuôn nhỏ, nên sai lệch cho phép lớn hơn đáng kể.
 
-Độ lệch của tay thật có thể đến từ bốn nguồn ở @tab:nguyen-nhan. Nhóm chưa đo riêng từng nguồn.
+Sai lệch của cánh tay có thể xuất phát từ bốn nguồn ở @tab:nguyen-nhan. Ảnh hưởng riêng của từng nguồn chưa được đo.
 
 #figure(
   table(
     columns: (1fr, 1.6fr, 1.6fr),
     align: left,
-    table.header[*Nguồn sai số*][*Ảnh hưởng*][*Cách giảm*],
-    [Hiệu chỉnh camera], [Lệch trung bình 3.3 mm, đo trên bàn thật], [Lấy nhiều điểm hơn, cố định chắc camera và đế],
-    [Servo quay theo nấc], [Một nấc 0.44° làm lệch khoảng 1.5 mm ở tầm 200 mm], [Dùng miệng vát để bù],
-    [Bánh răng servo có độ rơ], [Mỗi 1° làm lệch ngang 2–3 mm (Mục 4.4)], [Luôn hạ tay từ trên xuống để trục tì về một phía],
-    [Nguồn bị sụt áp], [Khớp vai yếu đi, tay võng xuống], [Dùng nguồn 6 V loại 8–10 A],
+    table.header[*Nguồn sai số*][*Ảnh hưởng*][*Biện pháp giảm*],
+    [Hiệu chỉnh camera], [Sai số trung bình 3.3~mm theo thực nghiệm], [Tăng số điểm hiệu chỉnh; cố định chắc camera và đế],
+    [Độ phân giải của servo], [Mỗi bước 0.44° gây sai lệch khoảng 1.5~mm ở tầm 200~mm], [Dùng khuôn có miệng vát],
+    [Độ rơ bánh răng servo], [Mỗi 1° gây sai lệch ngang 2–3~mm (Mục 4.4)], [Luôn tiếp cận từ trên xuống để khử độ rơ theo một chiều],
+    [Sụt áp nguồn], [Giảm mô-men khớp vai, cánh tay bị võng], [Dùng nguồn 6~V, 8–10~A],
   ),
-  caption: [Các nguồn sai số và cách giảm],
+  caption: [Các nguồn sai số và biện pháp giảm],
 ) <tab:nguyen-nhan>
 
-== Chi phí
+== Chi phí vật tư
+
+@tab:chi-phi tổng hợp chi phí vật tư của cánh tay.
 
 #figure(
   table(
@@ -197,9 +201,9 @@ Hai lượt thử cho thấy cả quy trình đã chạy được từ đầu t�
     align: (left, center, right, right),
     table.header[*Vật tư*][*Số lượng*][*Đơn giá (VNĐ)*][*Thành tiền (VNĐ)*],
     ..bom-cost-rows.flatten(),
-    [*Tổng các mục đã có giá*], [], [], [*756 000*],
+    [*Tổng các mục đã xác định*], [], [], [*756~000*],
   ),
   caption: [Chi phí vật tư, theo giá tham khảo tháng 10–12/2026],
 ) <tab:chi-phi>
 
-Các mục đã có giá cộng lại là 756 000 VNĐ, bằng một nửa ngân sách 1 500 000 VNĐ. Phần còn lại dành cho nguồn 6 V, nhựa in và ốc vít.
+Tổng chi phí của các mục đã xác định là 756~000~VNĐ, khoảng 50~% ngân sách 1 500~000~VNĐ. Phần còn lại dành cho nguồn 6~V, nhựa in và ốc vít.

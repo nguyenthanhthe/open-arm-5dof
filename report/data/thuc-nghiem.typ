@@ -40,10 +40,10 @@
 
 // Kiểm tra tầm với và tải trọng tĩnh thực tế
 #let reach-payload-rows = (
-  ([Điểm gắp xa nhất khi bàn tay chúc thẳng xuống], [≥ 200 mm], [204 mm], [[Cần điền mm]], [Thước, đo từ trục đế]),
-  ([Giữ vật 50 g trong 30 giây khi vươn xa], [Không rơi, không sụt], [Servo vai dùng 77 % sức], [[Cần điền]], [Quan sát tay có sụt hay không]),
+  ([Tầm gắp xa nhất khi bàn tay hướng thẳng xuống], [≥ 200 mm], [204 mm], [[Cần điền mm]], [Thước, đo từ trục đế]),
+  ([Giữ vật 50 g trong 30 giây ở tầm với lớn nhất], [Vật không rơi, tay không võng], [Tải bằng 77 % mô-men kẹt], [[Cần điền]], [Quan sát độ võng]),
   ([Nhiệt độ vỏ servo vai sau 30 giây], [< 60 °C], [—], [[Cần điền °C]], [Nhiệt kế hồng ngoại]),
-  ([Độ mở lớn nhất của tay kẹp], [> 32 mm (trứng)], [45 mm], [[Cần điền mm]], [Thước kẹp, khi mở hết]),
+  ([Độ mở lớn nhất của tay kẹp], [> 32 mm (trứng)], [45 mm], [[Cần điền mm]], [Thước kẹp, khi mở hoàn toàn]),
 )
 
 // Độ lặp lại ở 5 điểm. Khi đo: cao 25 mm, J5 = 0°, góc nghiêng bàn tay lần lượt 185°, 180°, 165°, 180°, 175°
@@ -51,7 +51,7 @@
   ([P1, gần], [186 mm], [−185; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
   ([P2, giữa], [201 mm], [−200; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
   ([P3, xa], [231 mm], [−230; −17.9], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
-  ([P4, lệch một bên], [197 mm], [−180; 80], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
+  ([P4, một bên], [197 mm], [−180; 80], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
   ([P5, bên còn lại], [202 mm], [−170; −110], [[Cần điền]], [[Cần điền]], [[Cần điền]]),
 )
 
@@ -66,10 +66,10 @@
 
 // Kết quả chạy tự động bằng camera, lấy từ nhật ký web/control ngày 25/12/2026 (không phải phép đo 10 lượt)
 #let camera-runs-rows = (
-  ([1], [Trứng], [68 giây], [*Vào ô* ngay lần thả đầu]),
-  ([1], [Khối trụ], [91 giây], [Chưa lọt, khối tựa trên miệng ô]),
-  ([2], [Trứng], [58 giây], [*Vào ô* ngay lần thả đầu]),
-  ([2], [Khối trụ], [99 giây], [Khối đổ khi mở kẹp vì khớp J5 bị kẹt]),
+  ([1], [Trứng], [68 giây], [*Đạt* ngay lần thả đầu tiên]),
+  ([1], [Khối trụ], [91 giây], [Không đạt, khối tựa trên miệng ô]),
+  ([2], [Trứng], [58 giây], [*Đạt* ngay lần thả đầu tiên]),
+  ([2], [Khối trụ], [99 giây], [Không đạt, khối đổ khi mở kẹp do khớp J5 bị kẹt]),
 )
 
 // Bảng chi phí vật tư thực tế (so với ngân sách dự kiến 1 500 000 VNĐ)
