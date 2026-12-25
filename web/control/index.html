@@ -4672,7 +4672,8 @@ const vision = (() => {
     const xong = trongLo(); if (xong.length === THU_TU.length) return 'cả 5 lỗ khuôn đều đã có vật';
     const r = timRoi(vid, vid.videoWidth, vid.videoHeight, { ky, tru: xong });
     if (r.loi) return r.loi;
-    suaLucTru(r.vat, vid, vid.videoWidth, vid.videoHeight); suaGoc(r.vat, vid, vid.videoWidth, vid.videoHeight);
+    if (!xong.includes('cyl') && !xong.includes('penta')) suaLucTru(r.vat, vid, vid.videoWidth, vid.videoHeight);   // một trong hai đã nằm trong khuôn thì không thể nhầm tên
+    suaGoc(r.vat, vid, vid.videoWidth, vid.videoHeight);
     const co = THU_TU.filter((k) => r.vat[k]); if (!co.length) return 'không thấy vật nào trên bàn';
     nhoKieu(); nguon().tu = nguon().roi = true; delete nguon().hang; nguon().doi = {}; nguon().tren = 'ban'; $('ngTren').value = 'ban';
     nguon().diem = Object.fromEntries(co.map((k) => [k, { xy: r.vat[k].xy.map((v) => +v.toFixed(1)), goc: r.vat[k].goc == null ? null : +r.vat[k].goc.toFixed(1), cach: 'hinh', tu: true, co: true }]));
