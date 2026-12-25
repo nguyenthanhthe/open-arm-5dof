@@ -3496,6 +3496,9 @@ const vision = (() => {
     try { while (!ok) if (!(await teach.waitMs(100))) return false; return true; }
     finally { el.style.display = 'none'; b.onclick = null; }
   }
+  // Khối được kẹp lúc đang đứng sát giấy. Kẹp thật hơi ngả nên xoay cổ tay ~70° là khối nghiêng theo, góc đáy thấp hơn vài mm: hạ lại đúng độ cao cũ
+  // thì khối tì xuống giấy, đẩy cổ tay gập vào trong gần 3 cm, servo gồng (26/12 06:32). Nhả khi còn cách giấy 5 mm; lúc quay lại kẹp mới hạ hết.
+  const NHO_HC = 5;
   // tuDua: người dùng đặt khối vào kẹp ở từng điểm (chính xác hơn: khối không trượt dồn qua từng điểm); không thì cánh tay tự mang, tuột khối là DỪNG
   // them: giữ các điểm đang có, chỉ đặt khối ở những chỗ còn trống
   async function tuHieuChinh(tuDua = false, them = false) {
@@ -3533,8 +3536,7 @@ const vision = (() => {
             const hc = teach.lenCao(dangO);
             if (hc && !(await teach.nhacCao(hc))) break;
             if (!(await teach.mangSang(hq))) break;
-            if (!(await teach.haCao(hq))) break;
-            q.forEach((x, i) => setTarget(i, x));
+            if (!(await teach.haCao({ ...hq, vB: hq.vB + NHO_HC }))) break;   // KHÔNG hạ hết: nhả khối khi còn cách giấy NHO_HC
             if (!(await teach.waitMs(300))) break;
           }
           const cu1 = dangO; dangO = q;
@@ -3569,8 +3571,7 @@ const vision = (() => {
         if (xong && dangO !== q0 && !dua) {
           const hc = teach.lenCao(dangO), h0 = teach.lenCao(q0);
           if (hc && h0 && (await teach.nhacCao(hc)) && (await teach.mangSang(h0))
-            && (await teach.haCao(h0))) {
-            q0.forEach((x, i) => setTarget(i, x));
+            && (await teach.haCao({ ...h0, vB: h0.vB + NHO_HC }))) {
             await teach.waitMs(300);
             await teach.datKep(wMo);
             await teach.nhacCao(h0);
