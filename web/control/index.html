@@ -1474,8 +1474,17 @@ const teach = (() => {
     const T = Math.max(0.6, 1.875 * span / (SPEED * 0.5));
     return sendMAndWait(to, T, () => aborted);
   }
+  // Tay xuống tới nơi hẳn rồi mới khép / mở, và kẹp tới nơi hẳn rồi mới đi tiếp: hỏi thẳng mạch (lệnh ?) chứ không chỉ tính giờ,
+  // nên mạch chạy kẹp chậm hơn web tưởng thì web vẫn chờ. Khép thì chờ thêm cho hai ngón ép chặt.
   async function datKep(w) {
-    return sendGAndWait(w, 300, () => aborted);
+    const khep = w < target[5] - 1;
+    if (toReal() && !(await bamKip())) return false;
+    if (!(await sendGAndWait(w, 300, () => aborted))) return false;
+    for (let n = 0; n < 40 && toReal() && !aborted; n++) {
+      const s = parseS((await ask('?', 'S ', 400)) || ''); if (!s || (!s.busy && Math.abs(s.v[5] - target[5]) < 2)) break; await wait(100);
+    }
+    if (khep && toReal()) await wait(350);
+    return !aborted;
   }
   async function tuChay(ten, fn) {
     if (playing) { abort(); return; }
@@ -3312,12 +3321,35 @@ const vision = (() => {
     }
     return ra.sort((a, b) => b[0] - a[0]).map((q, k) => [...q.slice(0, 4), J5[k % J5.length]].map((v) => Math.round(v * 10) / 10));   // đi một chiều từ phải sang trái
   }
-  // Các lần chụp khi khối vuông đứng ở những chỗ khác nhau → khối vuông ở từng lần. Thứ thấy ở cùng một chỗ trong
-  // ≥ 2 lần chụp là đồ đứng yên (chân đế, khuôn…): bỏ. Còn lại đúng 1 thứ mới lấy, không thì null.
-  // (chỉ so hai lần chụp mà tay đã dời khối ≥ 30 mm: hai chỗ đặt sát nhau thì thấy khối ở gần chỗ cũ là đúng)
-  function locDungYen(ds, xy) {
-    const gan = (a, b) => Math.hypot(a.n[0] - b.n[0], a.n[1] - b.n[1]) < 0.02, doi = (i, j) => Math.hypot(xy[i][0] - xy[j][0], xy[i][1] - xy[j][1]) >= 30;
-    return ds.map((bs, i) => { const con = bs.filter((b) => !ds.some((o, j) => j !== i && doi(i, j) && o.some((c) => gan(b, c)))); return con.length === 1 ? con[0] : null; });
+  // Các lần chụp khi khối vuông đứng ở những chỗ khác nhau → khối vuông ở từng lần (null = không thấy). Chỉ khối là đổi chỗ, nên nền =
+  // chỗ sáng của từng điểm ảnh qua các lần chụp; khối = chỗ khác nền, có màu hoặc tối hẳn (bóng đổ xám nhạt thì bỏ). Không so với mẫu hình
+  // nên góc camera nào cũng được; chân đế, vạch kẻ, khuôn nằm yên thì tự mất.
+  function timKhoiHC(As) {
+    const n = As.length; if (n < 2) return As.map(() => null);
+    const { W, H } = As[0], N = W * H, ix = Math.ceil((n - 1) * 0.7), sg = As.map(({ d }) => { const h = new Uint32Array(256); for (let i = 0; i < N; i += 7) h[(d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 3 | 0]++; let c = 0, g = 0; while (g < 255 && (c += h[g]) < N / 14) g++; return Math.max(1, g); });
+    const Y = new Float32Array(N), C = new Float32Array(N), xep = As.map((_, k) => k), v = new Float32Array(n);   // nền: độ sáng, độ màu (đã chia theo độ sáng cả hình)
+    const mau = (d, i) => Math.max(d[4 * i], d[4 * i + 1], d[4 * i + 2]) - Math.min(d[4 * i], d[4 * i + 1], d[4 * i + 2]);
+    for (let i = 0; i < N; i++) {
+      for (let k = 0; k < n; k++) { const d = As[k].d; v[k] = (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 3 / sg[k]; }
+      xep.sort((a, b) => v[a] - v[b]); const k = xep[ix]; Y[i] = v[k]; C[i] = mau(As[k].d, i) / sg[k];
+    }
+    return As.map(({ d }, k) => {
+      const m = new Uint8Array(N), nghi = [], lb = new Uint8Array(N); let hay = null;
+      for (let i = 0; i < N; i++) { const y = (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 3 / sg[k], c = mau(d, i) / sg[k]; if (Y[i] - y > 0.15 && (c - C[i] > 0.2 || y < 0.4 * Y[i])) m[i] = 1; else if (c > 0.2 && Y[i] < 0.9) nghi.push(i); }
+      // khối đè lên vạch bút: chỗ vạch thì nền cũng tối và có màu nên không thấy khác → nối lại nếu hai phía (trong 6 điểm ảnh) đều là khối
+      const noi = nghi.filter((i) => [1, W, W + 1, W - 1].some((b) => { const co = (h) => { for (let r = 1; r <= 6; r++) { const j = i + h * r * b; if (j >= 0 && j < N && m[j]) return true; } return false; }; return co(1) && co(-1); }));
+      for (const i of noi) m[i] = 1;
+      const mo = new Uint8Array(N); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; mo[i] = m[i] + m[i - 1] + m[i + 1] + m[i - W] + m[i + W] >= 4 ? 1 : 0; }
+      for (let s0 = 0; s0 < N; s0++) {
+        if (!mo[s0] || lb[s0]) continue; lb[s0] = 1; const st = [s0], bien = []; let dem = 0, mep = false;
+        while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; dem++; if (x < 3 || y < 3 || x > W - 4 || y > H - 4) mep = true; let vien = false; for (const j of [i - 1, i + 1, i - W, i + W]) { if (!mo[j]) vien = true; else if (!lb[j]) { lb[j] = 1; st.push(j); } } if (vien) bien.push([x, y]); }
+        if (dem > 0.0012 * N && dem < 0.03 * N && (!hay || dem > hay.dem)) hay = { dem, mep, bien };
+      }
+      if (!hay || hay.mep) return null;                    // chạm mép hình: khối bị cắt, tâm sẽ sai
+      const B = bao(hay.bien); let A = 0, cx = 0, cy = 0; B.forEach((p, i) => { const q = B[(i + 1) % B.length], z = p[0] * q[1] - q[0] * p[1]; A += z; cx += (p[0] + q[0]) * z; cy += (p[1] + q[1]) * z; });
+      if (hay.dem / Math.abs(A / 2) < 0.8) return null;    // khối vuông đứng luôn lồi; tay người, dây… thì không
+      const nz = (x, y) => [(x + 0.5) / W, (y + 0.5) / H]; return { n: nz(cx / A / 3, cy / A / 3), polyN: B.map((p) => nz(...p)) };
+    });
   }
   // đợi người bấm nút trong ô cam; false = đã bấm DỪNG
   async function choBam(chu, nut) {
@@ -3345,7 +3377,7 @@ const vision = (() => {
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
       try {
-        let dangO = q0, truoc = null, truoc2 = null, hut = 0;   // dangO: khối vuông đang được kẹp ở tư thế này
+        let dangO = q0, truoc = null, hut = 0;   // dangO: khối vuông đang được kẹp ở tư thế này
         if (!(await teach.datKep(wSiet))) return;
         for (let k = 0; k < ds.length && !teach.isAborted(); k++) {
           const q = ds[k], hq = teach.lenCao(q);
@@ -3371,22 +3403,22 @@ const vision = (() => {
           if (!(await teach.nhacCao(hq))) break;
           if (!(await teach.diKhop(dungThang()))) break;     // đứng thẳng, ra khỏi hình
           if (!(await teach.waitMs(700))) break;
-          const bs = await nhinOnDinh();
-          // tay đã sang chỗ khác mà hình vẫn y như lần trước: khối còn nằm ở chỗ cũ (kẹp hụt) → quay lại kẹp, làm lại điểm này
-          // (chỉ tin khi món đứng yên là món vừa được dời ở lần trước, không phải đồ nằm sẵn trong hình)
-          const trung = (b, L) => L.some((c) => Math.hypot(b.n[0] - c.n[0], b.n[1] - c.n[1]) < 0.03);
-          if (!dua && truoc && bs.length && bs.length === truoc.length && bs.every((b) => trung(b, truoc)) && (truoc2 ? bs.some((b) => !trung(b, truoc2)) : bs.length === 1)) {
-            if (++hut > 1) { log(`Tự hiệu chỉnh: kẹp hụt 2 lần ở điểm ${k + 1}, từ đây nhờ người đưa khối`); dua = true; k--; continue; }
-            log(`Tự hiệu chỉnh: kẹp hụt ở điểm ${k + 1}, quay lại kẹp khối vuông lần nữa`); thongBao('Kẹp hụt khối vuông: đang quay lại kẹp…');
-            const h1 = teach.lenCao(cu1);
+          let anh = null; for (let l = 0; l < 30 && !(anh = chupCa()); l++) if (!(await teach.waitMs(200))) break;
+          if (!anh) { log('Tự hiệu chỉnh: camera mất hình, dừng.'); break; }
+          // tay đã sang chỗ khác mà hình vẫn y như lần trước: khối còn nằm ở chỗ cũ (kẹp hụt) → quay lại kẹp thấp hơn 6 mm, làm lại điểm này
+          const doi = truoc ? timKhoiHC([truoc, anh]) : null;
+          if (!dua && doi && !doi[0] && !doi[1]) {
+            if (++hut > 2) { log(`Tự hiệu chỉnh: kẹp hụt 2 lần ở điểm ${k + 1}, từ đây nhờ người đưa khối`); dua = true; k--; continue; }
+            log(`Tự hiệu chỉnh: kẹp hụt ở điểm ${k + 1}, quay lại kẹp thấp hơn ${6 * hut} mm`); thongBao('Kẹp hụt khối vuông: đang quay lại kẹp…');
+            const pc = fk(cu1), rc = ikPhang(pc.u, pc.v - 6, pc.phi, cu1), q1 = rc ? [cu1[0], ...rc, cu1[4]] : cu1, h1 = teach.lenCao(q1);
             if (!h1 || !(await teach.diKhop(h1.qTren)) || !(await teach.haCao(h1))) break;
-            cu1.forEach((x, i) => setTarget(i, x));
+            q1.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300)) || !(await teach.datKep(wSiet))) break;
-            dangO = cu1; k--; continue;
+            dangO = q1; k--; continue;
           }
-          truoc2 = truoc; truoc = bs; hut = 0;
-          lanChup.push({ q, bs, de: anhXam(chupCa()) });                               // lọc đồ đứng yên sau khi chụp đủ các chỗ
-          log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1} (camera thấy ${bs.length} thứ)`);
+          truoc = anh; hut = 0;
+          lanChup.push({ q, anh, de: anhXam(anh) });
+          log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1}${doi ? (doi[1] ? ', camera thấy khối' : ', camera KHÔNG thấy khối ở chỗ này') : ''}`);
           if (dua) continue;
           // quay lại kẹp khối vuông
           if (!(await teach.diKhop(hq.qTren))) break;
@@ -3409,13 +3441,9 @@ const vision = (() => {
       } finally {
         tuHC = false;
         const xyL = lanChup.map(({ q }) => { const pq = fk(q), t = rad(pq.th); return [pq.u * Math.cos(t), pq.u * Math.sin(t)]; });
-        const chon = locDungYen(lanChup.map((c) => c.bs), xyL), biet = [...giu, ...chon.map((b, i) => b && { img: b.n, xy: xyL[i] }).filter(Boolean)];
-        if (biet.length >= 5) {                                // lần chụp còn phân vân: lấy thứ nằm đúng chỗ tay vừa đặt khối
-          const g = giaiHC(biet);
-          if (g) chon.forEach((b, i) => { if (b) return; const gan = lanChup[i].bs.map((c) => { const a = apH(g.H, c.n); return { c, d: Math.hypot(a[0] - xyL[i][0], a[1] - xyL[i][1]) }; }).sort((a, b) => a.d - b.d); if (gan.length && gan[0].d < 20 && !(gan[1] && gan[1].d < 35)) chon[i] = gan[0].c; });
-        }
+        const chon = timKhoiHC(lanChup.map((c) => c.anh));
         chon.forEach((b, i) => {
-          if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera thấy ${lanChup[i].bs.length} thứ, không chắc đâu là khối vuông`); return; }
+          if (!b) { log(`Tự hiệu chỉnh: bỏ điểm ${i + 1} (đế ${lanChup[i].q[0].toFixed(0)}°), camera không thấy trọn khối vuông`); return; }
           moi.push({ img: b.n, img2: b.n2 || null, lop: 'cube', q: lanChup[i].q, xy: xyL[i], lan: i, ...(b.polyN ? { poly: b.polyN.map((p) => p.map((v) => +v.toFixed(4))) } : {}) });
         });
         if (moi.length >= (them ? 1 : 4)) {
@@ -3721,22 +3749,6 @@ const vision = (() => {
     const deGan = (b) => !hc && Hm && Math.hypot(...apH(Hm, b.n)) < 125;   // sát đế hơn tầm gắp gần nhất: là chân đế
     r.blobs = r.blobs.filter((b) => !deGan(b) && !(!hc && cfg.khuonRoi && (cfg.khuonBao && cfg.canh === 'mau' ? trongDaGiac(b.n, cfg.khuonBao) : trongHcn(b.n, cfg.khuonRoi))));   // lỗ / vật đã nằm trong khuôn: không gắp
     return r;
-  }
-  async function nhinOnDinh() {                         // gộp 6 khung hình: vật phải thấy ≥ 4 lần, lấy trung bình vị trí
-    const ds = [];
-    for (let i = 0; i < 6; i++) { if (!(await teach.waitMs(130))) return []; ds.push(phanTichLoc().blobs); }
-    const goc = [];                                     // gộp vật thấy ở mọi khung (khung mới trước): hụt đúng khung cuối vẫn không mất
-    for (const bs of ds.slice().reverse()) for (const b of bs) if (!goc.some((c) => Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)) goc.push(b);
-    return goc.filter((b) => {
-      // cùng chỗ (không cần cùng hình), rồi lấy hình được nhận nhiều lần nhất: một khung đoán nhầm không làm mất vật
-      const cung = ds.map((bs) => bs.find((c) => Math.hypot(c.n[0] - b.n[0], c.n[1] - b.n[1]) < 0.02)).filter(Boolean);
-      if (cung.length < 4) return false;
-      const dem = {}; for (const c of cung) dem[c.lop] = (dem[c.lop] || 0) + 1;
-      const lop = Object.keys(dem).sort((x, y) => dem[y] - dem[x])[0];
-      if (lop !== b.lop) { const m = cung.filter((c) => c.lop === lop).pop(); Object.assign(b, { lop, poly: m.poly, polyN: m.polyN, ang: m.ang, n2: m.n2, dai: m.dai, tiLe: m.tiLe }); }
-      b.n = [cung.reduce((s, c) => s + c.n[0], 0) / cung.length, cung.reduce((s, c) => s + c.n[1], 0) / cung.length];
-      return true;
-    });
   }
   function kiemTra() {
     if (!stream) { thongBao('Bật camera trước đã.'); return false; }
