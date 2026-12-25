@@ -18,6 +18,7 @@ Nguồn dữ liệu:
   7. cac-khop.svg
   8. khe-ho.svg
   9. xung-servo.svg
+  10. luong-adb-a03s.svg
 """
 
 from pathlib import Path
@@ -91,26 +92,26 @@ def fig_architecture():
         ax.text(x + w / 2, y + h * 0.32, sub, ha="center", va="center", fontsize=8.8,
                 color=SLATE, linespacing=1.3, zorder=4)
 
-    def arrow(a, b, txt, color=NAVY, dy=1.6, dx=0, ha="center"):
+    def arrow(a, b, txt, color=NAVY, dy=1.6, dx=0, ha="center", fs=8.4):
         ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=14, linewidth=1.7,
                                      color=color, zorder=2, shrinkA=0, shrinkB=0))
         ax.text((a[0] + b[0]) / 2 + dx, (a[1] + b[1]) / 2 + dy, txt, ha=ha, va="center",
-                fontsize=8.4, color=color)
+                fontsize=fs, color=color, linespacing=1.25)
 
-    y, h, w = 21, 13, 18.5
+    y, h, w = 21, 13, 17.6
     box(0.5, y, w, h, "Camera", "Điện thoại A03s\nnhìn từ trên xuống", LIGHT, SLATE)
-    box(27, y, w, h, "Máy tính", "Nhận dạng vật,\ntính góc các khớp", LIGHT_BLUE, BLUE)
-    box(53.5, y, w, h, "Mạch Arduino", "cùng mạch PCA9685,\nđổi góc thành xung", LIGHT_TEAL, TEAL)
-    box(80.5, y, w, h, "6 servo", "5 khớp quay\nvà tay kẹp", LIGHT_AMBER, AMBER)
-    arrow((19.3, 27.5), (26.7, 27.5), "hình", SLATE)
-    arrow((45.8, 27.5), (53.2, 27.5), "góc", BLUE)
-    arrow((72.3, 27.5), (80.2, 27.5), "xung", AMBER)
+    box(27.5, y, w, h, "Máy tính", "Nhận dạng vật,\ntính góc các khớp", LIGHT_BLUE, BLUE)
+    box(54.5, y, w, h, "Mạch Arduino", "cùng mạch PCA9685,\nđổi góc thành xung", LIGHT_TEAL, TEAL)
+    box(81.5, y, w, h, "6 servo", "5 khớp quay\nvà tay kẹp", LIGHT_AMBER, AMBER)
+    arrow((18.4, 27.5), (27.2, 27.5), "hình\nADB / scrcpy", SLATE, dy=2.7, fs=7.0)
+    arrow((45.4, 27.5), (54.2, 27.5), "góc\nWeb Serial", BLUE, dy=2.7, fs=7.0)
+    arrow((72.4, 27.5), (81.2, 27.5), "xung", AMBER)
 
-    box(27, 2, w, 9.5, "Nguồn 5 V", "từ cổng USB", LIGHT, TEAL)
-    box(80.5, 2, w, 9.5, "Nguồn 6 V riêng", "tối thiểu 5 A", LIGHT_RED, RED)
-    ax.plot([45.8, 62.7], [6.7, 6.7], color=TEAL, lw=1.7, zorder=2)
-    arrow((62.7, 6.7), (62.7, 20.6), "cấp cho mạch\nđiều khiển", TEAL, dy=1.5, dx=-1, ha="right")
-    arrow((89.7, 11.9), (89.7, 20.6), "cấp cho servo", RED, dy=0, dx=-1, ha="right")
+    box(27.5, 2, w, 9.5, "Nguồn 5 V", "từ cổng USB", LIGHT, TEAL)
+    box(81.5, 2, w, 9.5, "Nguồn 6 V riêng", "tối thiểu 5 A", LIGHT_RED, RED)
+    ax.plot([45.4, 63.3], [6.7, 6.7], color=TEAL, lw=1.7, zorder=2)
+    arrow((63.3, 6.7), (63.3, 20.6), "cấp cho mạch\nđiều khiển", TEAL, dy=1.5, dx=-1, ha="right")
+    arrow((90.3, 11.9), (90.3, 20.6), "cấp cho servo", RED, dy=0, dx=-1, ha="right")
     ax.text(50, 38.2, "Mũi tên ngang: tín hiệu.   Mũi tên dọc: nguồn điện.",
             ha="center", va="center", fontsize=8.8, color=SLATE, style="italic")
     save_svg(fig, "kien-truc-he-thong.svg")
@@ -563,10 +564,62 @@ def fig_pwm():
     save_svg(fig, "xung-servo.svg")
 
 
+def fig_adb_pipeline():
+    """Sơ đồ luồng truyền ảnh từ Galaxy A03s qua ADB và scrcpy tới web/control."""
+    fig, ax = plt.subplots(figsize=(11.0, 4.0))
+    ax.set_xlim(0, 118)
+    ax.set_ylim(0, 43)
+    ax.axis("off")
+
+    def box(x, y, w, h, title, sub, fc, ec, ls="-", title_y=0.74, sub_y=0.33, sub_fs=7.2, title_fs=8.5):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.2,rounding_size=1.0",
+                                    facecolor=fc, edgecolor=ec, linewidth=1.4, linestyle=ls, zorder=3))
+        ax.text(x + w / 2, y + h * title_y, title, ha="center", va="center", fontsize=title_fs,
+                fontweight="bold", color="#0f172a", zorder=4)
+        ax.text(x + w / 2, y + h * sub_y, sub, ha="center", va="center", fontsize=sub_fs,
+                color=SLATE, linespacing=1.35, zorder=4)
+
+    def arrow(a, b, txt, color=NAVY, dy=2.2):
+        ax.add_patch(FancyArrowPatch(a, b, arrowstyle="-|>", mutation_scale=13, linewidth=1.6,
+                                     color=color, zorder=2, shrinkA=0, shrinkB=0))
+        ax.text((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + dy, txt, ha="center", va="center",
+                fontsize=7.2, color=color, fontweight="bold")
+
+    y, h, w = 19.0, 16.5, 18.0
+    xs = [1.0, 25.5, 50.0, 74.5, 99.0]
+    box(xs[0], y, w, h, "1. Galaxy A03s", "Camera2 · scrcpy-server\nKhông cài app trên máy\nTự tắt app giữ camera", LIGHT, SLATE)
+    box(xs[1], y, w, h, "2. Kênh ADB", "Mặc định: cáp USB\n--wifi: tcpip 5555\n→ connect <ip>:5555", LIGHT_TEAL, TEAL)
+    box(xs[2], y, w, h, "3. Giải mã & xử lý", "Named Pipe (H.264 MKV)\nffmpeg → BGR24 (wd 3 s)\nAuto-gamma + CLAHE", LIGHT_BLUE, BLUE)
+    box(xs[3], y, w, h, "4. HTTP Relay :8123", "/stream · /snap.jpg\n/status (JSON)\nCORS + Private-Network", LIGHT_AMBER, AMBER)
+    box(xs[4], y, w, h, "5. Web Control", "Canvas → MediaStream\nCV & IK trên trình duyệt\nWeb Serial → Arduino", LIGHT_BLUE, NAVY)
+
+    ay = y + h / 2
+    arrow((xs[0] + w + 0.3, ay), (xs[1] - 0.3, ay), "ADB", SLATE)
+    arrow((xs[1] + w + 0.3, ay), (xs[2] - 0.3, ay), "H.264", TEAL)
+    arrow((xs[2] + w + 0.3, ay), (xs[3] - 0.3, ay), "BGR24", BLUE)
+    arrow((xs[3] + w + 0.3, ay), (xs[4] - 0.3, ay), "MJPEG", AMBER)
+
+    # Nhánh chịu lỗi & kết quả soak test
+    box(1.0, 1.8, 67.0, 11.8, "Cơ chế chịu lỗi và kết nối lại tự động",
+        "am force-stop (DroidCam, Iriun, Samsung Camera)\nNếu Wi-Fi khác mạng / bị chặn → tự quay về cáp USB\nTự mở lại pipeline khi rút cáp hoặc frame đứng quá 3 s (watchdog)",
+        "#f8fafc", SLATE, ls="--", title_y=0.77, sub_y=0.35, sub_fs=7.1, title_fs=8.4)
+    box(74.5, 1.8, 42.5, 11.8, "Độ bền luồng (5 phút, 1280×720)",
+        "30.0 fps TB (29.5–30.3) · 0 đứt · 0 stall\nBăng thông ~520 KB/s · trễ < 0.5 s",
+        LIGHT_TEAL, TEAL, title_y=0.77, sub_y=0.38, sub_fs=7.2, title_fs=8.4)
+
+    for cx in (xs[1] + w / 2, xs[2] + w / 2, xs[3] + w / 2):
+        ax.plot([cx, cx], [13.9, y - 0.3], color=SLATE if cx < 72 else TEAL, lw=1.0, ls=":", zorder=1)
+
+    ax.text(59, 39.5, "Đường dẫn khung hình không cài app từ điện thoại Galaxy A03s tới trình duyệt",
+            ha="center", va="center", fontsize=8.8, color=SLATE, style="italic")
+    save_svg(fig, "luong-adb-a03s.svg")
+
+
 if __name__ == "__main__":
     fig_pwm()
     fig_clearance()
     fig_architecture()
+    fig_adb_pipeline()
     fig_joints()
     fig_kinematics()
     fig_workspace()

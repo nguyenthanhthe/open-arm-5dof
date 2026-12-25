@@ -155,23 +155,25 @@ Trong chế độ này, người dùng đặt vật và khuôn lên bàn, sau đ
   kind: image,
 ) <fig:luong-camera>
 
-*Hiệu chỉnh camera.* Bước này xác định quan hệ giữa toạ độ trong ảnh và toạ độ trên mặt bàn. Cánh tay lần lượt đặt khối vuông tại nhiều vị trí; mỗi vị trí cho một cặp toạ độ, gồm toạ độ ảnh $(u, v)$ và toạ độ thực trên bàn $(x, y)$. Từ ít nhất bốn cặp, chương trình tính ma trận chuyển đổi $H$ kích thước $3 times 3$ [12]:
+*Thu ảnh từ HTTP relay.* Ở Bước 1, trang `web/control` thăm dò `http://localhost:8123/status` mỗi 2~giây và đọc luồng MJPEG tại `/stream?fps=15` (xem Mục 3.6). Từng khung ảnh JPEG được vẽ lên phần tử `<canvas>` rồi chuyển thành `MediaStream`, giúp chuỗi xử lý ảnh dùng chung một đầu vào đồng nhất với webcam thông thường.
+
+*Hiệu chỉnh camera.* Bước này xác định quan hệ giữa toạ độ trong ảnh và toạ độ trên mặt bàn. Cánh tay lần lượt đặt khối vuông tại nhiều vị trí; mỗi vị trí cho một cặp toạ độ, gồm toạ độ ảnh $(u, v)$ và toạ độ thực trên bàn $(x, y)$. Từ ít nhất bốn cặp, chương trình ước lượng ma trận chuyển đổi $H$ kích thước $3 times 3$ bằng bình phương tối thiểu kết hợp chuẩn hoá Hartley [12]:
 
 $ lambda mat(x; y; 1) = H mat(u; v; 1) $ <eq:homography>
 
 Trong đó $lambda$ là hệ số tỉ lệ; chia hai thành phần đầu cho $lambda$ cho giá trị $x$ và $y$ tính bằng mm.
 
-Các điểm có sai lệch lớn so với phần còn lại được gán trọng số nhỏ hơn. Chương trình cũng bù sai lệch do mặt khuôn và đỉnh vật cao hơn mặt bàn.
+Các điểm có sai lệch lớn so với phần còn lại được gán trọng số nhỏ hơn. Chương trình đồng thời bù sai lệch thị sai do mặt khuôn và đỉnh vật cao hơn mặt bàn, và tự bù độ lệch nhỏ khi đế cánh tay hoặc camera bị xê dịch nhẹ giữa các lần vận hành.
 
-*Nhận dạng vật và ô.* Vật và khuôn có màu khác biệt với nền giấy trắng nên được tách nền theo màu sắc. Từ đường viền, chương trình xác định hình dạng và tâm của từng đối tượng (@fig:nhan-dang). Do năm ô thẳng hàng và cách đều 41~mm, vị trí các ô bị che khuất được suy ra từ các ô đã nhận dạng.
+*Nhận dạng vật và ô.* Vật và khuôn có màu khác biệt với nền giấy trắng nên được tách nền theo màu sắc. Từ đường viền, chương trình xác định hình dạng và tâm của từng đối tượng (@fig:nhan-dang). Riêng hai khối có bóng nhìn gần giống nhau là khối trụ và khối lục giác được phân biệt dựa trên đường viền thật (biên tròn so với đa giác có góc). Do năm ô thẳng hàng và cách đều 41~mm, vị trí các ô bị che khuất được suy ra từ các ô đã nhận dạng.
 
 #figure(
   image("../assets/photos/photo_07_nhan_dang.jpg", width: 100%),
   caption: [Ba bước nhận dạng, minh hoạ trên một khung hình của lượt thử nghiệm. Ở ảnh 3, viền cam là khuôn và vật, viền xanh là năm ô, dấu cộng đỏ là tâm],
 ) <fig:nhan-dang>
 
-*Định hướng vật.* Hai ngón kẹp ép vào hai mặt song song của vật. Vì vật không xoay tương đối so với tay kẹp trong quá trình di chuyển, chỉ cần điều khiển khớp J5 để cạnh vật song song với cạnh ô.
+*Định hướng vật.* Hai ngón kẹp ép vào hai mặt song song của vật. Vì vật không xoay tương đối so với tay kẹp trong quá trình di chuyển, chỉ cần điều khiển khớp J5 để cạnh vật song song với cạnh ô. Thuật toán chọn tư thế gắp – thả sao cho góc J5 tránh vùng cuối hành trình (105–112°), nơi servo dễ bị kẹt cơ khí.
 
-*Đặt vật vào ô.* Khuôn cũ có khe hở 0.55~mm mỗi bên, trong khi sai lệch của cánh tay có thể lên tới vài mm. Nhóm áp dụng phương pháp lắp nghiêng [13]: vật được nghiêng 8–15° để một góc đáy vào ô trước, sau đó được dựng thẳng để toàn bộ đáy vật vào ô. Theo tính toán với sai lệch khoảng 1~mm, tỉ lệ thành công khi thả thẳng chỉ khoảng 20~%, còn khi nghiêng 15° đạt 70–100~% tuỳ hình dạng vật.
+*Đặt vật vào ô.* Với mỗi hình mới chưa biết rõ sai lệch thực tế của tay kẹp, chương trình đặt thử vật xuống nền giấy trống cạnh khuôn để camera đo độ lệch vị trí và góc xoay cổ tay J5, sau đó gắp lại ở tư thế đã bù. Khi đưa vào khuôn cũ (khe hở 0.55~mm mỗi bên), nhóm áp dụng phương pháp lắp nghiêng [13]: vật được nghiêng 8–15° để một góc đáy vào ô trước, sau đó được dựng thẳng để toàn bộ đáy vật vào ô. Theo tính toán với sai lệch khoảng 1~mm, tỉ lệ thành công khi thả thẳng chỉ khoảng 20~%, còn khi nghiêng 15° đạt 70–100~% tuỳ hình dạng vật.
 
-*Kiểm tra kết quả.* Sau khi thả, camera chụp lại để xác nhận vật đã nằm trong ô. Nếu vật còn tựa trên miệng ô, cánh tay gắp lại và thực hiện lần thả tiếp theo. Nếu vật bị đổ, chương trình dừng và thông báo cho người dùng.
+*Kiểm tra kết quả.* Trong lúc nghiêng vật vào ô, nếu camera phát hiện khuôn bị đẩy xê dịch thì cánh tay dừng lại, nhấc thẳng qua đầu vật rồi thực hiện lại. Sau khi thả, camera chụp lại để xác nhận vật đã nằm trong ô. Nếu vật còn tựa trên miệng ô, cánh tay gắp lại và thực hiện lần thả tiếp theo. Nếu vật bị đổ, chương trình dừng và thông báo cho người dùng.

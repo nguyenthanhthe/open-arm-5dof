@@ -104,6 +104,11 @@
     ("PETG", "", "Loại nhựa in 3D dùng cho thân cánh tay."),
     ("STL", "", "Định dạng tệp dùng cho máy in 3D."),
     ("MuJoCo", "", "Phần mềm mô phỏng có trọng lực, ma sát và va chạm."),
+    ("ADB", "Android Debug Bridge", "Công cụ giao tiếp với điện thoại Android qua USB hoặc Wi-Fi."),
+    ("scrcpy", "", "Công cụ lấy luồng hình/camera từ thiết bị Android không cần cài app."),
+    ("MJPEG", "Motion JPEG", "Luồng video gồm chuỗi ảnh JPEG liên tiếp truyền qua HTTP."),
+    ("CLAHE", "", "Kỹ thuật cân bằng tương phản cục bộ trên vùng ảnh nhỏ."),
+    ("Web Serial", "", "Giao diện lập trình giúp trình duyệt giao tiếp cổng nối tiếp USB."),
     ("kgf·cm", "", "Đơn vị mô-men: lực 1 kgf đặt cách trục 1 cm, bằng 0.098 N·m."),
     ($q_1 dots.h q_5$, "", "Góc của năm khớp quay; bằng 0 khi cánh tay đứng thẳng."),
     ($phi$, "", [Góc nghiêng của bàn tay; $180 degree$ là hướng thẳng xuống.]),
@@ -187,6 +192,9 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     + Dassault Systèmes, _SolidWorks 2026 Documentation & Simulation Static FEA Guide_, 2026.
     + R. Hartley, A. Zisserman, _Multiple View Geometry in Computer Vision_, 2nd ed., Cambridge University Press, 2004.
     + A. S. Morgan, B. Wen, J. Liang, A. Boularias, A. M. Dollar, K. Bekris, "Vision-driven Compliant Manipulation for Reliable, High-Precision Assembly Tasks," arXiv:2106.14070, 2021.
+    + Genymobile, _scrcpy: Display and control your Android device (Camera source documentation)_, #link("https://github.com/Genymobile/scrcpy")[github.com/Genymobile/scrcpy] (truy cập 12/2026).
+    + W3C WICG, _Web Serial API_, #link("https://wicg.github.io/serial/")[wicg.github.io/serial] (truy cập 12/2026).
+    + Three.js Authors, _Three.js Documentation (GLTFLoader & OrbitControls)_, #link("https://threejs.org/docs/")[threejs.org/docs] (truy cập 12/2026).
   ]
   v(0.6em)
   text(11pt)[*Nguồn ảnh linh kiện* (@fig:hai-servo và @fig:so-do-mach, đã cắt nền). Mạch PCA9685 và Arduino Uno: Adafruit (#link("https://learn.adafruit.com/adafruit-16-channel-pwm-slash-servo-shield")[learn.adafruit.com], #link("https://www.flickr.com/photos/35434449@N08/8964038944")[Flickr], giấy phép CC BY-NC-SA 2.0). Servo MG996R và bộ nguồn minh hoạ: #link("https://thepihut.com/products/towerpro-servo-motor-mg996r-metal-gear-180")[The Pi Hut]. Servo MG90S: #link("https://nshopvn.com/product/servo-mg90s-banh-rang-kim-loai-360-do/")[Nshop].]

@@ -90,4 +90,4 @@ Trước đề tài này, nhóm đã chế tạo một cánh tay 4 khớp. Phiê
 
 Tay kẹp dựa trên thiết kế mã nguồn mở của Techniccontroller (giấy phép MIT) [8]. Nhóm đã hiệu chỉnh đế kẹp, thanh trượt và bánh răng để các chi tiết in được mà không cần vật liệu đỡ và phù hợp với vít tự ren.
 
-Các nội dung còn lại do nhóm tự thực hiện, gồm thân cánh tay, giá đỡ camera, chương trình tính động học, chương trình trên Arduino, mô phỏng và trang web điều khiển. Toàn bộ tệp của đề tài được lưu tại #link("https://github.com/nguyenthanhthe/open-arm-5dof").
+Các nội dung còn lại do nhóm tự thực hiện, gồm thân cánh tay, giá đỡ camera, đường dẫn truyền ảnh từ điện thoại qua ADB, chương trình tính động học, chương trình trên Arduino, mô phỏng, trang web điều khiển (`web/control`) và trang web hướng dẫn lắp ráp 3D (`web/manual`). Toàn bộ tệp của đề tài được lưu tại #link("https://github.com/nguyenthanhthe/open-arm-5dof").

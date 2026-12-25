@@ -262,11 +262,61 @@ Hệ thống dùng *hai nguồn độc lập*:
   caption: [Ảnh thật: (trái) toàn cảnh cánh tay; (phải) mạch PCA9685 cắm chồng lên Arduino Uno (đã tách nền)],
 ) <fig:photo-arm-elec>
 
-== Camera và giao diện điều khiển
+== Camera, giao thức truyền ảnh và ứng dụng web
 
-*Camera* là điện thoại Samsung Galaxy A03s được đặt trên giá in 3D và quan sát mặt bàn từ phía trên. Giá đỡ được bố trí đối diện cánh tay để không cản trở chuyển động.
+Hệ thống phần mềm được tổ chức gồm ba thành phần phối hợp: (i) đường dẫn truyền ảnh từ điện thoại Samsung Galaxy A03s về máy tính qua giao thức ADB; (ii) trang web điều khiển `web/control` giao tiếp trực tiếp với Arduino và xử lý ảnh trên trình duyệt; (iii) trang web hướng dẫn lắp ráp 3D `web/manual` phục vụ chế tạo và đấu nối phần cứng.
 
-*Trang web điều khiển* là giao diện thao tác chính của người dùng (@fig:photo-ext). Trang web kết nối với Arduino qua cáp USB và cung cấp nút dừng khẩn cấp, chế độ điều khiển từng khớp và chế độ gắp – thả tự động bằng camera (Mục 4.7).
+=== Giao thức truyền ảnh từ Galaxy A03s qua ADB
+
+Camera là điện thoại Samsung Galaxy A03s (Android 13) đặt trên giá in 3D đối diện cánh tay để quan sát mặt bàn từ trên xuống mà không cản trở chuyển động. Thay vì dùng ứng dụng webcam thương mại (thường kèm quảng cáo, giới hạn độ phân giải hoặc khó kiểm soát độ trễ), nhóm xây dựng đường dẫn truyền ảnh riêng (`tools/a03s_pipeline`) chạy trên nền *scrcpy* [14] và *ADB* với ưu điểm *không cần cài bất kỳ ứng dụng nào trên điện thoại* (chỉ bật gỡ lỗi USB).
+
+@fig:luong-adb-a03s thể hiện toàn bộ luồng dữ liệu. Khi người dùng chạy `start_a03s.bat`, tập lệnh kiểm tra môi trường Python, `scrcpy`, `ffmpeg` rồi khởi động máy chủ trung gian `a03s_relay.py --enhance --wifi`:
+
++ *Khởi tạo nguồn camera:* `scrcpy` tự đẩy `scrcpy-server` qua ADB vào `/data/local/tmp` và mở camera sau ở chế độ `--video-source=camera`. Trước mỗi lần mở, chương trình tự đóng các ứng dụng có nguy cơ giữ camera (`DroidCam`, `Iriun`, ứng dụng Camera Samsung) bằng lệnh `adb shell am force-stop`.
++ *Kênh ADB dự phòng Wi-Fi:* mặc định dữ liệu đi qua cáp USB. Với tuỳ chọn `--wifi`, sau lần cắm cáp đầu tiên chương trình tự kích hoạt `adb tcpip 5555` và kết nối tới `<ip>:5555` để cáp USB chập chờn không làm gián đoạn hình ảnh. Nếu khác mạng hoặc mạng bị chặn, chương trình tự quay về cáp USB.
++ *Giải mã và tiền xử lý:* luồng H.264 đóng gói MKV được `scrcpy` ghi vào Windows Named Pipe (`\\.\pipe\a03s_camera_<pid>`). Tệp `a03s_camera.py` đọc ống dẫn bằng `win32pipe` và chuyển qua `ffmpeg` giải mã thành khung hình thô `bgr24`, kèm bộ giám sát (*watchdog*) phát hiện đóng băng quá 3~giây để tự nối lại. Tiếp đó, hàm `enhance()` áp dụng biến đổi gamma tự động (đưa độ sáng trung vị về khoảng 115) và cân bằng tương phản cục bộ *CLAHE* trên kênh sáng L (không gian LAB) nhằm giữ rõ biên vật thể khi phòng thiếu sáng.
++ *Phát lại qua HTTP cục bộ:* `a03s_relay.py` chia sẻ khung hình qua cổng `8123` kèm tiêu đề `CORS` và `Access-Control-Allow-Private-Network`, cho phép trang HTTPS công khai đọc điểm ảnh trực tiếp từ `http://localhost:8123`.
+
+#figure(
+  image("../assets/luong-adb-a03s.svg", width: 100%),
+  caption: [Luồng truyền ảnh từ điện thoại Galaxy A03s tới trình duyệt qua ADB, `scrcpy` và HTTP relay],
+) <fig:luong-adb-a03s>
+
+@tab:adb-protocol tóm tắt các điểm cuối giao thức HTTP của relay và kết quả kiểm tra độ bền luồng 5~phút (1280×720, 600 mẫu đo mỗi 0.5~giây).
+
+#figure(
+  table(
+    columns: (1.25fr, 1.0fr, 2.55fr),
+    align: (left, center, left),
+    table.header[*Điểm cuối / thông số*][*Định dạng / giá trị*][*Chức năng và đặc tính*],
+    [`/`], [HTML], [Trang xem trực tiếp trên máy tính hoặc điện thoại cùng mạng Wi-Fi.],
+    [`/stream?fps=N`], [MJPEG (5–30~fps)], [Luồng ảnh liên tục; `web/control` mặc định đọc ở mức 15~fps.],
+    [`/snap.jpg`], [JPEG], [Trả về một khung hình tĩnh mới nhất để kiểm tra nhanh.],
+    [`/status`], [JSON], [Trả về `{ok, error, w, h, fps, age_ms, restarts}` phục vụ thăm dò trạng thái.],
+    [Tiêu đề bảo mật], [CORS + PNA], [Cho phép trang `open-arm-control.vercel.app` (HTTPS) truy cập `localhost:8123`.],
+    [Kiểm tra độ bền 5~phút], [30.0~fps TB], [Dao động 29.5–30.3~fps; 0 lần đứt, 0 lần khựng; ~520~KB/s; trễ dưới 0.5~s.],
+  ),
+  caption: [Đặc tả điểm cuối HTTP relay (`:8123`) và kết quả kiểm tra độ bền luồng ảnh A03s],
+) <tab:adb-protocol>
+
+=== Trang web điều khiển (`web/control`)
+
+Trang web điều khiển là ứng dụng đơn trang (SPA) triển khai tĩnh tại `https://open-arm-control.vercel.app`, chạy trực tiếp trên Chrome hoặc Edge mà không cần cài phần mềm điều khiển riêng. Trình duyệt giao tiếp thẳng với Arduino Uno qua *Web Serial API* [15] (tốc độ `115200 bps`, giao thức văn bản phiên bản 3 gồm các lệnh `J`, `G`, `!` và phản hồi trạng thái), đồng bộ mô hình 3D bằng *Three.js* [16] (`open_arm_5dof_v2_parts.glb`), đồng thời lưu cấu hình camera, điểm hiệu chỉnh và bài dạy cục bộ trong `localStorage`.
+
+Giao diện được chia thành bốn thẻ chức năng như ở @tab:web-control-tabs và minh hoạ trên @fig:photo-ext.
+
+#figure(
+  table(
+    columns: (0.9fr, 3.6fr),
+    align: (left, left),
+    table.header[*Thẻ giao diện*][*Chức năng chính*],
+    [*Camera*], [Kết nối HTTP relay A03s (`:8123`), hiệu chỉnh homography, nhận dạng năm vật và năm ô khuôn, vận hành chế độ gắp – thả tự động (Mục 4.7) và theo dõi trạng thái từng ô.],
+    [*Khớp*], [Điều khiển trực tiếp sáu trục J1–J6 bằng thanh trượt, nút dừng khẩn cấp, đưa về tư thế chuẩn và quan sát mô hình 3D đồng bộ thời gian thực.],
+    [*Dạy*], [Ghi lại chuỗi tư thế (*teach-and-playback*), quản lý toạ độ ô khuôn và phát lại các bài dạy đã lưu cục bộ trong `localStorage`.],
+    [*Nhật ký*], [Hiển thị luồng lệnh Serial gửi/nhận, thông số hiệu chỉnh và nhật ký lỗi, có nút sao chép nhanh phục vụ gỡ lỗi thực nghiệm.],
+  ),
+  caption: [Các thẻ chức năng chính của trang web điều khiển `web/control`],
+) <tab:web-control-tabs>
 
 #photo-figure(
   grid(columns: (auto, auto), column-gutter: 14pt, align: center + horizon,
@@ -281,9 +331,37 @@ Hệ thống dùng *hai nguồn độc lập*:
   caption: [Trang web điều khiển. Trái: thẻ điều khiển từng khớp và nút dừng. Phải: hình ảnh camera khi vận hành; chương trình đã nhận dạng năm ô của khuôn và xác định ô trứng đã có vật. Các dấu cộng là điểm hiệu chỉnh camera],
 ) <fig:photo-ext>
 
-Ngoài ra, nhóm thiết kế hai phương thức điều khiển thủ công: tay cầm Xbox và mô hình thu nhỏ gắn sáu biến trở. Khi người dùng xoay mô hình thu nhỏ, cánh tay robot chuyển động theo (@fig:mini-hinh).
+Ngoài giao diện web, nhóm thiết kế thêm hai phương thức điều khiển thủ công: tay cầm Xbox và mô hình thu nhỏ gắn sáu biến trở WH148 qua mạch đa hợp CD74HC4067. Khi người dùng xoay mô hình thu nhỏ, cánh tay robot chuyển động theo (@fig:mini-hinh).
 
 #figure(
   image("../assets/mo-hinh-thu-nho.png", height: 6.5cm),
   caption: [Mô hình điều khiển thu nhỏ, dựng từ bản thiết kế 3D. Mỗi khớp có một biến trở để đo góc],
 ) <fig:mini-hinh>
+
+=== Trang web hướng dẫn lắp ráp 3D (`web/manual`)
+
+Để hỗ trợ lắp ráp chính xác 23 tệp STL, lịch vít tự taro và sơ đồ đấu nối mà không phải mở phần mềm CAD nặng, nhóm xây dựng ứng dụng web hướng dẫn lắp ráp 3D tương tác (`web/manual`) trên nền Three.js [16] (`GLTFLoader`, `OrbitControls`). Dữ liệu mô hình và kịch bản từng bước được xuất trực tiếp từ thiết kế SolidWorks; giao diện hoạt động tốt trên cả máy tính và điện thoại, kèm thanh tiến độ, nút phát lại hoạt ảnh bước lắp (`R`) và căn lại khung nhìn (`F`).
+
+@tab:web-manual-modes tóm tắt ba chế độ hoạt động của trang và @fig:web-manual trình bày hai khung nhìn tiêu biểu.
+
+#figure(
+  table(
+    columns: (1.05fr, 1.35fr, 2.3fr),
+    align: (left, left, left),
+    table.header[*Chế độ*][*Dữ liệu nguồn*][*Nội dung hướng dẫn*],
+    [*Cánh tay 5DOF*], [`open_arm_5dof_manual.glb` + `viewer.json`], [*69 bước* lắp ráp tương tác; từng bước làm nổi bật chi tiết cần gắn, hiển thị loại/số lượng vít và lưu ý kỹ thuật.],
+    [*Mini-Model*], [`mini_model.glb` + `mini_viewer.json`], [*10 bước* lắp ráp mô hình điều khiển thu nhỏ, kèm ảnh tách rời minh hoạ cho từng khớp biến trở.],
+    [*Sơ đồ nối dây*], [Bản vẽ SVG tương tác], [Hai sơ đồ lọc dây theo nhóm nguồn/tín hiệu (`WH148 + CD74HC4067` cho tay mini; `PCA9685 + 6 Servo` cho tay thật), kèm bảng chân và danh sách kiểm tra (*checklist*).],
+  ),
+  caption: [Ba chế độ hoạt động của trang web hướng dẫn lắp ráp 3D `web/manual`],
+) <tab:web-manual-modes>
+
+#figure(
+  stack(
+    dir: ttb,
+    spacing: 6pt,
+    image("../assets/web-manual-3d.png", width: 82%),
+    image("../assets/web-manual-wiring.png", width: 82%),
+  ),
+  caption: [Giao diện `web/manual`: (trên) chế độ hướng dẫn lắp ráp 3D 69 bước kèm danh sách vít; (dưới) chế độ sơ đồ nối dây tương tác kèm bảng chân và danh sách kiểm tra],
+) <fig:web-manual>
