@@ -3959,7 +3959,7 @@ const vision = (() => {
     }
     if (!ds.length) return { loi: 'cổ tay J5 không xoay tới góc cần' };
     if (lop === 'prism' && !chiGap) {                    // tam giác chỉ có 3 cách vào lỗ: đứng sai hướng thì phải kẹp hoặc thả với cổ tay xoay rất xa → nhờ quay lại, đừng gắp hỏng
-      const D = ds.filter((x) => xaJ5(x.j5) <= 33 && (x.jT == null || xaJ5(x.jT) <= 33));
+      const loc = (xa) => ds.filter((x) => xaJ5(x.j5) <= xa && (x.jT == null || xaJ5(x.jT) <= 33)), D = loc(33).length ? loc(33) : loc(45);   // góc chắc trước, không có mới cho xoay xa hơn
       if (!D.length) return { loi: 'tam giác đang đứng ở hướng khó gắp: quay nó cho MỘT CẠNH NHỌN chĩa về đế tay (mặt phẳng ở phía xa đế) rồi chạy lại' };
       ds.length = 0; ds.push(...D);
     }
@@ -3978,7 +3978,7 @@ const vision = (() => {
       return kq;                                         // tư thế thẳng đứng nhất tới được; thả thẳng, không nghiêng vật để lùa vào lỗ nữa (lúc lệch thì động tác đó bẩy khuôn đi)
     }
     if (!kq1) { const x = ds[0], u = Math.hypot(...x.c); loi = `gắp: ${haThang(x.c[0], x.c[1], cao.h, cao.phi, x.j5, NHAC, NHAC_IT, gan, cao.u).loi || `kẹp không giữ thẳng được, dời ${u < 175 ? 'ra xa' : 'lại gần'} đế 1–2 cm`}`; }
-    const uV = Math.hypot(...P); if (uV < 150) loi = `quá gần đế, tay không giữ kẹp thẳng được: dời vật ra xa đế thêm ${Math.ceil((155 - uV) / 10)} cm`;
+    const uV = Math.hypot(...P); if (uV < 150 && (!kq1 || /^thả/.test(loi))) loi = `quá gần đế, tay không giữ kẹp thẳng được: dời vật ra xa đế thêm ${Math.ceil((155 - uV) / 10)} cm`;
     return { ...(kq1 || {}), loi };
   }
   // CHỤP trước khi thả / sau khi thả (tay đều đứng thẳng) → tìm vật đang ĐỨNG TRÊN MẶT KHUÔN gần lỗ của nó. Vật với khuôn cùng màu nên không
@@ -4721,9 +4721,12 @@ const vision = (() => {
     if (chay) return; if (!kiemTra()) { $('ngTimKq').textContent = '⚠ ' + $('vsInfo').textContent; return; }
     baoTim('Đang tìm vật…');
     setTimeout(() => { const e = tuTimVat(true), D = nguon().diem; if (e) { baoTim(`⚠ Chưa tìm được: ${e}.`); return; }
-      const co = THU_TU.filter((k) => D[k] && D[k].co), xong = trongLo(), thieu = THU_TU.filter((k) => !co.includes(k) && !xong.includes(k)), xa = co.map((k) => [k, poseNguon(k).loi]).filter((v) => v[1]);
+      const co = THU_TU.filter((k) => D[k] && D[k].co), xong = trongLo(), thieu = THU_TU.filter((k) => !co.includes(k) && !xong.includes(k)), loK = (cfg.khuonLo || []).filter((h) => h.lop && !h.trung && co.includes(h.lop)),
+        // khuôn xa hoặc gần đế quá thì vật nào cũng vướng: nói một câu về khuôn, lấy lỗ lệch nhiều nhất; còn lại chỉ kể vật nào GẮP không được
+        xaK = loK.map((h) => [Math.hypot(...h.c), h]).filter(([u, h]) => loiKhuon(u) && (h.lop !== 'egg' || u < 150 || u > 215)).sort((a, b) => Math.abs(b[0] - 170) - Math.abs(a[0] - 170))[0],
+        xa = co.map((k) => { const l = poseNguon(k).loi; return [k, xaK && l && !/^tam giác/.test(l) ? poseNguon(k, true).loi : l]; }).filter((v) => v[1]);
       const sat = co.flatMap((k, i) => co.slice(i + 1).filter((q) => Math.hypot(D[k].xy[0] - D[q].xy[0], D[k].xy[1] - D[q].xy[1]) < 45).map((q) => ` ⚠ ${LOP[k]} và ${LOP[q]} đứng sát nhau: kẹp không chui vào được và góc xoay đo kém, tách ra 5 cm.`));
-      baoTim(`Đã thấy ${co.length} vật trên bàn: ${co.map((k) => LOP[k]).join(', ')}.${xong.length ? ` Đã nằm trong khuôn: ${xong.map((k) => LOP[k]).join(', ')}.` : ''}${thieu.length ? ` Chưa thấy: ${thieu.map((k) => LOP[k]).join(', ')}.` : ''}${xa.map(([k, l]) => ` ⚠ ${LOP[k]}: ${l}.`).join('')}${sat.join('')} Nhìn hình: tên phải nằm đúng trên từng vật.`); }, 30);
+      baoTim(`${xaK ? `⚠ Khuôn chưa đúng chỗ: ${loiKhuon(xaK[0])}. ` : ''}Đã thấy ${co.length} vật trên bàn: ${co.map((k) => LOP[k]).join(', ')}.${xong.length ? ` Đã nằm trong khuôn: ${xong.map((k) => LOP[k]).join(', ')}.` : ''}${thieu.length ? ` Chưa thấy: ${thieu.map((k) => LOP[k]).join(', ')}.` : ''}${xa.map(([k, l]) => ` ⚠ ${LOP[k]}: ${l}.`).join('')}${sat.join('')} Nhìn hình: tên phải nằm đúng trên từng vật.`); }, 30);
   });
   const doiKep = (lop) => (nguon().doi || {})[lop] || [0, 0];
   function chieuAnh(xy, dx, dy) {                       // hướng trên hình (dx, dy) → véc-tơ 1 mm trên bàn
