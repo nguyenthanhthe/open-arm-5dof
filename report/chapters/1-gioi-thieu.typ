@@ -90,8 +90,4 @@ Nhóm đã có một cánh tay 4 khớp. Phiên bản trong báo cáo này có 5
 
 Tay kẹp dựa trên thiết kế mã nguồn mở của Techniccontroller (giấy phép MIT) [8]. Nhóm sửa lại đế kẹp, thanh trượt và bánh răng để in được không cần vật liệu đỡ và bắt được vít tự ren.
 
-Các phần còn lại do nhóm tự làm: thân cánh tay, giá đỡ camera, chương trình tính góc khớp, chương trình trên Arduino, mô phỏng và trang web điều khiển.
-
-== Cách đọc báo cáo
-
-Các chương 2 đến 5 mở đầu bằng khung *Ý chính*. Người đọc nhanh chỉ cần xem các khung này, các hình và phần Kết luận. Chi tiết dành cho người muốn làm lại sản phẩm, như danh sách tệp in và vị trí từng loại vít, nằm ở Phụ lục. Toàn bộ tệp của đề tài có tại #link("https://github.com/nguyenthanhthe/open-arm-5dof").
+Các phần còn lại do nhóm tự làm: thân cánh tay, giá đỡ camera, chương trình tính góc khớp, chương trình trên Arduino, mô phỏng và trang web điều khiển. Toàn bộ tệp của đề tài có tại #link("https://github.com/nguyenthanhthe/open-arm-5dof").
