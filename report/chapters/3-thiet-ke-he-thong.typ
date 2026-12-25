@@ -144,7 +144,7 @@ Servo J6 dẫn động một bánh răng, làm hai ngón kẹp trượt ngược
 
 #photo-figure(
   photo-box(
-    img-content: if photo-config.wrist-gripper.enabled { image("../assets/photos/" + photo-config.wrist-gripper.filename, height: 4.6cm) },
+    img-content: if photo-config.wrist-gripper.enabled { image("../assets/photos/" + photo-config.wrist-gripper.filename, height: 5.6cm) },
     enabled: photo-config.wrist-gripper.enabled,
     filename: photo-config.wrist-gripper.filename,
     hint: photo-config.wrist-gripper.hint,
@@ -241,8 +241,9 @@ Hệ thống dùng *hai nguồn độc lập*:
   grid(
     columns: (1fr, 1fr),
     column-gutter: 10pt,
+    align: horizon,
     photo-box(
-      img-content: if photo-config.full-arm.enabled { image("../assets/photos/" + photo-config.full-arm.filename, height: 7.5cm) },
+      img-content: if photo-config.full-arm.enabled { image("../assets/photos/" + photo-config.full-arm.filename, height: 9cm) },
       enabled: photo-config.full-arm.enabled,
       filename: photo-config.full-arm.filename,
       hint: photo-config.full-arm.hint,
@@ -258,7 +259,7 @@ Hệ thống dùng *hai nguồn độc lập*:
       width: 100%,
     ),
   ),
-  caption: [Ảnh thật: (trái) toàn cảnh cánh tay; (phải) mạch điện],
+  caption: [Ảnh thật: (trái) toàn cảnh cánh tay; (phải) mạch PCA9685 cắm chồng lên Arduino Uno (đã tách nền)],
 ) <fig:photo-arm-elec>
 
 == Camera và giao diện điều khiển

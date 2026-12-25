@@ -17,7 +17,7 @@
     hint: "Cận cảnh cổ tay và tay kẹp, thấy rõ hai ngón.",
   ),
   electronics-base: (
-    enabled: false,
+    enabled: true,
     filename: "photo_03_electronics_base.jpg",
     hint: "Cận cảnh Arduino, mạch PCA9685, dây nguồn 6 V và sáu dây servo.",
   ),
