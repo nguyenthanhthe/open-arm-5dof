@@ -139,7 +139,7 @@ def fig_architecture():
     box(73.5, 14.6, 25.0, 4.9, "Ngón kẹp song song", "Mở 0–45 mm · 5 vật thử", fc="#fef3c7", ec=AMBER)
 
     # Hàng dưới: Nguồn & Camera
-    box(3.2, 2.0, 25.5, 7.6, "Camera Galaxy A03s", "Giá đỡ chân đế #4 (FOV 54.6°)\nGóc chúc 71.18° · USB ADB", fc="#f8fafc", ec=SLATE)
+    box(3.2, 2.0, 25.5, 7.6, "Camera Galaxy A03s", "Giá đỡ đặt đối diện cánh tay\nNhìn từ trên xuống · USB ADB", fc="#f8fafc", ec=SLATE)
     box(35.5, 2.0, 27.0, 7.6, "Nguồn logic USB 5 V", "Cấp riêng Arduino Uno R3\n(tách biệt nguồn công suất)", fc="#f8fafc", ec=TEAL)
     box(69.5, 2.0, 29.0, 7.6, "Nguồn 6.0 V / ≥ 5 A", "Cấp trực tiếp cầu đấu V+/GND\nshield PCA9685 (khuyên 8–10 A)", fc=LIGHT_RED, ec=RED, tc=RED)
 

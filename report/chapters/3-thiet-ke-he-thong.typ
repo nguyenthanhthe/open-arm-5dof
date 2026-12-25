@@ -5,7 +5,7 @@
 
 == Kiến trúc tổng thể
 
-Hệ thống `open_arm_5dof` được tổ chức theo kiến trúc phân lớp rõ ràng gồm ba tầng chức năng: (i) tầng giao diện điều khiển và nhận thức (ứng dụng Web Control qua WebSerial, script tay cầm Xbox hoặc tay điều khiển mini-model 6× biến trở WH148 tuỳ chọn, kết hợp camera Samsung Galaxy A03s gắn chân đế quan sát từ trên cao); (ii) tầng xử lý nhúng và điều chế xung (Arduino Uno R3 giao tiếp USB Serial `115 200 bps` nối với shield PCA9685 16 kênh qua bus I2C `400 kHz`); và (iii) tầng cơ cấu chấp hành cùng kết cấu cơ khí (bốn servo MG996R cho J1–J4, hai servo MG90S cho J5–J6, cấp nguồn công suất riêng `6.0 V / ≥ 5 A`).
+Hệ thống `open_arm_5dof` được tổ chức theo kiến trúc phân lớp rõ ràng gồm ba tầng chức năng: (i) tầng giao diện điều khiển và nhận thức (ứng dụng Web Control qua WebSerial, script tay cầm Xbox hoặc tay điều khiển mini-model 6× biến trở WH148 tuỳ chọn, kết hợp camera Samsung Galaxy A03s trên giá đỡ đặt đối diện cánh tay, quan sát từ trên cao); (ii) tầng xử lý nhúng và điều chế xung (Arduino Uno R3 giao tiếp USB Serial `115 200 bps` nối với shield PCA9685 16 kênh qua bus I2C `400 kHz`); và (iii) tầng cơ cấu chấp hành cùng kết cấu cơ khí (bốn servo MG996R cho J1–J4, hai servo MG90S cho J5–J6, cấp nguồn công suất riêng `6.0 V / ≥ 5 A`).
 
 @fig:kien-truc trình bày sơ đồ khối liên kết tín hiệu và nguồn điện giữa các tầng; @fig:cad-zero hiển thị mô hình lắp ráp hoàn chỉnh ở tư thế tham chiếu $q = 0$.
 
@@ -15,8 +15,8 @@ Hệ thống `open_arm_5dof` được tổ chức theo kiến trúc phân lớp 
 ) <fig:kien-truc>
 
 #figure(
-  image("../assets/mo-hinh-lap-rap-stl.png", width: 74%),
-  caption: [Mô hình lắp ráp 3D `open_arm_5dof` ở tư thế chuẩn đứng thẳng ($q = 0$) kèm giá đỡ camera Galaxy A03s, dựng từ các chi tiết của bộ STL hiện tại],
+  image("../assets/mo-hinh-lap-rap-stl.png", width: 66%),
+  caption: [Mô hình lắp ráp 3D `open_arm_5dof` ở tư thế chuẩn đứng thẳng ($q = 0$) và giá đỡ camera Galaxy A03s đặt đối diện, theo cách bố trí khi thử nghiệm (không lắp bốn chân đế, giá đỡ đã bỏ thanh nối vào đế)],
 ) <fig:cad-zero>
 
 == Lựa chọn cơ cấu chấp hành và thiết kế cơ khí
@@ -72,7 +72,7 @@ Toàn bộ kích thước tham số được quản lý thống nhất trong t�
 
 === Kết cấu đế tháp hai tầng tích hợp điện tử
 
-Tháp đế `01_base_tower` có dạng trụ tròn đường kính ngoài `Ø108 mm`, lòng trong `Ø102 mm` (thành dày `3 mm`), cao `83 mm`, liên kết với bốn chân vươn `01_base_leg` bằng `8×` vít `M4×12` tự taro (ăn ren `6.00 mm`). Bố trí hai tầng trong lòng tháp giúp che kín mạch điều khiển và rút ngắn dây servo:
+Tháp đế `01_base_tower` có dạng trụ tròn đường kính ngoài `Ø108 mm`, lòng trong `Ø102 mm` (thành dày `3 mm`), cao `83 mm`, quanh đáy có bốn tai ngắn. Bộ STL có thêm bốn chân vươn `01_base_leg` bắt vào các tai này bằng `8×` vít `M4×12` tự taro; bản đang dùng không lắp chân vươn để có chỗ đặt khuôn và vật quanh đế. Bố trí hai tầng trong lòng tháp giúp che kín mạch điều khiển và rút ngắn dây servo:
 - *Tầng 1 (sàn tháp):* Bo Arduino Uno R3 gắn trên 4 trụ cao `4 mm` (tâm lỗ `Ø3.18 mm`), cố định bằng `2× M3×6` ở hai lỗ xa cổng và `2` chốt định vị in `Ø2.9 mm` tại hai lỗ sát cổng USB/jack nguồn. Cửa sổ USB-B kích thước `13 × 12 mm` mở sát sàn với hốc ngoài `17 × 15 mm`. Shield PCA9685 cắm chồng trực tiếp bên trên, cách vỏ USB-B `0.1 mm` (dán băng cách điện bảo vệ). Jack DC `Ø12 mm` trên thành `+Z` (`y = 45 mm`) cấp thẳng vào cầu đấu `V+ / GND`.
 - *Tầng 2 (sàn đỡ servo J1):* Tấm `01_base_deck` (`Ø101 × 8 mm`) tháo rời được, tựa trên 4 cột `Ø10 mm` và khoá bằng `4× M4×12` (ăn ren `8.00 mm`, dùng lục giác `3 mm`). Mặt tựa tai servo ở `y = 67.8 mm`, đáy thân MG996R dừng ở `y = 39.5 mm`, giữ khe hở `1.6 mm` phía trên đỉnh shield.
 
@@ -241,7 +241,7 @@ Mạch điều khiển chính gồm Arduino Uno R3 [6] cắm chồng shield PCA9
 
 Bên cạnh phần cứng cốt lõi, nhóm phát triển kèm ba phân hệ mở rộng hỗ trợ thao tác, ghi hình và tạo nền tảng nâng cấp vòng kín:
 1. *Tay điều khiển mini-model 6× biến trở WH148:* Đồng cấu hình khớp với cánh tay thật, đọc luân phiên `6` biến trở `10 kΩ` qua mạch dồn kênh tương tự `CD74HC4067` (chân `VCC → 5V`, `GND/EN → GND`, `SIG → A0`, `S0–S3 → D2–D5`, sáu chân giữa biến trở vào `C0–C5`).
-2. *Giá đỡ camera Samsung Galaxy A03s 4-module:* Neo cứng vào chân tháp số 4 tại `(X, Z) = (154, 146) mm`, chia thành 4 khối in PETG không support (`base`, `mast_low`, `mast_high`, `cradle_boom`) ghép bằng `6× M4×12` tự taro (ăn ren `7.4 mm`). Theo `cad/params.json`, tâm ống kính đặt tại `(165.0, 440.0, 150.0) mm`, hướng xuống tâm vùng gắp `(165.0, 0.0, 0.0) mm` với góc chúc `71.18°` (FOV `69.6° × 54.6°`). Sai số thị sai ở cao độ vật `25 ± 1.5 mm` đạt `0.54 mm` tại tâm và `1.03 mm` tại góc xấu nhất vùng gắp. Kiểm bền tay vươn cho $sigma_"max" = 7.766" MPa"$ (`FoS = 6.44`).
+2. *Giá đỡ camera Samsung Galaxy A03s 4-module:* Chia thành 4 khối in PETG không support (`base`, `mast_low`, `mast_high`, `cradle_boom`) ghép bằng `6× M4×12` tự taro (ăn ren `7.4 mm`). Bản thiết kế ban đầu neo giá vào chân đế số 4 ở bên hông. Khi lắp thực tế, thanh nối này được bỏ và giá đứng riêng đối diện cánh tay để không vướng vùng gắp; vị trí ống kính thực tế nêu ở Mục 5.5 và được hiệu chỉnh lại bằng camera. Các số liệu sau ứng với vị trí thiết kế ban đầu: theo `cad/params.json`, tâm ống kính đặt tại `(165.0, 440.0, 150.0) mm`, hướng xuống tâm vùng gắp `(165.0, 0.0, 0.0) mm` với góc chúc `71.18°` (FOV `69.6° × 54.6°`). Sai số thị sai ở cao độ vật `25 ± 1.5 mm` đạt `0.54 mm` tại tâm và `1.03 mm` tại góc xấu nhất vùng gắp. Kiểm bền tay vươn cho $sigma_"max" = 7.766" MPa"$ (`FoS = 6.44`).
 3. *Ứng dụng Web Control và tay cầm Xbox:* Giao diện tĩnh `web/control/` kết nối Arduino Uno qua *WebSerial*, hỗ trợ giải IK thời gian thực, dạy góc qua MediaPipe, nút dừng khẩn cấp `E-STOP` (`!`) và chế độ *gắp – thả tự động bằng camera* A03s: tự nhận năm ô của khay, tự tìm vật đặt trên bàn rồi đưa từng vật vào đúng ô (Mục 4.6, @fig:photo-ext). Script `tools/open_arm_gamepad.py` điều khiển mượt bằng tay cầm Xbox (vùng chết `0.12`, đường cong nhạy bậc hai).
 
 #figure(

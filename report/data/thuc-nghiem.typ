@@ -9,7 +9,7 @@
   full-arm: (
     enabled: false,
     filename: "photo_01_full_arm.jpg",
-    hint: "Góc 3/4 toàn cảnh cánh tay open_arm_5dof đã lắp hoàn chỉnh trên bàn (đế tháp 4 chân, 5 khớp, tay kẹp, dây đi gọn mặt sau).",
+    hint: "Góc 3/4 toàn cảnh cánh tay open_arm_5dof đã lắp hoàn chỉnh trên bàn (đế tháp, 5 khớp, tay kẹp, dây đi gọn mặt sau).",
   ),
   wrist-gripper: (
     enabled: false,

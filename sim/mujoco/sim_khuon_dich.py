@@ -60,19 +60,6 @@ def thanh_lo(P, x0, vat, day=5.0):
 def so(v): return " ".join(f"{x:.6f}" for x in np.ravel(v))
 
 
-# Ống kính A03s trên bàn thử, ước lượng từ khung hình ngày 25/12/2026 (khuôn và nóc đế làm mốc): phía trước đế, nhìn ngược về đế.
-# Chỉ để hiển thị, không ảnh hưởng va chạm. Giá đỡ theo thiết kế cũ ở chân số 4 không còn dùng nên bỏ khỏi cảnh.
-ONG_KINH, NHIN = np.array([.155, .050, .408]), np.array([.066, .031, 0.])
-
-
-def dien_thoai():
-    z = ONG_KINH - NHIN; z /= np.linalg.norm(z); x = np.cross([-1., 0, 0], z); x /= np.linalg.norm(x); y = np.cross(z, x)
-    c = ONG_KINH + .066 * x + .026 * y + .006 * z; truc = so([*x, *y])
-    return (f'<camera name="a03s_that" pos="{so(ONG_KINH)}" xyaxes="{truc}" fovy="42.8"/>'
-            f'<body name="a03s" pos="{so(c)}" xyaxes="{truc}"><geom type="box" size="0.0821 0.03795 0.00455" rgba="0.09 0.10 0.13 1" contype="0" conaffinity="0"/>'
-            '<geom type="box" pos="0 0 0.0047" size="0.075 0.034 0.0003" rgba="0.10 0.30 0.50 1" contype="0" conaffinity="0"/></body>')
-
-
 def dung_canh(khay="moi") -> str:
     tep, khe, vat, r_trung = KHAY[khay]
     x = (BUILD / "open_arm_5dof_scene.xml").read_text(encoding="utf-8")
@@ -80,8 +67,7 @@ def dung_canh(khay="moi") -> str:
     x = re.sub(r'\s*<mesh name="(block_|shape_)[^\n]*', "", x)
     x = re.sub(r'(<geom name="pad_[ab]"[^\n]*friction=")[^"]*', rf"\g<1>{MU} 0.005 0.0001", x)
     x = re.sub(r'<body name="(turret|upper|forearm|wrist|hand|finger_a|finger_b)"', r'\g<0> gravcomp="1"', x)  # tay thật đã bù võng khi hiệu chỉnh
-    x = re.sub(r'\s*<geom [^>]*mesh="pa03s_stand[^>]*/>', "", x); x = re.sub(r'\s*<camera name="a03s_cam"[^>]*/>', "", x)
-    x = re.sub(r'<body name="galaxy_a03s".*?</body>', "", x, flags=re.S); x = re.sub(r'\s*<geom name="vision_zone"[^>]*/>', "", x)
+    x = re.sub(r'\s*<geom name="vision_zone"[^>]*/>', "", x)
     # MG90S 1,8 kgf.cm, bánh răng R 8,4 mm kéo hai thanh răng, hiệu suất 0,5 x 0,8: mỗi ngón ép tối đa khoảng 4,2 N
     x, n = re.subn(r'(name="act_J6[ab]" joint="J6_[ab]") kp="120" kv="8.0" forcerange="-12 12"', rf'\1 kp="2500" kv="25" forcerange="-{EP} {EP}"', x); assert n == 2
     luoi, than, thanh = ['<mesh name="khuon" file="%s" scale="0.001 0.001 0.001"/>' % (STL / tep).as_posix(),
@@ -98,7 +84,7 @@ def dung_canh(khay="moi") -> str:
                     f'density="700" friction="{MU} 0.005 0.0001" condim="4" solref="0.004 1"/></body>')
     khuon = (f'<body name="khuon" pos="{KHUON_X} 0 0" euler="0 0 1.5707963"><geom type="mesh" mesh="khuon" pos="0 0 0" contype="0" conaffinity="0" rgba="0.20 0.27 0.75 1"/>'
              f'<geom type="box" pos="0 0 0.003" size="0.110 0.026 0.003" rgba="0 0 0 0" friction="{MU} 0.005 0.0001" group="4"/>' + "\n".join(thanh) + "</body>")
-    x = x.replace("@@", dien_thoai() + khuon + "\n" + "\n".join(than)).replace("  </asset>", "\n".join(luoi) + "\n  </asset>")
+    x = x.replace("@@", khuon + "\n" + "\n".join(than)).replace("  </asset>", "\n".join(luoi) + "\n  </asset>")
     x = x.replace("</mujoco>", '<equality><joint joint1="J6_a" joint2="J6_b" polycoef="0 1 0 0 0" solref="0.004 1"/></equality>\n</mujoco>')
     p = BUILD / f"khuon_{khay}_scene.xml"; p.write_text(x, encoding="utf-8")
     return str(p)
@@ -201,7 +187,7 @@ def hinh(xml, hat):
     """Video 1280 x 720 và lưới 6 khung hình của một lượt không sai số."""
     from PIL import Image, ImageDraw, ImageFont
     m = _mo.setdefault(xml, mujoco.MjModel.from_xml_path(xml)); r = mujoco.Renderer(m, 720, 1280); chu_f = ImageFont.truetype("arial.ttf", 34)
-    cam = mujoco.MjvCamera(); cam.lookat[:] = [.07, .02, .19]; cam.distance = .82; cam.azimuth = 200; cam.elevation = -22
+    cam = mujoco.MjvCamera(); cam.lookat[:] = [.12, .03, .19]; cam.distance = .82; cam.azimuth = 128; cam.elevation = -22
     m.light_diffuse[:] *= .55; m.vis.headlight.ambient[:] = .38
     opt = mujoco.MjvOption(); opt.geomgroup[4] = 0; anh = []
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1280x720", "-r", "30", "-i", "-", "-c:v", "libx264",
@@ -210,7 +196,7 @@ def hinh(xml, hat):
         r.update_scene(d, cam, opt); a = r.render().copy(); ff.stdin.write(a.tobytes()); anh.append((chu, a))
     d0 = []
     def khung0(m, d, chu):
-        if not d0: r.update_scene(d, "a03s_that", opt); d0.append(1); Image.fromarray(r.render()).save(BUILD / "goc_a03s.png")
+        if not d0: r.update_scene(d, "a03s_cam", opt); d0.append(1); Image.fromarray(r.render()).save(BUILD / "goc_a03s.png")
         khung(m, d, chu)
     kq, _ = mot_luot(xml, hat, khung=khung0); ff.stdin.close(); ff.wait()
     lay = [("Chup hinh", "Trước khi gắp")] + [(f"{t}: Dua vao o", n) for t, n in zip(TEN, ("Khối trụ", "Khối vuông", "Lục giác", "Tam giác", "Trứng"))]

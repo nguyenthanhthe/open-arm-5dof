@@ -38,14 +38,14 @@ Trước khi đo đạc trên robot thật, toàn bộ các thành phần cơ kh
 
 == Mô phỏng vật lý 3D trên MuJoCo
 
-Để kiểm tra động lực học tiếp xúc giữa má kẹp và các hình dạng vật thể trước khi chạy thực tế, nhóm xây dựng cảnh mô phỏng vật lý 3D trên *MuJoCo* [9] (`sim/mujoco/build_mujoco_scene.py`, `run_mujoco_demo.py`) gồm lưới STL thật của `open_arm_5dof`, giá đỡ camera Samsung Galaxy A03s (khung hình phụ góc nhìn từ trên cao — *PiP*, FOV `54.6°`), khay phân loại 5 ô và 5 vật thể mẫu. @fig:mujoco trình bày lưới khung hình trích từ video `open_arm_5dof_mujoco_a03s_5objects.mp4` (`1280 × 720 @ 30 fps`, `31.0 s`).
+Để kiểm tra động lực học tiếp xúc giữa má kẹp và các hình dạng vật thể trước khi chạy thực tế, nhóm xây dựng cảnh mô phỏng vật lý 3D trên *MuJoCo* [9] (`sim/mujoco/build_mujoco_scene.py`, `run_mujoco_demo.py`) gồm lưới STL thật của `open_arm_5dof`, giá đỡ camera Samsung Galaxy A03s (khung hình phụ góc nhìn từ trên cao — *PiP*, FOV dọc `39.6°`, ước lượng từ hình thật), khay phân loại 5 ô và 5 vật thể mẫu. @fig:mujoco trình bày lưới khung hình trích từ video `open_arm_5dof_mujoco_a03s_5objects.mp4` (`1280 × 720 @ 30 fps`, `31.0 s`).
 
 #figure(
   image("../../sim/mujoco/demo_5objects_keyframes_grid.png", width: 92%),
   caption: [Chuỗi khung hình mô phỏng vật lý 3D trên MuJoCo: gắp và thả thành công 5/5 vật vào đúng ô khay kèm góc nhìn camera overhead Galaxy A03s],
 ) <fig:mujoco>
 
-*Giải thích phạm vi mô phỏng:* Giá đỡ camera trong cảnh này đặt theo thiết kế ban đầu, khác vị trí camera khi thử trên robot thật (Mục 5.5). Cảnh MuJoCo hiển thị các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Phần va chạm được đơn giản hoá: mỗi ô khay là một hộp chữ nhật rộng hơn ô thật, khối lục giác, lăng trụ và trứng được thay bằng hình trụ. Vì vậy mô phỏng chỉ kiểm tra quỹ đạo và khả năng giữ vật, chưa kiểm tra việc lắp vừa vào ô. Mục 5.2.1 bổ sung phần này với lỗ khuôn đúng kích thước. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
+*Giải thích phạm vi mô phỏng:* Cảnh được bố trí như bàn thử thật: đế không lắp chân vươn, giá đỡ camera đứng đối diện cánh tay. Cảnh MuJoCo hiển thị các tệp STL của năm vật thử và khay `shape_sorter_tray.stl`; quả trứng có *đáy phẳng* (`block_egg_flat_bottom.stl`) nên tự đứng trên bàn. Bốn khối đứng thẳng trong ô, riêng quả trứng nằm nghiêng vì ô mô phỏng rộng hơn trứng. Kết quả xác nhận cơ cấu tay kẹp giữ chắc 5/5 vật dưới trọng lực và va chạm cứng, di chuyển mượt không văng vật, đồng thời góc nhìn camera A03s bao quát trọn vùng thao tác. Phần va chạm được đơn giản hoá: mỗi ô khay là một hộp chữ nhật rộng hơn ô thật, khối lục giác, lăng trụ và trứng được thay bằng hình trụ. Vì vậy mô phỏng chỉ kiểm tra quỹ đạo và khả năng giữ vật, chưa kiểm tra việc lắp vừa vào ô. Mục 5.2.1 bổ sung phần này với lỗ khuôn đúng kích thước. Khả năng gắp trên robot thật được trình bày ở Mục 5.4 và 5.5.
 
 === Mô phỏng thả vật vào khuôn đích với lỗ đúng kích thước
 
@@ -81,12 +81,12 @@ Cảnh thứ hai (`sim/mujoco/sim_khuon_dich.py`) dùng khuôn đích `khuon_2_d
 - Với độ lệch chuẩn `1.0 mm` và `2°`, khuôn đích vẫn nhận đủ năm vật trong `28/30` lượt, còn khay gốc không có lượt nào đủ năm vật. Miệng vát và khe rộng hơn giúp vật lệch tự trượt vào ô.
 - Ở mức `1.5 mm` và `3°`, khuôn đích chỉ còn `13/30` lượt đủ năm vật; tam giác khó nhất (`20/30`). Sai số hiệu chỉnh trên bàn thật là `3.3 mm` (Mục 5.5), lớn hơn mức này. Vì vậy riêng việc đổi khuôn chưa đủ, vẫn cần giảm sai số hoặc để camera kiểm tra và gắp lại.
 
-*Giới hạn:* Đây là kết quả mô phỏng, khuôn đích chưa được thử trên robot thật. Mô phỏng coi servo bám đúng lệnh, chưa có độ rơ và độ võng, chưa có bước nhận dạng bằng camera và chưa xét va chạm giữa thân tay với vật. Các sai số đó được thay gần đúng bằng sai số ngẫu nhiên nói trên. Điện thoại trong @fig:mujoco-khuon đặt theo vị trí ước lượng từ hình camera ngày `25/12/2026`, chỉ để minh hoạ.
+*Giới hạn:* Đây là kết quả mô phỏng, khuôn đích chưa được thử trên robot thật. Mô phỏng coi servo bám đúng lệnh, chưa có độ rơ và độ võng, chưa có bước nhận dạng bằng camera và chưa xét va chạm giữa thân tay với vật. Các sai số đó được thay gần đúng bằng sai số ngẫu nhiên nói trên. Giá đỡ và điện thoại trong @fig:mujoco-khuon đặt theo vị trí ước lượng từ hình camera ngày `25/12/2026`, chỉ để minh hoạ.
 
 == Thiết lập thử nghiệm trên robot thật
 
 Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm năm bước chuẩn hoá:
-1. *Cố định đế và cấp nguồn:* Bắt chặt chân đế lên mặt bàn phẳng, kiểm tra nguồn DC `6.0 V / ≥ 5 A` cấp riêng vào cầu đấu `V+ / GND` của shield PCA9685, cáp USB nối Arduino Uno R3 với máy tính.
+1. *Cố định đế và cấp nguồn:* Cố định tháp đế trên mặt bàn phẳng, kiểm tra nguồn DC `6.0 V / ≥ 5 A` cấp riêng vào cầu đấu `V+ / GND` của shield PCA9685, cáp USB nối Arduino Uno R3 với máy tính.
 2. *Hiệu chuẩn góc giữa từng servo:* Nạp `firmware/open_arm_calibrate_90` (cấu hình dao động `27 MHz`) để giữ 6 servo tại `1500 µs`, gắn đĩa horn nhôm 25T thẳng đứng; sau đó nạp `open_arm_5dof.ino` và tinh chỉnh bằng lệnh `R a us` (@tab:pca-channels).
 3. *Kiểm tra tay kẹp:* Lắp cặp ngón `10_tc_finger_a/b`, gửi `G 0` và `G 45` để kiểm tra hai ngón khép chạm giữa và mở đủ `45 mm`.
 4. *Bố trí vùng cấp phôi và khay thả:* Đặt vùng cấp 5 vật (Trứng, Lăng trụ tam giác, Lục giác, Lập phương, Trụ) và khay đích trong vùng tối ưu `R = 147 – 227 mm` (`ϕ ∈ [170°, 180°]`); nếu xê dịch khay thì cho camera nhận lại ô trên `web/control/`.
@@ -146,7 +146,7 @@ Quy trình chuẩn bị và đo đạc trên phần cứng `open_arm_5dof` gồm
 
 Phần này ghi lại kết quả chạy thuật toán ở Mục 4.6 trên robot thật ngày `25/12/2026`. Vật thử là bộ khối ở @tab:stl-vat-thu, cùng khay `shape_sorter_tray.stl` có khe hở `0.55 mm` mỗi bên ở bốn ô hình học và `2 mm` ở ô trứng. Hai lượt chạy dưới đây dùng trứng và khối trụ.
 
-*Vị trí camera:* Khi thử, điện thoại đặt phía trước đế và nhìn ngược về phía đế, khác vị trí bên hông của thiết kế ở Mục 3.5. Ước lượng từ khung hình, ống kính cách trục đế khoảng `15 cm`, lệch ngang khoảng `5 cm` và cao khoảng `37–45 cm`.
+*Vị trí camera:* Giá đỡ đứng đối diện cánh tay, điện thoại nhìn ngược về phía đế. Ước lượng từ khung hình, ống kính cách trục đế khoảng `16 cm`, lệch ngang khoảng `6 cm`; chiều cao theo giá đỡ khoảng `44 cm`.
 
 *Hiệu chỉnh:* Cánh tay đặt khối lập phương ở `10` điểm, cách trục đế từ `152` tới `231 mm` (ước lượng qua camera). Sai số trung bình bình phương của phép đổi từ ảnh sang mặt bàn là `3.3 mm`.
 

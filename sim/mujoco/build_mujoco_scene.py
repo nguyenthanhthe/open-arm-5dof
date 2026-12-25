@@ -25,6 +25,28 @@ R_C2M = np.array([
 ], dtype=np.float64)
 
 
+# Bàn thật ngày 25/12/2026: tháp đế không lắp bốn chân 01_base_leg; giá A03s đã bỏ thanh nối vào chân số 4, đặt đối diện cánh tay.
+# Vị trí ống kính và điểm nhìn trên bàn (m) ước lượng từ khung hình camera, lấy khuôn và nóc đế làm mốc.
+LENS_REAL, AIM_REAL = np.array([0.158, 0.057, 0.440]), np.array([0.067, 0.031, 0.0])
+FOVY_REAL = 39.6
+STAND_CUT_Y = -0.262    # bỏ phần chân giá có y lớn hơn mặt này (hệ MuJoCo, vị trí thiết kế)
+
+
+def cut_stand_base(m):
+    """Bỏ thanh nối và ngàm kẹp của chân giá, bịt mặt cắt."""
+    m = m.slice_plane([0, STAND_CUT_Y, 0], [0, -1, 0]); m.merge_vertices()
+    e = m.edges_sorted[trimesh.grouping.group_rows(m.edges_sorted, require_count=1)]
+    n = len(m.vertices); c = m.vertices[np.unique(e)].mean(0)
+    return trimesh.Trimesh(np.vstack([m.vertices, c]), np.vstack([m.faces, [[a, b, n] for a, b in e], [[b, a, n] for a, b in e]]), process=False)
+
+
+def stand_pose(lens_design):
+    """Góc quay quanh trục đứng và vị trí đưa giá từ chỗ thiết kế tới chỗ thật (hướng nhìn thiết kế là +Y)."""
+    d = AIM_REAL - LENS_REAL; q = np.arctan2(d[1], d[0]) - np.pi / 2
+    R = np.array([[np.cos(q), -np.sin(q), 0], [np.sin(q), np.cos(q), 0], [0, 0, 1.0]])
+    return q, LENS_REAL * [1, 1, 0] - R @ (np.asarray(lens_design) * [1, 1, 0])
+
+
 def cad_to_mj(pts: np.ndarray) -> np.ndarray:
     return pts @ R_C2M.T
 
@@ -112,7 +134,7 @@ def main():
 
     finger_bounds = {}
     for gnode in sorted(scene.graph.nodes_geometry):
-        if gnode.startswith("s_") or gnode.startswith("cable_") or gnode.startswith("power_leads") or gnode == "uno__2":
+        if gnode.startswith("s_") or gnode.startswith("cable_") or gnode.startswith("power_leads") or gnode == "uno__2" or gnode.startswith("p01_base_leg"):
             continue
         bname = base_node_name(gnode)
         if bname not in nodes_meta:
@@ -125,6 +147,9 @@ def main():
         verts_cad = trimesh.transform_points(geom.vertices, xf)
         verts_mj = cad_to_mj(verts_cad) - PIVOTS[link]
         geom.vertices = verts_mj
+        if gnode == "pa03s_stand_base":
+            geom = cut_stand_base(geom)
+            verts_mj = geom.vertices
 
         # Record fingertip bounds for exact gripper collision pads
         if gnode in ("p10_tc_finger_a", "p10_tc_finger_b"):
@@ -181,11 +206,19 @@ def main():
     # Phone dimensions: 164.2 x 75.9 x 9.1 mm -> half-sizes [0.0821, 0.03795, 0.00455]
     # Center phone in cradle X=[0.145, 0.317] -> cx=0.231, Y=[-0.215, -0.140] -> cy=-0.180, Z~0.435
     # Tilt around X axis so underside camera points down-forward toward aim_mj (-18.82 deg around X)
-    phone_pos = f"{(clo[0]+chi[0])/2:.4f} {clo[1]+0.115:.4f} {chi[2]-0.014:.4f}"
+    phone_pos = "0.2310 -0.1766 0.4376"   # ống kính cách tâm máy 66 mm theo chiều dài, 26 mm theo chiều rộng
 
     # Compute main_cam xyaxes cleanly via lookat so BOTH the A03s overhead stand+phone AND the 5-DOF arm+tray are 100% framed
-    mc_pos = np.array([0.66, 0.52, 0.52])
-    mc_tgt = np.array([0.13, -0.13, 0.21])
+    stand_q, stand_p = stand_pose(lens_mj)
+    cam_z = LENS_REAL - AIM_REAL
+    cam_z = cam_z / np.linalg.norm(cam_z)
+    cam_x = np.cross([-1.0, 0.0, 0.0], cam_z)
+    cam_x /= np.linalg.norm(cam_x)
+    cam_y = np.cross(cam_z, cam_x)
+    xyaxes = " ".join(f"{v:.5f}" for v in (*cam_x, *cam_y))
+    lens_mj = LENS_REAL
+    mc_pos = np.array([0.52, -0.66, 0.50])
+    mc_tgt = np.array([0.10, 0.03, 0.20])
     mc_fwd = (mc_tgt - mc_pos) / np.linalg.norm(mc_tgt - mc_pos)
     mc_z = -mc_fwd
     mc_x = np.cross(mc_fwd, np.array([0.0, 0.0, 1.0]))
@@ -202,9 +235,11 @@ def main():
     for name in ("shape_sorter_tray", "block_square", "block_cylinder", "block_hexagon", "block_triangle", "block_egg_flat_bottom"):
         mesh_assets.append(f'    <mesh name="{name}" file="meshes/{name}.stl"/>')
 
-    def geoms_xml(link, indent="      "):
+    def geoms_xml(link, indent="      ", stand=False):
         out = []
         for gnode, rgba in link_geoms[link]:
+            if gnode.startswith("pa03s_stand") != stand:
+                continue
             out.append(f'{indent}<geom type="mesh" mesh="{gnode}" rgba="{rgba}" contype="0" conaffinity="0"/>')
         return "\n".join(out)
 
@@ -269,7 +304,7 @@ def main():
 
     <!-- Cameras: hero 3/4 view showing arm + A03s overhead stand + phone + tray + blocks unobstructed -->
     <camera name="main_cam" pos="{main_pos_str}" xyaxes="{main_xyaxes}" fovy="45"/>
-    <camera name="a03s_cam" pos="{lens_mj[0]:.5f} {lens_mj[1]:.5f} {lens_mj[2]:.5f}" xyaxes="{xyaxes}" fovy="54.6"/>
+    <camera name="a03s_cam" pos="{lens_mj[0]:.5f} {lens_mj[1]:.5f} {lens_mj[2]:.5f}" xyaxes="{xyaxes}" fovy="{FOVY_REAL}"/>
     <camera name="side_cam" pos="0.18 -0.52 0.26" xyaxes="1 0 0 0 0.30 0.95" fovy="46"/>
 
     <!-- Lab Table Surface -->
@@ -282,13 +317,16 @@ def main():
     <body name="base" pos="0 0 0">
 {geoms_xml("base")}
 
+      <body name="a03s_stand" pos="{stand_p[0]:.5f} {stand_p[1]:.5f} 0" euler="0 0 {stand_q:.5f}">
+{geoms_xml("base", "        ", True)}
       <!-- Samsung Galaxy A03s Smartphone seated in the overhead cradle -->
-      <body name="galaxy_a03s" pos="{phone_pos}" euler="-0.3285 0 0">
+      <body name="galaxy_a03s" pos="{phone_pos}" euler="0.3285 0 0">
         <geom name="a03s_chassis" type="box" size="0.0821 0.03795 0.00455" material="phone_body" contype="0" conaffinity="0"/>
         <geom name="a03s_screen" type="box" pos="0 0 0.0046" size="0.075 0.034 0.0003" material="phone_screen" contype="0" conaffinity="0"/>
         <geom name="a03s_cam_island" type="box" pos="-0.062 0.020 -0.0052" size="0.015 0.011 0.0012" rgba="0.05 0.05 0.06 1" contype="0" conaffinity="0"/>
         <geom name="a03s_lens_main" type="cylinder" pos="-0.066 0.022 -0.0063" size="0.0042 0.0008" material="lens_mat" contype="0" conaffinity="0"/>
         <geom name="a03s_lens_ring" type="cylinder" pos="-0.066 0.022 -0.0060" size="0.0050 0.0005" rgba="0.35 0.65 0.95 1" contype="0" conaffinity="0"/>
+      </body>
       </body>
 
       <!-- J1: TURRET (YAW) -->

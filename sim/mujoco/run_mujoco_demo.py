@@ -124,7 +124,7 @@ def draw_hud_and_pip(main_rgb: np.ndarray, a03s_rgb: np.ndarray,
     px, py, pw, ph = 18, 18, 268, 452
     draw.rounded_rectangle([px, py, px + pw, py + ph], radius=12,
                            fill=(15, 20, 30, 205), outline=(72, 130, 210, 180), width=2)
-    draw.text((px + 14, py + 12), "OPEN-ARM 5DOF Â· WEB CTRL", font=FONT_TITLE, fill=(235, 242, 255, 255))
+    draw.text((px + 14, py + 12), "OPEN-ARM 5DOF · WEB CTRL", font=FONT_TITLE, fill=(235, 242, 255, 255))
     draw.text((px + 14, py + 33), "MuJoCo 3D Physics + Galaxy A03s", font=FONT_SUB, fill=(145, 175, 215, 255))
     draw.line([px + 14, py + 53, px + pw - 14, py + 53], fill=(60, 80, 110, 180), width=1)
 
@@ -163,7 +163,7 @@ def draw_hud_and_pip(main_rgb: np.ndarray, a03s_rgb: np.ndarray,
     y0 = py + 136
     for name, val, lo, hi in joints_info:
         draw.text((px + 14, y0), name, font=FONT_SUB, fill=(180, 198, 222, 255))
-        draw.text((px + pw - 62, y0), f"{val:+6.1f}Â°", font=FONT_MONO, fill=(235, 244, 255, 255))
+        draw.text((px + pw - 62, y0), f"{val:+6.1f}°", font=FONT_MONO, fill=(235, 244, 255, 255))
         bx0, bx1, by0, by1 = px + 14, px + pw - 14, y0 + 16, y0 + 23
         draw.rounded_rectangle([bx0, by0, bx1, by1], radius=3, fill=(35, 45, 62, 220))
         frac = max(0.0, min(1.0, (val - lo) / (hi - lo)))
@@ -219,7 +219,7 @@ def draw_hud_and_pip(main_rgb: np.ndarray, a03s_rgb: np.ndarray,
     draw.rounded_rectangle([pip_x - 3, pip_y - 3, pip_x + pip_w + 3, pip_y + pip_h + 29],
                            radius=10, fill=(15, 20, 30, 220), outline=(72, 130, 210, 200), width=2)
     draw.ellipse([pip_x + 10, pip_y + 7, pip_x + 19, pip_y + 16], fill=(235, 65, 65, 255))
-    draw.text((pip_x + 25, pip_y + 4), "LIVE Â· GALAXY A03s OVERHEAD CAM (54.6Â° FOV)",
+    draw.text((pip_x + 25, pip_y + 4), "LIVE · GALAXY A03s OVERHEAD CAM (39.6° FOV)",
               font=FONT_SMALL, fill=(235, 242, 255, 255))
 
     img = Image.alpha_composite(img, overlay)
@@ -232,7 +232,7 @@ def draw_hud_and_pip(main_rgb: np.ndarray, a03s_rgb: np.ndarray,
     sd.rounded_rectangle([W // 2 - 285, H - 40, W // 2 + 285, H - 12], radius=8,
                          fill=(15, 20, 30, 195), outline=(72, 130, 210, 150), width=1)
     sd.text((W // 2 - 270, H - 33),
-            "open_arm_5dof Â· Full 5-Object Shape Sorter Simulation (A03s Vision + Web Control)",
+            "open_arm_5dof · Full 5-Object Shape Sorter Simulation (A03s Vision + Web Control)",
             font=FONT_SUB, fill=(225, 236, 252, 255))
     img = Image.alpha_composite(img, strip)
 

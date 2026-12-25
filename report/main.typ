@@ -22,7 +22,7 @@
 
   Bộ 23 tệp STL cơ sở (kèm bộ vật thử và khay năm ô) được thiết kế tham số bằng OpenCASCADE (OCP) [10] và SolidWorks 2026 [11], tối ưu in 3D bằng nhựa PETG *100% không cần vật liệu đỡ (support)*, liên kết bằng vít tự taro. Thay thế cơ cấu đai răng cao su ở cổ tay của phiên bản 4 bậc tự do trước đó, các khớp J4 và J5 được truyền động trực tiếp với ổ định vị horn nhôm 25 răng đồng trục (`Ø20.6 × 2.5 mm`), bạc lót `05b` và cổ bạc trượt `Ø32.0 / Ø32.30 mm`. Mô hình đạt tầm với duỗi ngang `334.55 mm` theo tâm đầu ngón động học (`337.45 mm` theo mép ngoài CAD), vượt yêu cầu `200 mm`; mô-men tĩnh cực đại tại khớp vai J2 khi vươn ngang mang vật `50 g` là `8.46 kgf·cm` (tương ứng `76.9%` mô-men kẹt của MG996R ở `6 V` khi in `30–40%` mật độ lấp đầy — infill); lực kẹp của J6 theo tính toán giữ được khoảng `171 g` (hệ số an toàn `≥ 3.4×`).
 
-  Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể; với khuôn đích có miệng vát, mô phỏng nhận đủ năm vật trong `28/30` lượt khi độ lệch chuẩn là `1.0 mm` và `2°`. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s gắn chân đế và giao diện Web Control có chế độ gắp – thả tự động bằng camera. Trên robot thật, chế độ này đã đưa được trứng vào đúng ô trong cả hai lượt thử ngày `25/12/2026`; khối trụ chưa lọt ô và thời gian mỗi vật còn `58–99 s`. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
+  Báo cáo xây dựng đầy đủ bảng thông số Denavit–Hartenberg, mô hình động học thuận/nghịch giải tích xét đến độ lệch trục xoay J5 (`e = −17.9 mm`), quy hoạch quỹ đạo đa thức bậc năm đồng bộ năm trục (`T = 8.76 s`, vận tốc đỉnh `67.46 °/s`), cùng chương trình điều khiển giao thức phiên bản 3 (I2C `400 kHz`, vòng lặp `50 Hz` không trôi, hoãn ghi EEPROM chống khựng và phản hồi trạng thái đồng bộ `S H/M/L`). Các phép kiểm chứng trên mô hình số đều đạt: sai số vòng kín động học nghịch `6.9 × 10⁻¹³ mm`, `106` tư thế quét va chạm trên mô hình B-Rep không có chồng lấn ngoài dự kiến, `60/60` phép thử đơn vị firmware đạt và mô phỏng vật lý MuJoCo gắp thả thành công `5/5` vật thể; với khuôn đích có miệng vát, mô phỏng nhận đủ năm vật trong `28/30` lượt khi độ lệch chuẩn là `1.0 mm` và `2°`. Hệ thống còn tích hợp các tiện ích mở rộng gồm tay điều khiển mini-model 6× biến trở WH148, giá đỡ camera Samsung Galaxy A03s và giao diện Web Control có chế độ gắp – thả tự động bằng camera. Trên robot thật, chế độ này đã đưa được trứng vào đúng ô trong cả hai lượt thử ngày `25/12/2026`; khối trụ chưa lọt ô và thời gian mỗi vật còn `58–99 s`. Các bảng số liệu đo định lượng và ảnh thực nghiệm trên phần cứng được bố trí sẵn tại Chương 5 để hoàn thiện khi chốt báo cáo cuối.
 
   #v(0.3em)
   *Quy ước trình bày:* Để đồng nhất với mã nguồn CAD, MATLAB và firmware, báo cáo sử dụng dấu chấm (`.`) làm dấu thập phân và khoảng trắng hẹp phân cách hàng nghìn (ví dụ `1 500 000 VNĐ`).
@@ -185,7 +185,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       table.header[*Tên tệp STL*][*SL*][*V (cm³)*][*Kích thước X×Y×Z (mm)*][*Úp >45°*],
       [`01_base_tower.stl`], [1], [141.76], [135.7 × 130.1 × 83.0], [72 mm²],
       [`01_base_deck.stl`], [1], [28.31], [101.0 × 101.0 × 8.0], [0 mm²],
-      [`01_base_leg.stl`], [4], [32.47], [171.9 × 36.0 × 30.0], [577 mm²],
+      [`01_base_leg.stl` (chưa lắp)], [4], [32.47], [171.9 × 36.0 × 30.0], [577 mm²],
       [`02_turret_joint1.stl`], [1], [117.49], [108.0 × 108.0 × 85.0], [1023 mm²],
       [`03_upper_arm_joint2.stl`], [1], [132.27], [64.0 × 177.5 × 34.0], [282 mm²],
       [`04_forearm_joint3.stl`], [1], [59.70], [64.0 × 124.5 × 34.0], [244 mm²],
@@ -235,7 +235,7 @@ Những điểm nâng cấp kỹ thuật nổi bật của phiên bản mới so
       table.header[*Loại vít*][*SL*][*Vị trí lắp đặt*][*Ăn ren (mm)*],
       [`M4 × 12` tự taro], [16], [Tai 4 servo MG996R (J1, J2, J3, J4 — 4 vít mỗi servo)], [8.00 – 9.60],
       [`M4 × 12` tự taro], [3], [Trục phụ má B đối xứng của J2, J3 và J4 (qua bạc `05b`)], [5.90 – 6.70],
-      [`M4 × 12` tự taro], [8], [4 chân `01_base_leg` bắt vào lưỡi ngàm tháp], [6.00],
+      [`M4 × 12` tự taro], [8], [4 chân `01_base_leg` bắt vào lưỡi ngàm tháp (bản đang dùng không lắp)], [6.00],
       [`M4 × 12` tự taro], [4], [Sàn đỡ `01_base_deck` bắt lên 4 cột trong tháp], [8.00],
       [`M4 × 12` tự taro], [8], [4 vít bích `06` → đáy `07` + 4 vít ray `08` → đỉnh `07`], [7.50 – 10.60],
       [`M4 × 12` tự taro], [6], [3 khớp nối bậc giá đỡ A03s v2 (lỗ mồi mù `Ø3.40`, 0 đai ốc)\*], [7.40],
