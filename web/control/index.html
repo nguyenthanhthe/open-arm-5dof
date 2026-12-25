@@ -3464,6 +3464,13 @@ const vision = (() => {
       const nz = (x, y) => [(x + 0.5) / W, (y + 0.5) / H]; return { n: nz(cx / A / 3, cy / A / 3), polyN: B.map((p) => nz(...p)) };
     });
   }
+  // hai hình khác nhau ở một mảng cỡ khối vuông trở lên?
+  function hinhDoi(a, b) {
+    let n = 0, t = 0, tb = 0; const N = a.W * a.H, L = (d, i) => (d[4 * i] + d[4 * i + 1] + d[4 * i + 2]) / 3;
+    for (let i = 0; i < N; i += 11) { tb += L(a.d, i) - L(b.d, i); t++; } tb /= t;
+    for (let i = 0; i < N; i += 11) if (Math.abs(L(a.d, i) - L(b.d, i) - tb) > 40) n++;
+    return n / t > 0.004;
+  }
   // đợi người bấm nút trong ô cam; false = đã bấm DỪNG
   async function choBam(chu, nut) {
     let ok = false; const el = $('vsCho'), b = $('vsChoOk');
@@ -3520,11 +3527,13 @@ const vision = (() => {
           let anh = null; for (let l = 0; l < 30 && !(anh = chupCa()); l++) if (!(await teach.waitMs(200))) break;
           if (!anh) { log('Tự hiệu chỉnh: camera mất hình, dừng.'); break; }
           // khối phải đổi chỗ theo cánh tay: hình y như lần trước, hoặc khối xê chưa tới nửa quãng cần đi → đã tuột khỏi kẹp, dừng luôn
-          const doi = truoc ? timKhoiHC([truoc, anh]) : null;
+          // so với cả mấy lần chụp trước: chỉ so hai hình mà hai chỗ đứng gần nhau thì khối cũ và mới đè lên nhau, web từng báo tuột nhầm (26/12 04:11)
+          const doi = truoc ? timKhoiHC([...lanChup.slice(-4).map((c) => c.anh), anh]).slice(-2) : null;
           if (!dua && doi) {
             const xyD = (z) => { const p = fk(z), a = rad(p.th); return [p.u * Math.cos(a), p.u * Math.sin(a)]; }, A = xyD(cu1), B = xyD(q), can = Math.hypot(B[0] - A[0], B[1] - A[1]);
             const M = Hm && doi[0] && doi[1] ? [apH(Hm, doi[0].n), apH(Hm, doi[1].n)] : null, di = M ? Math.hypot(M[1][0] - M[0][0], M[1][1] - M[0][1]) : null;
-            if ((!doi[0] && !doi[1]) || (di != null && di < can / 2)) { tuot = k + 1; log(`Tự hiệu chỉnh: khối bị tuột khi mang sang điểm ${tuot}${di != null ? ` (cần đi ${can.toFixed(0)} mm, khối chỉ đi ${di.toFixed(0)} mm)` : ''}, đã dừng`); break; }
+            // tuột = khối còn nằm gần y chỗ cũ, hoặc hình không đổi gì. Không đo được mà hình có đổi thì khối đã đi theo tay: làm tiếp, cuối lượt điểm nào lệch sẽ tự bị loại
+            if ((!doi[0] && !doi[1] && !hinhDoi(truoc, anh)) || (di != null && di < Math.min(can / 2, 12))) { tuot = k + 1; log(`Tự hiệu chỉnh: khối bị tuột khi mang sang điểm ${tuot}${di != null ? ` (cần đi ${can.toFixed(0)} mm, khối chỉ đi ${di.toFixed(0)} mm)` : ''}, đã dừng`); break; }
           }
           truoc = anh;
           lanChup.push({ q, anh, de: anhXam(anh) });
