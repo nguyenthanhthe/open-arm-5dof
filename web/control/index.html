@@ -233,7 +233,7 @@
             <button id="maXoa" style="width:100%;margin:6px 0 8px">Xoá 4 ô, làm lại từ đầu</button>
           </div>
           <div class="hc-cu">
-          <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và vật khỏi bàn, cho kẹp <b>chúc xuống, kẹp vào giữa thân khối vuông đang đứng trên giấy, khối nằm chính giữa bề ngang của ngón</b> (đầu ngón cách giấy 20–25 mm, đừng nhấc khối), cách trục đế ~17 cm, <b>thẳng trước lưỡi đế</b>, rồi bấm. Tay sẽ nhấc khối lên, xoay cổ tay về đúng tư thế lúc gắp rồi mới bắt đầu đo. Tay chỉ hiệu chỉnh trong ô kẻ trên foam:</div>
+          <div class="hint" style="margin:0 0 6px"><b>Chỉ cần làm một lần.</b> Sau đó đế hoặc camera xê vài mm thì web tự nhìn chân đế và bù trước mỗi lượt gắp; chỉ làm lại khi dời hẳn chỗ khác. Cất khuôn và mọi vật khỏi bàn, cho tay <b>đứng thẳng</b> rồi bấm. Không cần tự lái kẹp tới khối: tay <b>hạ kẹp trống xuống trước</b>, rồi web nhắc bạn đặt khối vuông <b>đứng giữa hai má kẹp, chính giữa bề ngang của ngón</b>. Tay chỉ hiệu chỉnh trong ô kẻ trên foam:</div>
           <button id="vsDuaHC" class="primary" style="width:100%;margin:0 0 8px">✋ Hiệu chỉnh: bạn đặt khối vào kẹp (nên dùng)</button>
           <button id="vsTuHC" style="width:100%;margin:0 0 8px">🤖 Tự hiệu chỉnh (tay tự mang khối, tuột là dừng)</button>
           <button id="vsThemHC" style="width:100%;margin:0 0 8px;display:none">➕ Tự thêm điểm ở chỗ còn thiếu (giữ điểm cũ)</button>
@@ -3429,16 +3429,21 @@ const vision = (() => {
     const r = inLim(0, th) && ikThat(u, h + banV(th, u) - banV(th0, u), phi); if (!r) return null;
     const q = [th, ...r, j5].map((v) => Math.round(v * 10) / 10); return duongHC(q) ? q : null;
   }
-  // Người dùng kẹp khối ở tư thế q0 (có thể đang ngả) → tư thế chúc thẳng đứng thật tại đúng chỗ khối. J5 chọn sao cho má vẫn áp vào mặt khối.
-  function thangHC(q0) {
-    const [u, v] = fkThat(q0), h = clamp(v, 23, 32), xa = (x) => Math.max(0, 50 - x, x - 105) * 10 + Math.abs(x - 75);
-    const j5 = clamp([-180, -90, 0, 90, 180].map((d) => q0[4] + d).sort((a, b) => xa(a) - xa(b))[0], 50, 105);
-    for (const lech of [0, 2, -2, 4, -4, 6, 8, 10]) { const q = tuTheHC(q0[0], u, h, 180 - lech, j5); if (q) return { q, h, phi: 180 - lech }; }
+  // CHỖ ĐẦU TIÊN: kẹp trống hạ xuống trước, rồi người dùng đặt khối vào giữa. Không đoán chỗ khối từ tư thế người dùng kẹp nữa: kẹp đang ngả thì
+  // đoán lệch ~1,5 cm, hạ xuống ngón đâm vào khối suýt làm đổ (26/12 06:56).
+  // Mặt giấy cao bao nhiêu theo góc khớp thật: lấy từ các lần chạm bàn (đo được −2…8 mm); chưa chạm bàn thì coi là 4 mm. Đầu ngón đứng cách giấy ~11 mm.
+  const giayThat = () => {
+    const z = (BAN.pts || []).filter((p) => Number.isFinite(p[3])).map((p) => { const g = ikPhang(Math.hypot(p[0], p[1]), p[2] - MUI * Math.cos(rad(p[3])), p[3], null), T = g && fkThat([0, ...g, 0]); return T && T[1] + MUI * Math.cos(rad(T[2])); }).filter(Number.isFinite).sort((x, y) => x - y);
+    return z.length ? clamp((z[(z.length - 1) >> 1] + z[z.length >> 1]) / 2, -3, 10) : 4;
+  };
+  function dauHC(th) {
+    const h = giayThat() + MUI + 11;
+    for (const lech of [0, 2, -2, 4]) for (const u of [170, 165, 175, 160, 155, 180]) { const q = tuTheHC(th, u, h, 180 - lech, 75); if (q) return { q, h, phi: 180 - lech }; }
     return null;
   }
   // đường rút kẹp TRỐNG ra khỏi khối ở tư thế người dùng đặt
   const rutHC = (q0) => duongHC(q0) || teach.lenCao(q0, 100, 45, 45, 45, true) || teach.lenCao(q0) || teach.lenCao(q0, 65, 45, 45, 0, true);
-  function diemTuHC(dau, n, co, hong = [], them = false) {   // dau: kết quả thangHC   // hong: chỗ lần trước bị loại vì lệch → không quay lại
+  function diemTuHC(dau, n, co, hong = [], them = false) {   // dau: kết quả dauHC   // hong: chỗ lần trước bị loại vì lệch → không quay lại
     const q0 = dau.q, thang = them && Number.isFinite(cfg.huongThang) ? cfg.huongThang : q0[0];
     const trongO = ([x, y]) => { const u = Math.hypot(x, y), g = rad(dg(Math.atan2(y, x)) - thang), t = u * Math.cos(g); return t >= O_KE.truoc[0] && t <= O_KE.truoc[1] && Math.abs(u * Math.sin(g)) <= O_KE.ngang; };
     const p0 = fk(q0), uv = [];
@@ -3516,42 +3521,37 @@ const vision = (() => {
   // them: giữ các điểm đang có, chỉ đặt khối ở những chỗ còn trống
   async function tuHieuChinh(tuDua = false, them = false) {
     if (!stream) { thongBao('Bật camera trước đã.'); return; }
-    const q0 = target.slice(0, 5).map((v) => Math.round(v * 10) / 10), p0 = fk(q0), wKep = target[5];
-    // tay thật trĩu nên kẹp THẬT chúc thẳng xuống khi J2+J3+J4 trên web chỉ khoảng 140–170 → nhận từ 120
-    if (p0.phi < 120) { thongBao(`Chưa chạy: J2+J3+J4 đang là ${p0.phi.toFixed(0)}°, kẹp còn chĩa ngang. Tăng J4 cho kẹp THẬT chúc xuống, kẹp khối vuông sát mặt giấy rồi bấm lại.`); return; }
-    if (wKep > 40) { thongBao(`Chưa chạy: kẹp đang mở ${wKep.toFixed(0)} mm. Khép kẹp tới khi kẹp chặt khối vuông rồi bấm lại.`); return; }
+    const q0 = target.slice(0, 5).map((v) => Math.round(v * 10) / 10), T0 = fkThat(q0), vuon = fk(q0).phi >= 90, thap = vuon && T0[1] < 110;
     if (them && !maBat() && !hcDungCoTay()) { thongBao('Các điểm cũ được hiệu chỉnh khi cổ tay chưa xoay về tư thế gắp nên không thêm vào được: bấm nút tự hiệu chỉnh làm lại từ đầu.'); return; }
-    const giu = them ? diemTot.slice() : [], dau = thangHC(q0), rut = rutHC(q0);
-    if (!dau || !rut) { thongBao(!dau ? 'Chưa chạy: ở chỗ khối đang đứng, cánh tay không hạ kẹp thẳng đứng được. Đặt khối cách trục đế khoảng 15–18 cm rồi kẹp lại.' : 'Chưa chạy: từ tư thế này cánh tay không nhấc thẳng lên được. Cho kẹp chúc thẳng hơn (tăng J4) rồi kẹp lại khối.'); return; }
+    const giu = them ? diemTot.slice() : [], dau = dauHC(vuon && T0[0] > 120 ? q0[0] : THANG[0]), rut = thap ? rutHC(q0) : null;   // tay đang vươn ra đâu thì bắt đầu ở hướng đó, đang đứng thì lấy hướng thẳng trước mặt
+    if (!dau) { thongBao('Chưa chạy: ở hướng này cánh tay không hạ kẹp thẳng đứng được. Xoay đế (J1) cho tay hướng thẳng ra trước rồi bấm lại.'); return; }
+    if (thap && !rut) { thongBao('Chưa chạy: từ tư thế này tay không nhấc thẳng lên được. Đưa tay về đứng thẳng rồi bấm lại.'); return; }
     const q1 = dau.q, ds = [q1, ...diemTuHC(dau, them ? 6 : tuDua ? 8 : 10, giu.map((p) => p.xy), them ? cfg.pts.filter((p) => !diemTot.includes(p)).map((p) => p.xy) : [], them)];
     if (them && ds.length < 2) { thongBao('Vùng camera nhìn thấy đã đủ điểm, không còn chỗ trống để thêm.'); return; }
-    if (!them && ds.length < 5) { thongBao('Chỗ kẹp hiện tại quá sát giới hạn với của cánh tay: kẹp phải nghiêng mới tới được các chỗ khác. Đặt khối vuông xa đế hơn 1–2 cm, cho kẹp THẬT chúc thẳng xuống rồi thử lại.'); return; }
-    if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay sẽ tự đặt khối vuông ở ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 45 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
+    if (!them && ds.length < 5) { thongBao('Chưa chạy: hướng này sát giới hạn xoay đế nên không đủ chỗ đặt khối. Xoay đế (J1) cho tay hướng thẳng ra trước rồi bấm lại.'); return; }
+    if (!confirm(tuDua ? `Cánh tay sẽ lần lượt hạ kẹp ở ${ds.length} chỗ, bạn đặt khối vuông vào giữa hai má kẹp rồi bấm nút. Tay chỉ di chuyển sau khi bạn bấm. Các điểm hiệu chỉnh cũ sẽ được thay. CẤT CẢ KHUÔN và các vật khác khỏi bàn rồi bấm OK.` : `Cánh tay hạ kẹp trống xuống trước, bạn đặt khối vuông vào giữa hai má rồi bấm nút. Sau đó tay tự mang khối đi ${ds.length} chỗ để hiệu chỉnh camera (~${Math.round(ds.length * 45 / 60)} phút). ${them ? `Giữ ${giu.length} điểm tốt đang có, chỉ thêm ở chỗ còn trống.` : 'Các điểm hiệu chỉnh cũ sẽ được thay.'} CẤT CẢ KHUÔN và các vật khác khỏi bàn để tay không va, rồi bấm OK.`)) return;
     const cu = cfg.pts, moi = [], lanChup = [], dua = tuDua; let tuot = 0, xong = false;
     // mở / siết theo cỡ khối vuông, không theo mức người dùng đang khép: kẹp chặt tay (thanh kẹp gần 0) + 18 mm chỉ rộng hơn
     // khối chừng 1 mm, lúc hạ xuống kẹp lại đụng làm xê khối
-    const wMo = O_DAU.cube.mo, wSiet = Math.min(wKep, lenhSiet(O_DAU.cube));
+    const wMo = 45, wSiet = lenhSiet(O_DAU.cube);   // bàn trống nên mở hết cỡ: hai ngón cách khối xa nhất lúc hạ và nhấc
     teach.runAuto('Tự hiệu chỉnh camera', async () => {
       tuHC = true; ui();
       try {
         let dangO = q1, truoc = null;   // dangO: khối vuông đang được kẹp ở tư thế này
-        // Khối đang đứng trên giấy: KHÔNG nhấc nó theo tư thế ngả của người dùng. Nhả ra tại chỗ, rút kẹp lên, dựng kẹp thẳng đứng rồi hạ xuống kẹp lại.
-        const h1 = duongHC(q1);
-        if (!(await teach.datKep(lenhHe(O_DAU.cube))) || !(await teach.waitMs(300)) || !(await teach.datKep(wMo))) return;
-        if (!(await teach.nhacCao(rut)) || !(await teach.diKhop(h1.qTren)) || !(await teach.haCao(h1))) return;
-        if (!(await teach.waitMs(300)) || !(await teach.datKep(wSiet)) || !(await teach.waitMs(300))) return;
+        if (target[5] < 40 && !(await teach.datKep(Math.min(wMo, Math.max(target[5], lenhHe(O_DAU.cube)))))) return;   // đang kẹp khối thì nhả ra tại chỗ
+        if (!(await teach.datKep(wMo)) || (rut && !(await teach.nhacCao(rut))) || !(await teach.diKhop(dungThang()))) return;
         for (let k = 0; k < ds.length && !teach.isAborted(); k++) {
           const q = ds[k], hq = duongHC(q);
           if (!hq) { log(`Tự hiệu chỉnh: không tính được đường nhấc thẳng ở điểm ${k + 1}, dừng.`); break; }   // không bao giờ bỏ qua bước nhấc rồi quét ngang
           thongBao(`Tự hiệu chỉnh: điểm ${k + 1}/${ds.length}…`);
-          if (dua && k > 0) {                                    // tay đang đứng thẳng, kẹp mở: hạ kẹp trống, người đặt khối vào
+          if (dua || !k) {                                       // tay đang đứng thẳng, kẹp mở: hạ kẹp trống, người đặt khối vào (tay tự mang thì chỉ điểm đầu)
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: NHẤC KHỐI VUÔNG RA khỏi bàn, rút tay ra xa rồi bấm nút. Cánh tay sẽ hạ kẹp xuống.`, 'Đã nhấc khối ra, hạ kẹp đi'))) break;
             if (!(await teach.datKep(wMo)) || !(await teach.diKhop(hq.qTren)) || !(await teach.haCao(hq))) break;
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: đặt khối đứng trên giấy giữa hai má kẹp, mặt khối song song với má, khối nằm CHÍNH GIỮA bề ngang của má. Rút tay ra rồi bấm nút.`, 'Khối đã nằm giữa hai má, khép kẹp'))) break;
             if (!(await teach.datKep(wSiet)) || !(await teach.waitMs(400))) break;
-          } else if (k > 0) {                                    // mang khối vuông từ chỗ cũ sang chỗ mới
+          } else {                                               // mang khối vuông từ chỗ cũ sang chỗ mới
             const hc = duongHC(dangO);
             if (!hc || !(await teach.nhacCao(hc))) break;
             if (!(await teach.mangSang(hq))) break;
