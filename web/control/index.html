@@ -4262,6 +4262,16 @@ const vision = (() => {
       }
       return best && thangLai(best.kq, best.x.cc, best.x.Q);
     };
+    // TRƯỚC HẾT: lấy cách kẹp có điểm phạt thấp nhất (má khép dọc tay như lúc hiệu chỉnh) mà kẹp đứng thẳng thật được. haThang ở đây chỉ để biết độ cao,
+    // ngả bao nhiêu cũng được vì thangLai dựng thẳng lại. Các luật ngả bên dưới viết cho lúc kẹp chưa đứng thẳng được: chúng loại mất cách tốt nhất,
+    // lục giác 27/12 17:46 phải kẹp ngang tay (J5 = 5° thay vì 65°) nên lệch lỗ 4–5 mm dọc khuôn, tì lên mép rồi mới tụt vào.
+    if (tamThat(170) != null) for (const x of ds.slice(0, 40)) {
+      if (!chiGap && !x.Q) break;
+      const tim = (c, h, j, it, ...r) => { for (const dp of [...NHO, ...XA]) { const o = haThang(c[0], c[1], h, cao.phi, n ? buJ5(j) : j, it, ...r, gan, cao.u, [dp]); if (!o.loi) return o; } return null; };
+      const G = tim(x.cc, cao.h, x.j5, NHAC, NHAC_IT), D = !chiGap && G && tim(x.Q, (+cfg.khuonCao || 0) + 1 + cao.h - cao.day, x.jT, 45, 30); if (!G || (!chiGap && !D)) continue;
+      if (chiGap) return thangLai({ q: G.q, u: G.u }, x.cc);
+      const K = thangLai({ q: G.q, u: G.u, qd: D.q, ud: D.u, Hg: x.Hg, Ht: x.Ht, rho: x.rho, bu: lo ? buTay(lo.c) : [0, 0], gap: { c: x.c, H: x.Hg, bg: [x.cc[0] - x.c[0], x.cc[1] - x.c[1]] } }, x.cc, x.Q); if (K.thang) return K;
+    }
     for (const [lech, dps, ngaMax] of chiGap ? [[0, DU, 99]] : [[0, DU, 5], [2.5, DU, 5], ...(TRUNG ? [] : [[0, XA, 5]]), null, [0, DU, TRUNG ? 12 : 99], [2.5, DU, TRUNG ? 12 : 99]].map((b) => b || [0, [NaN], 0])) for (const dp of dps) for (const x of Number.isNaN(dp) ? [null] : ds.slice(0, 40)) {
       if (!x) { const kq = thaXa(); if (kq) return kq; continue; }
       if (nga(dp, x) > ngaMax) continue;
