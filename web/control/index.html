@@ -967,10 +967,14 @@ const themThat = (q2, q3) => {       // đi từ J3_DUOI tới q3 (giữ J2 và 
 // NHẤC / HẠ THẲNG ĐỨNG THẬT. Công thức điểm gắp ở trên khớp đúng ở sát bàn, còn lúc đi lên thì tay thật trôi ngang tới 8 mm và ngả thêm 10°:
 // đầu ngón móc thành lỗ, lôi cả khuôn đi (đo trên hình 26/12). Ở đây tính bằng góc khớp thật: từ tư thế q lên H mm (âm = xuống), giữ nguyên độ
 // ngả, chỉ dịch ngang vừa đủ khi tay hết với. Trả về các bước [J2, J3, J4], bước 0 là chính q; null nếu lên chưa tới `it` mm.
-const fkThat = (q) => { const a = rad(q[1] + KHOP_LECH[0]), b = a + rad(q[2] + KHOP_LECH[1]), f = b + rad(q[3] + KHOP_LECH[2]); return [L1 * Math.sin(a) + L2 * Math.sin(b) + TOOL * Math.sin(f), H_VAI + L1 * Math.cos(a) + L2 * Math.cos(b) + TOOL * Math.cos(f), dg(f)]; };
+// 27/12: khớp lại độ lệch cho riêng phần này. Lúc hiệu chỉnh web ra lệnh kẹp thẳng đứng mà kẹp thật nghiêng 11–17° về phía đế và với ngắn hơn 13 mm
+// (đo 3 điểm trên hình A03s, camera dựng từ khối 21,5 × 21,5 × 50 và hai lỗ vít tai đế; số cũ khớp theo vị trí nên không thấy được độ nghiêng).
+// Khớp 5 lần chạm bàn + tầm với + độ nghiêng: còn sai ≤ 3 mm tầm với, ≤ 4° độ nghiêng, 3–7 mm độ cao.
+const KHOP_THAT = [14.8, -0.3, 6.5];
+const fkThat = (q) => { const a = rad(q[1] + KHOP_THAT[0]), b = a + rad(q[2] + KHOP_THAT[1]), f = b + rad(q[3] + KHOP_THAT[2]); return [L1 * Math.sin(a) + L2 * Math.sin(b) + TOOL * Math.sin(f), H_VAI + L1 * Math.cos(a) + L2 * Math.cos(b) + TOOL * Math.cos(f), dg(f)]; };
 function ikThat(u, v, phi) {
   const x = u - TOOL * Math.sin(rad(phi)), y = v - TOOL * Math.cos(rad(phi)) - H_VAI, c = (x * x + y * y - L1 * L1 - L2 * L2) / (2 * L1 * L2); if (Math.abs(c) > 1) return null;
-  const t3 = Math.acos(c), t2 = Math.atan2(x, y) - Math.atan2(L2 * Math.sin(t3), L1 + L2 * Math.cos(t3)), q3 = dg(t3) - KHOP_LECH[1], q2 = dg(t2) - KHOP_LECH[0], q4 = phi - dg(t2) - dg(t3) - KHOP_LECH[2];
+  const t3 = Math.acos(c), t2 = Math.atan2(x, y) - Math.atan2(L2 * Math.sin(t3), L1 + L2 * Math.cos(t3)), q3 = dg(t3) - KHOP_THAT[1], q2 = dg(t2) - KHOP_THAT[0], q4 = phi - dg(t2) - dg(t3) - KHOP_THAT[2];
   return q3 >= J3_THANG && inLim(1, q2) && inLim(2, q3) && inLim(3, q4) ? [q2, q3, q4] : null;
 }
 function duongThang(q, H, it = Math.abs(H)) {
@@ -3424,7 +3428,39 @@ const vision = (() => {
   const hcDungCoTay = () => { const d = cfg.pts.filter((p) => p.q).map((p) => Math.abs(p.q[4] - cfg.j5off)).sort((a, b) => a - b); return !!d.length && d[d.length >> 1] < 45; };
   // TƯ THẾ KẸP LÚC HIỆU CHỈNH. Độ cao và độ ngả tính bằng góc khớp THẬT (fkThat): công thức mô hình cho cùng một độ cao thì ở xa tay thật
   // thấp hơn chỗ đầu tới 13 mm, khối tì xuống giấy, cổ tay gập vào trong (26/12 06:44). Tư thế nào cũng phải nhấc / hạ thẳng đứng thật được ≥ 45 mm.
-  const duongHC = (q) => { const k = teach.lenCao(q, 100, 45, 25, 45, true); return k && k.duong ? k : null; };
+  // Nhấc / hạ lúc hiệu chỉnh: THẲNG ĐỨNG TUYỆT ĐỐI, kẹp giữ nguyên độ ngả. Trước đây chỗ xa (19–20 cm) khớp J4 hết tầm nên đường đi ngả dần kẹp
+  // 6–10° ngay khi ngón còn ở bên khối: kẹp cúi về phía đế, má rê khối (27/12 13:42–13:46, điểm 5 đổ khối). Nay chỗ nào không lên thẳng được
+  // ≥ THANG_IT mm (đầu ngón cách giấy 23 + 40 = 63 mm, khối cao 50) thì không dùng chỗ đó; lên tới đỉnh đoạn thẳng là quay sang luôn, không ngả thêm.
+  const THANG_IT = 40, THANG_NHIEU = 55;
+  const duongHC = (q) => {
+    const [u, v, phi] = fkThat(q); let g = null, d = 0;
+    for (let h = 2.5; h <= THANG_NHIEU; h += 2.5) { const x = ikThat(u, v + h, phi); if (!x) break; g = x; d = h; }
+    if (d < THANG_IT) return null;
+    const qTren = [q[0], ...g, q[4]], a = fk(q), e = fk(qTren), mid = { v: e.v, phi: e.phi, u: e.u };
+    return { th: q[0], j5: q[4], q: q.slice(), vB: a.v, uB: a.u, phiB: a.phi, duong: d, vMid: e.v, mid, uT: e.u, vTren: e.v, phiT: e.phi, qTren };
+  };
+  // Tới trên chỗ đó, J1 luôn quay vào từ CÙNG MỘT PHÍA (phía J1 lớn): bánh răng servo có độ rơ, tới từ hai phía khác nhau thì kẹp lệch vài mm
+  // so với lúc thả nên ngón đè lên khối.
+  async function denTrenHC(k) {
+    const x = Math.min(JOINTS[0].max, k.th + 6), qua = [x, ...k.qTren.slice(1)];
+    return (target[0] >= x - 0.5 && target[0] < k.th + 20 || (await teach.diKhop(qua))) && teach.diKhop(k.qTren);
+  }
+  // mang khối ở trên cao sang chỗ mới, tính bằng góc khớp thật để kẹp vẫn thẳng đứng và không hạ thấp giữa đường
+  async function mangHC(k) {
+    const di = async (th, j5) => {
+      const q0 = target.slice(0, 5), A = [q0[0], ...fkThat(q0), q0[4]], B = [th, ...fkThat(k.qTren), j5];
+      const o = (h) => { const [t, u, v, phi, j] = A.map((a, i) => a + (B[i] - a) * h), x = ikThat(u, v, phi); return x && [t, ...x, j]; };
+      for (let n = 0; n <= 30; n++) if (!o(n / 30)) return false;
+      const T = Math.max(0.6, 1.875 * Math.max(Math.abs(B[0] - A[0]), Math.abs(B[4] - A[4])) / (SPEED * 0.5), 1.875 * Math.hypot(B[1] - A[1], B[2] - A[2]) / 60) * 1000, t0 = performance.now();
+      for (;;) {
+        const tau = Math.min(1, (performance.now() - t0) / T); o(tau * tau * tau * (10 - 15 * tau + 6 * tau * tau)).forEach((x, i) => setTarget(i, x));
+        if (tau >= 1) break; if (!(await teach.waitMs(20))) return false;
+      }
+      return teach.waitMs(250);
+    };
+    const x = Math.min(JOINTS[0].max, k.th + 6);
+    return (target[0] >= x - 0.5 || (await di(x, k.j5))) && di(k.th, k.j5);
+  }
   function tuTheHC(th, u, h, phi, j5, th0 = th) {        // u, h: tầm với và độ cao thật của điểm gắp · th0: hướng đã biết độ cao, chỗ khác cộng thêm độ nghiêng của bàn
     const r = inLim(0, th) && ikThat(u, h + banV(th, u) - banV(th0, u), phi); if (!r) return null;
     const q = [th, ...r, j5].map((v) => Math.round(v * 10) / 10); return duongHC(q) ? q : null;
@@ -3444,7 +3480,7 @@ const vision = (() => {
     return null;
   }
   // đường rút kẹp TRỐNG ra khỏi khối ở tư thế người dùng đặt
-  const rutHC = (q0) => duongHC(q0) || teach.lenCao(q0, 100, 45, 45, 45, true) || teach.lenCao(q0) || teach.lenCao(q0, 65, 45, 45, 0, true);
+  const rutHC = (q0) => duongHC(q0) || teach.lenCao(q0, 100, 45, 25, 45, true) || teach.lenCao(q0, 100, 45, 45, 45, true) || teach.lenCao(q0) || teach.lenCao(q0, 65, 45, 45, 0, true);
   function diemTuHC(dau, n, co, hong = [], them = false) {   // dau: kết quả dauHC   // hong: chỗ lần trước bị loại vì lệch → không quay lại
     const q0 = dau.q, thang = them && Number.isFinite(cfg.huongThang) ? cfg.huongThang : q0[0];
     const trongO = ([x, y]) => { const u = Math.hypot(x, y), g = rad(dg(Math.atan2(y, x)) - thang), t = u * Math.cos(g); return t >= O_KE.truoc[0] && t <= O_KE.truoc[1] && Math.abs(u * Math.sin(g)) <= O_KE.ngang; };
@@ -3548,7 +3584,7 @@ const vision = (() => {
           thongBao(`Tự hiệu chỉnh: điểm ${k + 1}/${ds.length}…`);
           if (dua || !k) {                                       // tay đang đứng thẳng, kẹp mở: hạ kẹp trống, người đặt khối vào (tay tự mang thì chỉ điểm đầu)
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: NHẤC KHỐI VUÔNG RA khỏi bàn, rút tay ra xa rồi bấm nút. Cánh tay sẽ hạ kẹp xuống.`, 'Đã nhấc khối ra, hạ kẹp đi'))) break;
-            if (!(await teach.datKep(wMo)) || !(await teach.diKhop(hq.qTren)) || !(await teach.haCao(hq))) break;
+            if (!(await teach.datKep(wMo)) || !(await denTrenHC(hq)) || !(await teach.haCao(hq))) break;
             q.forEach((x, i) => setTarget(i, x));
             if (!(await teach.waitMs(300))) break;
             if (!(await choBam(`Điểm ${k + 1}/${ds.length}: đặt khối đứng trên giấy giữa hai má kẹp, mặt khối song song với má, khối nằm CHÍNH GIỮA bề ngang của má. Rút tay ra rồi bấm nút.`, 'Khối đã nằm giữa hai má, khép kẹp'))) break;
@@ -3556,7 +3592,7 @@ const vision = (() => {
           } else {                                               // mang khối vuông từ chỗ cũ sang chỗ mới
             const hc = duongHC(dangO);
             if (!hc || !(await teach.nhacCao(hc))) break;
-            if (!(await teach.mangSang(hq))) break;
+            if (!(await mangHC(hq))) break;
             if (!(await teach.haCao({ ...hq, vB: hq.vB + NHO_HC }))) break;   // KHÔNG hạ hết: nhả khối khi còn cách giấy NHO_HC
             if (!(await teach.waitMs(300))) break;
           }
@@ -3581,7 +3617,7 @@ const vision = (() => {
           log(`Tự hiệu chỉnh: đã chụp điểm ${k + 1}${doi ? (doi[1] ? ', camera thấy khối' : ', camera KHÔNG thấy khối ở chỗ này') : ''}`);
           if (dua) continue;
           // quay lại kẹp khối vuông
-          if (!(await teach.diKhop(hq.qTren))) break;
+          if (!(await denTrenHC(hq))) break;
           if (!(await teach.haCao(hq))) break;
           q.forEach((x, i) => setTarget(i, x));
           if (!(await teach.waitMs(300))) break;
@@ -3591,7 +3627,7 @@ const vision = (() => {
         xong = !tuot && !teach.isAborted() && lanChup.length >= ds.length - 1;
         if (xong && dangO !== q1 && !dua) {
           const hc = duongHC(dangO), h0 = duongHC(q1);
-          if (hc && h0 && (await teach.nhacCao(hc)) && (await teach.mangSang(h0))
+          if (hc && h0 && (await teach.nhacCao(hc)) && (await mangHC(h0))
             && (await teach.haCao({ ...h0, vB: h0.vB + NHO_HC }))) {
             await teach.waitMs(300);
             await teach.datKep(wMo);
