@@ -126,6 +126,7 @@ giữ; trước mỗi lần mở nó tắt DroidCam / Iriun / app Camera Samsung
 chạy relay với `--wifi`. Nếu điện thoại đang bật Wi-Fi, cùng mạng với máy tính, relay chuyển adb
 sang Wi-Fi (`adb tcpip 5555` + `adb connect <ip>:5555`) ngay lần đầu cắm cáp; từ đó hình đi qua
 Wi-Fi, cáp chỉ để sạc. Không nối được (khác mạng, mạng trường chặn) thì relay tự quay về cáp USB.
+Muốn chỉ dùng cáp, không đụng tới Wi-Fi: đúp `start_a03s_usb.bat`.
 
 **Nhật ký tự lưu:** khi relay đang chạy, trang điều khiển tự gửi nhật ký, góc lệnh 6 khớp và số hiệu chỉnh
 về `POST /nhatky`; relay ghi vào `nhat_ky/<ngày>.jsonl` trên chính máy đó (không đưa lên git). Chỉ nhận từ

@@ -1,5 +1,11 @@
 # Tư liệu làm slide
 
+## Lượt đủ 5/5 vật (quay ngày 28/12, hai camera, tua nhanh 2 lần)
+
+| File | Nội dung |
+|---|---|
+| [demo_2_camera.mp4](demo_2_camera.mp4) | 2 phút 2 giây. Một lần bấm, tay đưa lục giác, vuông, trụ, trứng, tam giác vào đúng lỗ trong 230 giây (khoảng 46 giây mỗi vật). Trái: góc quay bên ngoài; phải: camera A03s. Cuối lượt camera đo nhầm khối tam giác đã vào lỗ nên phải bấm dừng |
+
 ## Video tay thật (camera A03s nhìn từ trên, tua nhanh 4 lần, quay ngày 26/12)
 
 | File | Nội dung |
