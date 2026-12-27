@@ -4575,6 +4575,10 @@ const vision = (() => {
   function xemTha(lop, A, truoc, B) {
     const e = xetLo(lop, truoc), t = A && B ? doTrenKhuon(lop, A, B) : null, v = t && doTrenKhuon(lop, A, B, DAY_KHUON, 3);
     if (!t) return { loi: e || 'camera không đo được vật đã vào lỗ chưa' };   // không đo được thì không được coi là đã vào
+    // Chấm lại 18 lần thả thật ngày 27/12: vật nằm trong lỗ khớp ≥ 0,98, lục giác đổ nghiêng che kín lỗ 0,59 (trước đây bị báo là đã vào)
+    if (lop !== 'egg' && SO_CANH[lop] && v && Math.max(v.diem, t.diem) < 0.8 && (hoLo(lop, A, B) ?? 1) <= 0.08) { log(`${LOP[lop]}: che kín lỗ nhưng không giống vật đứng trong lỗ (khớp ${v.diem.toFixed(2)}).`); return { loi: 'đổ nghiêng trên miệng lỗ: dựng nó đứng lại trên giấy rồi bấm Chạy' }; }
+    // lỗ chỉ hở một khe và vật khớp ở trong lỗ hơn hẳn trên mặt khuôn → đã vào (tam giác 27/12 23:40 hở 11 % từng bị báo lệch 3 mm)
+    if (!e && v && v.diem >= 0.95 && v.mm < 2 && v.diem > t.diem + 0.05) { const h = hoLo(lop, A, B); if (h != null && h > 0.08 && h < 0.2) { log(`${LOP[lop]}: đã vào lỗ, còn hở khe ${Math.round(h * 100)} %.`); return { vao: true }; } }
     // lỗ còn trắng nhiều → chắc chắn CHƯA vào. Khi đó đo vị trí và góc bằng mặt trên của vật (chính xác hơn, thấy cả vật bị xoay)
     const ho = lop === 'egg' ? null : hoLo(lop, A, B);
     if (ho != null && ho > 0.08) {
@@ -5343,20 +5347,28 @@ const vision = (() => {
         daNan: (q) => { const cho2 = (a) => { const u = fkThat(a)[0], t = rad(a[0]); return [u * Math.cos(t), u * Math.sin(t)]; }, a = cho2(P.qd), b = cho2(q); if (P.bu) P.bu = P.bu.map((v, i) => v + b[i] - a[i]); P.qd = q.slice(); },   // phải gắp lại thì gắp đúng chỗ đã thả thật
         an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
       // Mạch báo đã hạ mà vai, khuỷu có lúc chưa hạ: mở kẹp lúc đó thì vật rơi từ trên cao rồi đổ (vuông 27/12 21:15 và 18:05). tren: hình chụp lúc dừng trên miệng lỗ.
-      // Chờ camera thấy tay đi được ít nhất 40 % đoạn hạ, tối đa 10 giây; không đo được thì thả như thường.
-      // Đứng im quá 2 giây thì hạ lệnh thêm 4 mm: sai lệch lớn hơn servo mới đẩy mạnh hơn mà nhúc nhích (đầu ngón vẫn trên mặt khuôn).
       let tren = null, duoi = null;
       const daHa = async (lop) => {
         const t = tren; tren = duoi = null; if (!t || !stream) return true; const P0 = duongThang(t.q, t.h); if (!P0) return true;
         const q0 = [t.q[0], ...P0[P0.length - 1], t.q[4]], q1 = target.slice(0, 5); duoi = { B: t.B, q0, q1 };   // duongThang chỉ trả về vai, khuỷu, cổ tay: phải ghép đủ 5 khớp
-        for (let i = 0; i < 25; i++) {
-          const B = await choHinh(); if (!B) return matHinh(); const f = phanHa(t.B, B, q0, q1);
+        // f: phần đoạn hạ tay thật đã đi. Hạ tới nơi đo được 1,0–1,7; lục giác 27/12 23:41 tay đứng lại ở 0,79 mà vẫn mở kẹp nên đổ → phải tới 1 và đứng yên mới mở.
+        // Đứng yên khi chưa tới: ra lệnh thấp thêm 4 rồi 6 mm cho servo đẩy mạnh hơn; vẫn không tới thì nhấc lên hạ lại một lần
+        let cu = null, yen = 0, them = 0, lai = 0, f = null; const dau = performance.now(), giay = () => ((performance.now() - dau) / 1000).toFixed(1);
+        for (let i = 0; i < 60; i++) {
+          const B = await choHinh(); if (!B) return matHinh(); f = phanHa(t.B, B, q0, q1);
           if (f == null) { log(`${LOP[lop]}: camera không đo được tay đã hạ chưa, thả theo mạch báo.`); return true; }
-          if (f >= 0.4) { if (i) { log(`${LOP[lop]}: tay hạ chậm hơn lệnh ${(i * 0.4).toFixed(1)} giây, đã chờ rồi mới mở kẹp.`); return teach.waitMs(800); } return true; }
-          if (i === 5 && !(await teach.haThem(q1, 4))) return false;
+          yen = cu != null && Math.abs(f - cu) < 0.06 ? yen + 1 : 0; cu = f;
+          if (f >= 1 && yen) { if (i > 3) log(`${LOP[lop]}: chờ tay hạ hết ${giay()} giây rồi mới mở kẹp.`); return true; }
+          if (f < 1 && yen >= 3 + them) {
+            if (them < 2) { them++; yen = 0; log(`${LOP[lop]}: tay mới hạ được ${f.toFixed(2)} (cần 1), ra lệnh thấp thêm ${them * 2 + 2} mm.`); if (!(await teach.haThem(q1, them * 2 + 2))) return false; }
+            else if (f >= 0.9) return true;
+            else if (!lai) { lai = 1; them = yen = 0; log(`${LOP[lop]}: tay kẹt giữa chừng, nhấc lên rồi hạ lại.`); if (!(await teach.diKhop(q0)) || !(await teach.waitMs(1500)) || !(await teach.haThem(q1, 0))) return false; }
+            else break;
+          }
           if (!(await teach.waitMs(400))) return false;
         }
-        log(`${LOP[lop]}: chờ 10 giây camera vẫn thấy tay chưa hạ hết, đành thả.`); return true;
+        if (f >= 0.8) { log(`${LOP[lop]}: tay chỉ hạ tới ${f.toFixed(2)}, đành thả.`); return true; }
+        hong.set(lop, 'đang nằm trong kẹp, tay không hạ xuống được nên không thả: đỡ lấy vật, kiểm tra nguồn 6 V, dây và ốc servo J2, J3 rồi chạy lại'); return false;
       };
       // Thả xong đã ra lệnh nhấc mà camera còn thấy tay ở dưới thì chưa được xoay đế (hai ngón còn thấp sẽ gạt đổ vật vừa thả và vật khác). Tối đa 10 giây.
       const daLen = async (lop) => {
@@ -5403,7 +5415,7 @@ const vision = (() => {
         for (let k = 0; ; k++) {
           const B = await choHinh(); if (!B) return matHinh();
           const G0 = luoiCa(), lo = loCua(lop), K = M && khopKhuon(M, B); if (!lo) return thoi('không còn thấy lỗ');
-          if (!chuaChac(K)) { const r = loDoi(M, K, lo, A.W, A.H); if (Math.hypot(...r.d) > 0.8 || Math.abs(r.g) > 0.6) { log(`Khuôn bị đẩy ${Math.hypot(...r.d).toFixed(1)} mm, xoay ${Math.abs(r.g).toFixed(1)}°: đã dời vị trí các lỗ theo.`); const m = doiKhuonTheo(M, K, A); A = m.I; truoc = luoiMau(m.cv, A.W, A.H, { ...TH, caKhuon: true }) || truoc; M = mocKhuon(A); sot = sot.map((v, i) => v + r.d[i]); if (truocL) truocL = truocL.map((v, i) => v - r.d[i]); } }
+          if (!chuaChac(K)) { const r = loDoi(M, K, lo, A.W, A.H); if (Math.hypot(...r.d) > 0.8 || Math.abs(r.g) > 0.6) { log(`Khuôn bị đẩy ${Math.hypot(...r.d).toFixed(1)} mm, xoay ${Math.abs(r.g).toFixed(1)}°: đã dời vị trí các lỗ theo.`); const m = doiKhuonTheo(M, K, A); A = m.I; const g1 = luoiMau(m.cv, A.W, A.H, { ...TH, caKhuon: true }); if (g1) truoc = truoc ? g1.map((v, i) => v || truoc[i]) : g1; M = mocKhuon(A); sot = sot.map((v, i) => v + r.d[i]); if (truocL) truocL = truocL.map((v, i) => v - r.d[i]); } }
           datMoc(B, G0); if (!(await choHinh())) return matHinh();
           if (ngoaiKhuon(truoc, G0, lo.c) > 350) { thoi('bị đổ ra ngoài khuôn nên đã dừng: dựng nó đứng lại trên giấy rồi bấm Chạy'); return false; }
           const x = xemTha(lop, A, truoc, B);
