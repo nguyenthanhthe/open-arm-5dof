@@ -6291,7 +6291,7 @@ if (renderer) {
 
   // ---- đế, bo mạch, giá A03s
   const deQuay = new THREE.Matrix4().makeRotationY(rad(HUONG_BAN - 45));   // tai đế trong CAD ở 45°, ngoài đời một tai chỉ dọc tấm trắng
-  const machMat = new THREE.Matrix4().makeTranslation(0.125, 0.0005, 0.118).multiply(new THREE.Matrix4().makeRotationY(rad(HUONG_BAN + 82)));   // Uno + shield nằm ở góc tấm trắng, sau đế
+  const machMat = new THREE.Matrix4().makeTranslation(0.1144, 0.0005, 0.1286).multiply(new THREE.Matrix4().makeRotationY(rad(HUONG_BAN + 82)));   // Uno + shield nằm ở góc tấm trắng, sau đế
   const giaMat = new THREE.Matrix4(), camA03s = new THREE.PerspectiveCamera(39, 16 / 9, 0.02, 10); let nhinA03s = false;
   const LENS = [0.167, 0.178], CAM_MAC = { x: 388.4, y: 117.4, huong: 196.8 };   // tâm ống kính trên khay điện thoại (CAD) · chỗ camera lượt 28/12
   const H_MAC = [-249.5873, 361.7074, 227.9505, 515.4995, 177.6494, -311.1606, 0.04619658, 0.2408238, 0.9121968];
@@ -6324,7 +6324,7 @@ if (renderer) {
   function dayTheoTay(W) {
     const khoa = [...W.hand.elements, ...W.upper.elements].map((x) => x.toFixed(4)).join(); if (khoa === dayCu) return; dayCu = khoa; veBong();
     const p = (l, x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(W[l]), dau = p('upper', 0.012, 0.215, 0.034);
-    const bo = new THREE.CatmullRomCurve3([dau, p('upper', 0.02, 0.165, 0.04), p('turret', 0.04, 0.095, 0.05), new THREE.Vector3(0.05, 0.05, 0.075), new THREE.Vector3(0.085, 0.012, 0.105), new THREE.Vector3(0.12, 0.034, 0.118)]);
+    const bo = new THREE.CatmullRomCurve3([dau, p('upper', 0.02, 0.165, 0.04), p('turret', 0.04, 0.095, 0.05), new THREE.Vector3(0.05, 0.05, 0.075), new THREE.Vector3(0.078, 0.012, 0.112), new THREE.Vector3(0.1094, 0.034, 0.1286)]);
     const soi = (k) => new THREE.CatmullRomCurve3([p('hand', -0.012 + k, 0.372, 0.002), p('wrist', 0.006 + k, 0.352, 0.024), p('forearm', 0.004 + k, 0.318, 0.021), p('forearm', 0.004 + k, 0.262, 0.021), dau.clone().add(new THREE.Vector3(k, 0, 0))]);
     ongDay.forEach((o, i) => { o.geometry.dispose(); o.geometry = new THREE.TubeGeometry(i ? soi((i - 2) * 0.0019) : bo, i ? 28 : 36, o.r, i ? 6 : 12); });
   }
