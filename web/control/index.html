@@ -5338,7 +5338,7 @@ const vision = (() => {
         heW: lenhHe(d),
         // đưa đáy vật sâu vào lỗ ~11 mm rồi mới mở kẹp (nhả ở miệng lỗ thì vật chưa được thành lỗ giữ, ngả ra ngoài); đầu ngón vẫn cách mặt khuôn ≥ 8 mm
         moTha: moTha(lop, P),
-        nanLo: lop === 'egg' ? async (q) => { if (!(await teach.waitMs(700))) return false; const B = await choHinh(); if (!B) return matHinh(); tren = { B, q: q.slice(), h: 10 }; return null; } : nanLo(lop, them.A0 || moc && moc.A),
+        nanLo: lop === 'egg' ? async (q) => { if (!(await teach.waitMs(700))) return false; const B = await choHinh(); if (!B) return matHinh(); tren = { B, q: q.slice(), h: 10 }; return null; } : nanLo(lop, () => them.A0 || moc && moc.A),
         truocTha: () => daHa(lop), sauTha: () => daLen(lop),
         daNan: (q) => { const cho2 = (a) => { const u = fkThat(a)[0], t = rad(a[0]); return [u * Math.cos(t), u * Math.sin(t)]; }, a = cho2(P.qd), b = cho2(q); if (P.bu) P.bu = P.bu.map((v, i) => v + b[i] - a[i]); P.qd = q.slice(); },   // phải gắp lại thì gắp đúng chỗ đã thả thật
         an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
@@ -5370,17 +5370,23 @@ const vision = (() => {
       };
       // Đế, vai, khuỷu mỗi lần dừng lệch một khác (đế có lúc còn kẹt cách góc cần 3°, vật lệch lỗ 12 mm rồi đổ, 27/12 18:05) nên không tin góc lệnh:
       // đo vật ngay trên lỗ, lệch quá 2 mm thì dời rồi đo lại. Không đo chắc được thì thả như thường; chỉnh hết lượt mà vẫn lệch quá 5 mm thì không thả.
-      const nanLo = (lop, A) => { let truoc = null; return A && (async (q, h, lan) => {
-        if (!(await teach.waitMs(1000))) return false; const B = await choHinh(), lo = loCua(lop); if (!B) return matHinh(); tren = { B, q: q.slice(), h }; if (!lo) return null;
+      // A lấy NGAY LÚC ĐO: chụp sớm hơn thì vật vừa thả ở lỗ bên cạnh chưa có trong hình, máy tưởng nó là vật đang kẹp (27/12 22:40: nhận quả trứng thành tam giác, kéo tay đi 5 lần rồi bỏ)
+      const nanLo = (lop, layA) => { let truoc = null, moiDo = null; return (async (q, h, lan) => {
+        if (!(await teach.waitMs(1000))) return false; const B = await choHinh(), lo = loCua(lop); if (!B) return matHinh(); tren = { B, q: q.slice(), h }; const A = layA(); if (!lo || !A) return null;
         const m = doTrenLo(lop, A, B, (+cfg.khuonCao || 22) + 1 + h), xa = m && Math.hypot(...m.r);
         if (!m || !m.tin) { log(`${LOP[lop]}: trên lỗ camera không đo chắc được${m ? ` (${m.diem.toFixed(0)}/${m.tong.toFixed(0)}, rộng ${m.rong.toFixed(0)})` : ''}, thả theo số đang có.`); return null; }
         const t = Math.atan2(lo.c[1], lo.c[0]), er = m.r[0] * Math.cos(t) + m.r[1] * Math.sin(t), et = m.r[1] * Math.cos(t) - m.r[0] * Math.sin(t);
         log(`${LOP[lop]}: trên lỗ lệch ra ngoài ${er.toFixed(1)} mm, sang phía trứng ${et.toFixed(1)} mm (${m.diem.toFixed(0)}/${m.tong.toFixed(0)}).`);
+        // số đo không chạy theo tay (dời 3 mm trở lên mà lệch vẫn y cũ), hoặc lệch quá xa: máy đang đo nhầm thứ khác → về tư thế ban đầu, thả theo số đã tính
+        const d0 = moiDo && Math.hypot(...moiDo.dich), sai = d0 >= 3 && Math.hypot(...m.r.map((v, i) => v - moiDo.r[i] - moiDo.dich[i])) > 0.6 * d0;
+        if (sai || xa > 14) { log(`${LOP[lop]}: số đo trên lỗ không tin được, thả theo số đã tính.`); const g = truoc; truoc = moiDo = null; if (g && g !== q) { layA = () => null; return g; } return null; }
         if (xa <= 2) return null;
         if (lan >= 5) { if (xa <= 5) return null; hong.set(lop, `đang nằm trong kẹp, chỉnh 5 lần vẫn lệch lỗ ${xa.toFixed(0)} mm nên không thả: đỡ lấy vật, xem đế J1 có bị dây kéo không rồi chạy lại`); return false; }
         truoc = truoc || q; const [u, v, phi] = fkThat(q), k = lan ? 0.8 : 1, dt = dg(-k * et / Math.hypot(...lo.c)), th = clamp(q[0] + dt, truoc[0] - 6, truoc[0] + 6), j5 = q[4] - (cfg.j5dao ? -1 : 1) * (th - q[0]);
         // ra xa thêm vài mm thì cổ tay hết tầm: cho ngả bớt tối đa 5° để tới đúng chỗ, còn hơn đứng thẳng mà lệch lỗ
-        for (const f of [1, 0.7, 0.4, 0]) for (let n = 0; n <= 5; n++) { const r = ikThat(u - k * er * f, v, phi - n); if (r && trongJ5(j5) && duongThang([th, ...r, j5], h)) return [th, ...r, j5]; }
+        for (const f of [1, 0.7, 0.4, 0]) for (let n = 0; n <= 5; n++) { const r = ikThat(u - k * er * f, v, phi - n); if (r && trongJ5(j5) && duongThang([th, ...r, j5], h)) {
+          const vt = (a) => { const w = fkThat(a)[0], b = rad(a[0]); return [w * Math.cos(b), w * Math.sin(b)]; }, q1 = [th, ...r, j5], a = vt(q), b = vt(q1); moiDo = { r: m.r, dich: [b[0] - a[0], b[1] - a[1]] }; return q1;
+        } }
         return null;
       }); };
       // tay đang treo trên vật kế tiếp: ngó xem vật vừa thả đã vào lỗ chưa. Chắc chắn đã vào thì làm tiếp luôn, còn lại trả về false để đứng thẳng lên nhìn kỹ
