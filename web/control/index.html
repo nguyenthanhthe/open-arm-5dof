@@ -5220,6 +5220,8 @@ const vision = (() => {
           log(`${LOP[lop]}: đang treo xoay lệch ${m.g.toFixed(0)}°, lệch ngang ${m.s.toFixed(0)} mm (khớp ${m.d.toFixed(2)}).`);
           const lac = Math.abs(m.g) > 6, g = lac && n ? 0.8 * m.g : 0, sn = clamp(Math.abs(m.s) >= 2.5 ? (n ? 0.7 : 0.85) * m.s : 0, -12 - tong, 12 - tong);   // sửa tới khi đúng, cả thảy không quá 12 mm
           if (!lac && Math.abs(sn) < 0.5) return ra();
+          // cần quay thêm mà J5 đã sát giới hạn 105°: thử nữa cũng vô ích, nói rõ cách đặt lại vật
+          const can = q[4] - (cfg.j5dao ? -1 : 1) * m.g; if (n && Math.abs(m.g) > 8 && can > 107) { hong.set(lop, `đang nằm trong kẹp nhưng còn lệch ${Math.abs(m.g).toFixed(0)}° so với lỗ mà cổ tay J5 đã hết tầm quay: đỡ lấy vật, đặt lại lên giấy và xoay nó ${lop === 'prism' ? 'nửa vòng' : 'khoảng 45°'} rồi bấm chạy lại`); return false; }
           if (n >= 3) { if (Math.abs(m.g) <= 8) return ra(); hong.set(lop, `đang nằm trong kẹp nhưng xoay lệch ${Math.abs(m.g).toFixed(0)}° so với lỗ, cổ tay J5 không quay theo lệnh nên không thả: đỡ lấy vật, xem dây servo kẹp có bị căng và ốc J5 có bị cấn không`); return false; }
           const dt = -dg(sn / Math.max(80, p.u)), S = cfg.j5dao ? -1 : 1, q1 = [q[0] + dt, q[1], q[2], q[3], clamp(q[4] + S * (-g - dt), JOINTS[4].min + 1, 105)];
           if (!inLim(0, q1[0])) return ra(); q = q1; doi = true; tong += sn;
