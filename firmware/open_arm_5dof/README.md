@@ -1,14 +1,14 @@
 # Firmware open_arm_5dof (Arduino Uno + shield PCA9685)
 
-Điều khiển 6 servo của cánh tay 5 bậc tự do: J1 đế, J2 vai, J3 khuỷu (MG996R), J4 gập cổ tay,
+Điều khiển 6 servo của cánh tay 5 bậc tự do: J1 đế, J2 vai, J3 khuỷu, J4 gập cổ tay (MG996R),
 J5 xoay bàn tay, J6 tay kẹp (MG90S). Máy tính gửi lệnh qua USB Serial, 115200 bps.
 
 | Khớp | J1 | J2 | J3 | J4 | J5 | Kẹp |
 |---|---|---|---|---|---|---|
 | Kênh PCA9685 | 0 | 1 | 2 | 3 | 4 | 5 |
-| Giới hạn | ±90° | −30…+90° | −90…+45° | ±90° | ±90° | 0…45 mm |
+| Giới hạn | ±90° | −30…+90° | −80…+90° | −85…+90° | −28…+115° | 0…45 mm |
 
-J3: CAD cho −135…+45°, nhưng servo chỉ quay 180° quanh vị trí giữa nên chỉ tới −90°.
+Servo chỉ quay được 180° nên J3 dừng ở −80°, J4 ở −85°, J5 ở +115°. J5 chạm cơ khí ở −34° nên dừng ở −28°.
 
 ## Lệnh (giao thức 3)
 
@@ -23,7 +23,7 @@ J3: CAD cho −135…+45°, nhưng servo chỉ quay 180° quanh vị trí giữa
 | `R a us` | xung thô cho trục `a` = 0…5 (chỉ để căn chỉnh) | `OK R` |
 | `!` | thả lỏng mọi servo | `OK LIMP` |
 | `E` | giữ tại chỗ, cấp lực lại sau `!` | `OK HOLD` |
-| `?` | `S <H\|L> q1 q2 q3 q4 q5 w`: góc ×10, mm ×10 | |
+| `?` | `S <H\|M\|L> q1 q2 q3 q4 q5 w`: H đứng yên, M đang chạy, L thả lỏng; góc ×10, mm ×10 | |
 | `V` | `V 3 67.5`: giao thức, tốc độ tối đa đang dùng °/s | |
 
 Khi đang chạy, Uno tự báo dòng `S` mỗi 50 ms (và một lần khi vừa dừng) để trang web vẽ mô hình theo góc thật.
@@ -41,7 +41,7 @@ Khi đang chạy, Uno tự báo dòng `S` mỗi 50 ms (và một lần khi vừa
 
 Tên hàm, tên biến là tiếng Việt không dấu (trình biên dịch Arduino không nhận tên có dấu); chú thích có dấu.
 File chia 9 phần đánh số: thông số phần cứng → trạng thái → đổi đơn vị (`gocSangXung`, `khopSangServo`,
-`mmSangTayQuay`) → xuất xung (`guiXung`, `tienVeDich`) → đọc số, báo trạng thái → nhớ góc vào EEPROM
+`mmSangTayQuay`) → xuất xung (`guiXung`, `bamTheoKhop`) → đọc số, báo trạng thái → nhớ góc vào EEPROM
 (`layGocDaLuu`, `luuGocHienTai`) → các lệnh (`lenhDatKhop`, `lenhTayKep`, `xuLyLenh`) → việc mỗi nhịp
 20 ms (`chongKetTayKep`, `diMotBuoc`, `baoVaLuu`) → `setup()`, `loop()`.
 
@@ -53,5 +53,5 @@ python -m ziglang c++ -std=c++17 -I test/stubs test/host_test.cpp -o host_test.e
 host_test.exe
 ```
 
-Chương trình biên dịch chính file `.ino` với Serial, PCA9685, EEPROM giả lập: 30/30 phép thử đạt.
+Chương trình biên dịch chính file `.ino` với Serial, PCA9685, EEPROM giả lập: 60/60 phép thử đạt.
 `pip install ziglang` nếu chưa có. Thư mục `test/` không được Arduino biên dịch.

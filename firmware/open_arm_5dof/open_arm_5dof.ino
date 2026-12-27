@@ -1,7 +1,7 @@
 // =====================================================================================
 // FIRMWARE CÁNH TAY ROBOT open_arm_5dof
 // Arduino Uno R3 + shield PCA9685 (16 kênh, địa chỉ I2C 0x40)
-// 6 servo: J1 đế, J2 vai, J3 khuỷu (MG996R) · J4 gập cổ tay, J5 xoay bàn tay, J6 kẹp (MG90S)
+// 6 servo: J1 đế, J2 vai, J3 khuỷu, J4 gập cổ tay (MG996R) · J5 xoay bàn tay, J6 kẹp (MG90S)
 //
 // Máy tính gửi lệnh qua cáp USB (115200 bps), mỗi lệnh một dòng:
 //   J q1 q2 q3 q4 q5   đưa 5 khớp tới các góc này (độ)
@@ -20,7 +20,7 @@
 //   V                  hỏi phiên bản: "V 3 <tốc độ tối đa hiện tại °/s>"
 //
 // Góc khớp theo đúng quy ước của matlab/open_arm_5dof_kinematics.m: q = 0 là tay đứng thẳng.
-// Khi lắp, mọi servo ở giữa (90°) lúc tay đứng thẳng, nên: góc servo = 90 + chiều × góc khớp.
+// Góc servo = góc giữa + chiều × góc khớp. Góc giữa đo riêng từng khớp lúc tay đứng thẳng (GOC_GIUA).
 // =====================================================================================
 
 #include <Wire.h>
@@ -56,7 +56,7 @@ const float GOC_GIUA[SO_TRUC] = {90, 95.4, 94.5, 91.8, 61.2, 147.96};   // đo b
 const float CHIEU[SO_TRUC]    = { 1, -1, -1, -1,  1, -1};   // vai (05/12), khuỷu và cổ tay J4 (09/12/2026: J 0 0 90 90 0 kẹp chĩa lên) quay ngược
 
 // Giới hạn góc khớp (độ), đã kiểm tra va chạm trên CAD.
-// Khuỷu J3: CAD cho tới -135° nhưng servo chỉ quay 180° quanh vị trí giữa, nên chỉ tới -90°.
+// Khuỷu J3: CAD cho tới -135° nhưng servo chỉ quay 180° nên dừng ở -80°.
 const float KHOP_NHO_NHAT[SO_KHOP] = {-90, -30, -80, -85, -28};   // khuỷu -80° = servo 174,5°, cổ tay -85° = servo 176,8°; J5 chạm cơ khí ở 800 µs (-34°), dừng ở -28°
 // Vai J2: đã lắp lại đĩa servo (09/12/2026), đứng thẳng ở 1560 µs: cúi trước tới 90° (servo còn 5,4°).
 const float KHOP_LON_NHAT[SO_KHOP] = { 90,  90,  90,  90, 115};   // khuỷu gập trước tới 90° (09/12/2026, servo còn 4,5°); J5 115° = servo 176,2° (20/12/2026)
@@ -406,7 +406,7 @@ void lenhDatKhop(const char* phanSo)
     if (gocHopLe != goc[i]) biCat = true;
     datDich(i, khopSangServo(i, gocHopLe));
   }
-  // Máy tính gửi 20 lần/giây: chỉ cảnh báo một lần
+  // Máy tính gửi tới 50 lần/giây: chỉ cảnh báo một lần
   if (biCat && !daCanhBao[0]) Serial.println(F("WARN CLAMPED"));
   daCanhBao[0] = biCat;
 }
@@ -477,7 +477,7 @@ void lenhTayKep(const char* phanSo)
   gocKepCuoi = gocCuoi;
   const float lech = fabs(gocKepCuoi - gocKepDau);
   // Đang theo tay qua camera (lệnh F nhanh hơn mặc định): kẹp bám ngay theo tốc độ F, không chạy bậc 5
-  // (bậc 5 bị trần 55 °/s nên đóng hết kẹp mất ~5 s, nắm tay lại mà kẹp chưa đóng)
+  // (bậc 5 bị trần TOC_DO_MEM_KEP và luôn bắt đầu từ vận tốc 0, nên nắm tay lại mà kẹp đóng trễ)
   if (lech > LECH_KEP_BAM_THEO && buocXung <= BUOC_XUNG_TOI_DA)
   {
     // Kẹp MG90S nhẹ: chạy đủ TOC_DO_MEM_KEP (125 °/s) ở tốc độ mặc định 67,5 °/s; nếu F hạ thấp hơn thì giảm tỉ lệ
@@ -675,7 +675,7 @@ void diMotBuoc()
   }
 }
 
-// Đang chạy: báo mỗi 100 ms; vừa dừng: báo thêm một lần; đứng yên 2 s: lưu góc
+// Đang chạy: báo mỗi 50 ms (BAO_MOI_MS); vừa dừng: báo thêm một lần; đứng yên 3,5 s (LUU_SAU_MS): lưu góc
 void baoVaLuu(unsigned long bayGio)
 {
   const bool dangChayNhipNay = dangChay();
