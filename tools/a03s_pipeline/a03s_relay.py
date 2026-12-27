@@ -68,6 +68,28 @@ img{width:100%;max-width:960px}p{font-size:13px;opacity:.7}</style></head>
 </body></html>"""
 
 
+# ---------------------------------------------------------------- nhật ký của trang điều khiển
+# Trang tự gửi nhật ký chạy, góc lệnh và số hiệu chỉnh về đây để tìm lỗi; mỗi ngày một file, mỗi lần gửi một dòng JSON.
+NHAT_KY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nhat_ky")
+NHAT_KY_NGUON = re.compile(r"https://open-arm-control\.vercel\.app|http://(localhost|127\.0\.0\.1)(:\d+)?")
+NHAT_KY_GOI, NHAT_KY_NGAY = 2_000_000, 100_000_000   # giới hạn mỗi lần gửi / mỗi file ngày (byte)
+_nk_lock = threading.Lock()
+
+
+def luu_nhat_ky(raw: bytes) -> bool:
+    d = json.loads(raw.decode("utf-8"))
+    if not isinstance(d, dict) or d.get("kieu") != "oa-nhat-ky":
+        raise ValueError("không phải nhật ký của trang điều khiển")
+    path = os.path.join(NHAT_KY_DIR, time.strftime("%Y%m%d") + ".jsonl")
+    with _nk_lock:
+        os.makedirs(NHAT_KY_DIR, exist_ok=True)
+        if os.path.exists(path) and os.path.getsize(path) + len(raw) > NHAT_KY_NGAY:
+            return False
+        with open(path, "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n")
+    return True
+
+
 # ---------------------------------------------------------------- adb
 ADB_EXE = os.path.join(os.path.dirname(SCRCPY_EXE), "adb.exe")
 if not os.path.isfile(ADB_EXE):
@@ -250,7 +272,7 @@ def status() -> dict:
             "w": w, "h": h, "fps": round(_state["fps"], 1),
             "age_ms": round(age) if age is not None else None,
             "restarts": _state["restarts"], "enhance": _opts["enhance"],
-            "stream_fps": _opts["fps"]}
+            "stream_fps": _opts["fps"], "nhat_ky": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -263,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self) -> None:  # noqa: N802 — preflight CORS / Private Network Access
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "*")
         self.end_headers()
 
@@ -318,6 +340,26 @@ class Handler(BaseHTTPRequestHandler):
                            (_state["error"] or "camera chưa có khung hình").encode("utf-8"))
         else:
             self.send_error(404)
+
+    def do_POST(self) -> None:  # noqa: N802 — chỉ nhận nhật ký, chỉ từ trang điều khiển mở trên chính máy này
+        if urlsplit(self.path).path != "/nhatky":
+            return self.send_error(404)
+        if (self.client_address[0] != self.connection.getsockname()[0]
+                or not NHAT_KY_NGUON.fullmatch(self.headers.get("Origin", ""))):
+            return self.send_error(403)
+        try:
+            n = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            return self.send_error(411)
+        if not 0 < n <= NHAT_KY_GOI:
+            return self.send_error(413)
+        try:
+            ok = luu_nhat_ky(self.rfile.read(n))
+        except (ValueError, RecursionError):
+            return self.send_error(400)
+        except OSError:
+            return self.send_error(500)
+        self._send(200 if ok else 507, "application/json", b'{"ok": true}' if ok else b'{"ok": false}')
 
     def log_message(self, *args) -> None:  # im log để không rối console
         pass

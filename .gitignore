@@ -26,3 +26,6 @@ sim/mujoco/build/
 .codegraph/
 .mimosa/
 *.log
+
+# Control page run logs kept on the machine by the camera relay
+tools/a03s_pipeline/nhat_ky/

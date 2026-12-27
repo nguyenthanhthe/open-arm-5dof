@@ -127,6 +127,10 @@ chạy relay với `--wifi`. Nếu điện thoại đang bật Wi-Fi, cùng mạ
 sang Wi-Fi (`adb tcpip 5555` + `adb connect <ip>:5555`) ngay lần đầu cắm cáp; từ đó hình đi qua
 Wi-Fi, cáp chỉ để sạc. Không nối được (khác mạng, mạng trường chặn) thì relay tự quay về cáp USB.
 
+**Nhật ký tự lưu:** khi relay đang chạy, trang điều khiển tự gửi nhật ký, góc lệnh 6 khớp và số hiệu chỉnh
+về `POST /nhatky`; relay ghi vào `nhat_ky/<ngày>.jsonl` trên chính máy đó (không đưa lên git). Chỉ nhận từ
+trang điều khiển mở trên cùng máy.
+
 Endpoint: `/` trang xem · `/stream?fps=N` MJPEG (5…30) · `/snap.jpg` ·
 `/status` JSON `{ok, error, w, h, fps, age_ms, restarts}`. Mọi phản hồi có CORS +
 `Access-Control-Allow-Private-Network`, nên trang HTTPS công khai đọc được điểm ảnh.

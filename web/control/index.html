@@ -460,7 +460,8 @@
     <div class="tabpane" data-pane="log" hidden>
       <section>
         <div class="sub">Nhật ký</div>
-        <button id="chepSo" style="width:100%;margin-bottom:6px" title="Chép số hiệu chỉnh camera, mặt bàn, các độ lệch đã nhớ và nhật ký để gửi người sửa lỗi. Chỉ có số đo, không gửi đi đâu.">📋 Chép số liệu (để gửi nhờ sửa lỗi)</button>
+        <button id="chepSo" style="width:100%;margin-bottom:6px" title="Chép số hiệu chỉnh camera, mặt bàn, các độ lệch đã nhớ và nhật ký để gửi người sửa lỗi. Chỉ cần dùng khi máy không chạy chương trình camera.">📋 Chép số liệu (để gửi nhờ sửa lỗi)</button>
+        <div id="nkTxt" class="hint"></div>
         <pre id="log"></pre>
       </section>
       <footer>Cần nạp <b>firmware/open_arm_5dof</b> bản có lệnh M vào Arduino Uno. Thanh trượt: tay chạy tối đa 67,5 °/s. Tư thế nhanh: mọi khớp đi cùng lúc, tăng tốc và giảm tốc êm (quỹ đạo bậc 5). Mô hình chạy y hệt tay thật, kẹp ngón trượt 0–45 mm.
@@ -598,7 +599,9 @@ uiThang();
 
 // ================================================================ nhật ký, trạng thái
 const logLines = [];
+const nkCho = { log: [], lenh: [] };                    // phần nhật ký và góc lệnh chưa gửi về relay trên máy (guiNhatKy)
 function log(s) {
+  nkCho.log.push([Date.now(), s]); if (nkCho.log.length > 2000) nkCho.log.shift();
   logLines.push(`${new Date().toLocaleTimeString('vi-VN')}  ${s}`);
   if (logLines.length > 60) logLines.shift();
   $('log').textContent = logLines.join('\n');
@@ -3746,9 +3749,26 @@ const vision = (() => {
     if (cfg.tuBat && !stream && st.ok) s += ' · đang nối…';
     dot.className = 'cam-dot ' + cls; txt.textContent = s;
   }
+  // Tự gửi nhật ký, góc lệnh 6 khớp và số hiệu chỉnh về relay trên máy này (tools/a03s_pipeline/nhat_ky) để tìm lỗi khỏi phải chép tay.
+  // Chỉ gửi khi relay báo có nhận (st.nhat_ky). Relay cũ hoặc không chạy relay thì không gửi gì.
+  const soLieu = () => { const c = {}; for (const k of ['pts', 'j5off', 'j5dao', 'thuoc', 'voi', 'camNan', 'khuonLo', 'khuonCao', 'lechGap', 'lechTay', 'buR', 'buT', 'ep', 'sauGap', 'nguon']) if (cfg[k] !== undefined) c[k] = cfg[k]; return { cfg: c, Hm, rms, ban: { a: BAN.a, b: BAN.b, c: BAN.c, pts: BAN.pts } }; };
+  const gonSo = (k, v) => (typeof v === 'number' && Math.abs(v) < 1e9 ? +v.toPrecision(7) : v), phienNk = Date.now().toString(36);
+  let nkDangGui = false, soCu = '', lenhCu = '';
+  setInterval(() => { const q = target.map((v) => +v.toFixed(1)), t = q.join(); if (t === lenhCu) return; lenhCu = t; nkCho.lenh.push([Date.now(), ...q]); if (nkCho.lenh.length > 6000) nkCho.lenh.shift(); }, 100);
+  async function guiNhatKy(st) {
+    if (!st || !st.nhat_ky || nkDangGui) return;
+    const so = JSON.stringify(soLieu(), gonSo), doi = so !== soCu, nLog = nkCho.log.length, nLenh = nkCho.lenh.length;
+    if (!doi && !nLog && !nLenh) return;
+    const cLog = nkCho.log[nLog - 1], cLenh = nkCho.lenh[nLenh - 1]; nkDangGui = true;
+    try {
+      const body = JSON.stringify({ kieu: 'oa-nhat-ky', phien: phienNk, luc: Date.now(), that: live, log: nkCho.log, lenh: nkCho.lenh, ...(doi ? { so: JSON.parse(so) } : {}) });
+      const r = await fetch(relayUrl() + '/nhatky', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, signal: AbortSignal.timeout(4000) });
+      if (r.ok) { nkCho.log.splice(0, nkCho.log.indexOf(cLog) + 1); nkCho.lenh.splice(0, nkCho.lenh.indexOf(cLenh) + 1); soCu = so; $('nkTxt').textContent = `Nhật ký đang tự lưu vào máy này (lần cuối ${new Date().toLocaleTimeString('vi-VN')}).`; }
+    } catch {} finally { nkDangGui = false; }
+  }
   async function thamDo() {
     const st = await hoiRelay();
-    hienTrangThai(st);
+    hienTrangThai(st); guiNhatKy(st);
     if (cfg.tuBat && !stream && !dangMo && st.ok) moCam();
   }
   async function moCam() {
@@ -5167,10 +5187,9 @@ const vision = (() => {
     if (co) thongBao('Đã đổi. Các chỗ lấy theo tay giữ độ cao cũ: đưa kẹp tới vật và bấm 🦾 lại.');
   });
   $('ngSoi').addEventListener('change', (e) => { nguon().soi = e.target.checked; luu(); });
-  // chép số đo để nhờ tìm lỗi: chỉ chép vào bộ nhớ tạm, trang không tự gửi đi đâu
+  // chép số đo vào bộ nhớ tạm để nhờ tìm lỗi (khi chạy relay thì trang đã tự gửi về máy, xem guiNhatKy)
   $('chepSo').addEventListener('click', async () => {
-    const c = {}; for (const k of ['pts', 'j5off', 'j5dao', 'thuoc', 'camNan', 'khuonLo', 'khuonCao', 'lechGap', 'lechTay', 'buR', 'buT', 'ep', 'sauGap', 'nguon']) if (cfg[k] !== undefined) c[k] = cfg[k];
-    const t = JSON.stringify({ kieu: 'oa-so-lieu', cfg: c, Hm, rms, ban: { a: BAN.a, b: BAN.b, c: BAN.c, pts: BAN.pts }, target, log: $('log').textContent.slice(-7000) }, (k, v) => (typeof v === 'number' ? +v.toPrecision(7) : v)), nut = $('chepSo'), ten = nut.textContent;
+    const t = JSON.stringify({ kieu: 'oa-so-lieu', ...soLieu(), target, log: $('log').textContent.slice(-7000) }, gonSo), nut = $('chepSo'), ten = nut.textContent;
     let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch { const o = document.createElement('textarea'); o.value = t; document.body.append(o); o.select(); try { ok = document.execCommand('copy'); } catch {} o.remove(); }
     nut.textContent = ok ? '✔ Đã chép, dán vào chỗ chat (Ctrl+V)' : 'Không chép được, thử lại'; setTimeout(() => { nut.textContent = ten; }, 4000);
   });
