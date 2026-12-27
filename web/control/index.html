@@ -1954,7 +1954,7 @@ const demo = (() => {
     // 10. Nhấc thẳng đứng lên điểm chờ thả
     if (!(await waitIfPaused())) return false;
     if (!(await (cao ? teach.nhacCao({ ...cPlace, vB: fk(target).v }) : teach.nhacLen({ vMid: vMidDrop, vLen: hPlace.vTren, phiB: hPlace.phiT })))) return false;
-    return true;
+    return opt.sauTha ? opt.sauTha() : true;
   }
   function runList(indices, label) {
     if (running) { paused = false; teach.abort(); render(); return; }
@@ -5339,20 +5339,34 @@ const vision = (() => {
         // đưa đáy vật sâu vào lỗ ~11 mm rồi mới mở kẹp (nhả ở miệng lỗ thì vật chưa được thành lỗ giữ, ngả ra ngoài); đầu ngón vẫn cách mặt khuôn ≥ 8 mm
         moTha: moTha(lop, P),
         nanLo: lop === 'egg' ? async (q) => { if (!(await teach.waitMs(700))) return false; const B = await choHinh(); if (!B) return matHinh(); tren = { B, q: q.slice(), h: 10 }; return null; } : nanLo(lop, them.A0 || moc && moc.A),
-        truocTha: () => daHa(lop),
+        truocTha: () => daHa(lop), sauTha: () => daLen(lop),
         daNan: (q) => { const cho2 = (a) => { const u = fkThat(a)[0], t = rad(a[0]); return [u * Math.cos(t), u * Math.sin(t)]; }, a = cho2(P.qd), b = cho2(q); if (P.bu) P.bu = P.bu.map((v, i) => v + b[i] - a[i]); P.qd = q.slice(); },   // phải gắp lại thì gắp đúng chỗ đã thả thật
         an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
       // Mạch báo đã hạ mà vai, khuỷu có lúc chưa hạ: mở kẹp lúc đó thì vật rơi từ trên cao rồi đổ (vuông 27/12 21:15 và 18:05). tren: hình chụp lúc dừng trên miệng lỗ.
       // Chờ camera thấy tay đi được ít nhất 40 % đoạn hạ, tối đa 10 giây; không đo được thì thả như thường.
-      let tren = null;
+      // Đứng im quá 2 giây thì hạ lệnh thêm 4 mm: sai lệch lớn hơn servo mới đẩy mạnh hơn mà nhúc nhích (đầu ngón vẫn trên mặt khuôn).
+      let tren = null, duoi = null;
       const daHa = async (lop) => {
-        const t = tren; tren = null; if (!t || !stream) return true; const P0 = duongThang(t.q, t.h); if (!P0) return true;
+        const t = tren; tren = duoi = null; if (!t || !stream) return true; const P0 = duongThang(t.q, t.h); if (!P0) return true;
+        const q0 = [t.q[0], ...P0[P0.length - 1], t.q[4]], q1 = target.slice(0, 5); duoi = { B: t.B, q0, q1 };   // duongThang chỉ trả về vai, khuỷu, cổ tay: phải ghép đủ 5 khớp
         for (let i = 0; i < 25; i++) {
-          const B = await choHinh(); if (!B) return matHinh(); const f = phanHa(t.B, B, P0[P0.length - 1], target.slice(0, 5));
-          if (f == null || f >= 0.4) { if (i) { log(`${LOP[lop]}: tay hạ chậm hơn lệnh ${(i * 0.4).toFixed(1)} giây, đã chờ rồi mới mở kẹp.`); return teach.waitMs(800); } return true; }
+          const B = await choHinh(); if (!B) return matHinh(); const f = phanHa(t.B, B, q0, q1);
+          if (f == null) { log(`${LOP[lop]}: camera không đo được tay đã hạ chưa, thả theo mạch báo.`); return true; }
+          if (f >= 0.4) { if (i) { log(`${LOP[lop]}: tay hạ chậm hơn lệnh ${(i * 0.4).toFixed(1)} giây, đã chờ rồi mới mở kẹp.`); return teach.waitMs(800); } return true; }
+          if (i === 5 && !(await teach.haThem(q1, 4))) return false;
           if (!(await teach.waitMs(400))) return false;
         }
         log(`${LOP[lop]}: chờ 10 giây camera vẫn thấy tay chưa hạ hết, đành thả.`); return true;
+      };
+      // Thả xong đã ra lệnh nhấc mà camera còn thấy tay ở dưới thì chưa được xoay đế (hai ngón còn thấp sẽ gạt đổ vật vừa thả và vật khác). Tối đa 10 giây.
+      const daLen = async (lop) => {
+        const t = duoi; duoi = null; if (!t || !stream) return true;
+        for (let i = 0; i < 25; i++) {
+          const B = await choHinh(); if (!B) return matHinh(); const f = phanHa(t.B, B, t.q0, t.q1);
+          if (f == null || f < 0.4) { if (i) { log(`${LOP[lop]}: tay lên chậm hơn lệnh ${(i * 0.4).toFixed(1)} giây, đã chờ rồi mới xoay.`); return teach.waitMs(800); } return true; }
+          if (!(await teach.waitMs(400))) return false;
+        }
+        hong.set(lop, 'thả xong mà tay không nhấc lên nên đã dừng, chưa xoay đế: kiểm tra nguồn 6 V, dây và ốc servo J2, J3'); return false;
       };
       // Đế, vai, khuỷu mỗi lần dừng lệch một khác (đế có lúc còn kẹt cách góc cần 3°, vật lệch lỗ 12 mm rồi đổ, 27/12 18:05) nên không tin góc lệnh:
       // đo vật ngay trên lỗ, lệch quá 2 mm thì dời rồi đo lại. Không đo chắc được thì thả như thường; chỉnh hết lượt mà vẫn lệch quá 5 mm thì không thả.
