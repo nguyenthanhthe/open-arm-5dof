@@ -5210,7 +5210,7 @@ const vision = (() => {
         an: lop === 'egg' ? 0 : clamp(caoNguon(lop).h - MUI - 8, 3, 12), nghieng: null, ...them }); };
       // vật đang treo ngay trước khuôn: đo góc xoay và độ lệch sang ngang, sửa ngay ở trên cao. null = khỏi sửa / không đo được, false = dừng, 'truot' = vật còn nằm ở chỗ gắp cu
       const canhTreo = async (lop, k0, q0, P, cu = null) => {
-        const lo = loCua(lop), A = moc.A, tl = Math.atan2(lo.c[1], lo.c[0]), p = fk(k0.qTren); let q = q0.slice(), doi = false;
+        const lo = loCua(lop), A = moc.A, tl = Math.atan2(lo.c[1], lo.c[0]), p = fk(k0.qTren); let q = q0.slice(), doi = false, tong = 0;
         const ra = () => { if (!doi) return null; if (cu) P.qd = q.slice(); return q; };
         for (let n = 0; ; n++) {
           if (!(await teach.waitMs(400)) || !(await choHinh())) return false;
@@ -5218,12 +5218,15 @@ const vision = (() => {
           if (!m && !n && cu && nen && roiRa(lop, cu)) return 'truot';   // tay đã rời khỏi chỗ gắp: giờ mới nhìn rõ vật có nằm lại đó không
           if (!m) { log(`${LOP[lop]}: đang treo, camera không đo được góc${n ? ' nữa' : ''}, thả theo số đang có.`); return ra(); }
           log(`${LOP[lop]}: đang treo xoay lệch ${m.g.toFixed(0)}°, lệch ngang ${m.s.toFixed(0)} mm (khớp ${m.d.toFixed(2)}).`);
-          const g = Math.abs(m.g) > 6 ? m.g * (n ? 0.6 : 1) : 0, sn = n ? 0 : Math.abs(m.s) >= 2 ? clamp(0.7 * m.s, -7, 7) : 0;   // sang ngang chỉ sửa một lần, góc thì sửa tới khi đúng
-          if (!g && !sn) return ra();
+          const lac = Math.abs(m.g) > 6, g = lac && n ? 0.8 * m.g : 0, sn = clamp(Math.abs(m.s) >= 2.5 ? (n ? 0.7 : 0.85) * m.s : 0, -12 - tong, 12 - tong);   // sửa tới khi đúng, cả thảy không quá 12 mm
+          if (!lac && Math.abs(sn) < 0.5) return ra();
           if (n >= 3) { if (Math.abs(m.g) <= 8) return ra(); hong.set(lop, `đang nằm trong kẹp nhưng xoay lệch ${Math.abs(m.g).toFixed(0)}° so với lỗ, cổ tay J5 không quay theo lệnh nên không thả: đỡ lấy vật, xem dây servo kẹp có bị căng và ốc J5 có bị cấn không`); return false; }
           const dt = -dg(sn / Math.max(80, p.u)), S = cfg.j5dao ? -1 : 1, q1 = [q[0] + dt, q[1], q[2], q[3], clamp(q[4] + S * (-g - dt), JOINTS[4].min + 1, 105)];
-          if (!inLim(0, q1[0])) return ra(); q = q1; doi = true;
-          if (!(await teach.diKhop([q[0], ...k0.qTren.slice(1, 4), q[4]])) || !(await teach.bamKip())) return false;
+          if (!inLim(0, q1[0])) return ra(); q = q1; doi = true; tong += sn;
+          // J5 hay ì: lệnh đổi ít thì nó đứng yên. Lùi hẳn 25° rồi quay lại đúng góc thì nó mới tới nơi. Lần đầu giữ nguyên góc đã tính, còn lệch nữa mới cộng thêm
+          const den = [q[0], ...k0.qTren.slice(1, 4), q[4]], xa = q[4] - 25 > JOINTS[4].min ? q[4] - 25 : q[4] + 25;
+          if (lac && (!(await teach.diKhop([...den.slice(0, 4), xa])) || !(await teach.bamKip()))) return false;
+          if (!(await teach.diKhop(den)) || !(await teach.bamKip())) return false;
         }
       };
       // tay đang treo trên vật kế tiếp: ngó xem vật vừa thả đã vào lỗ chưa. Chắc chắn đã vào thì làm tiếp luôn, còn lại trả về false để đứng thẳng lên nhìn kỹ
@@ -5325,7 +5328,8 @@ const vision = (() => {
           log(`Lượt ${vong + 1}: ${viec.map((k) => LOP[k]).join(' → ')}`);
           const biChe = (k) => { const l = loCua(k); if (k === 'egg' || !l) return 0; const t = Math.atan2(l.c[1], l.c[0]); return Math.min(...[160, 150].map((u) => treoBiChe(k, moc.A, [u * Math.cos(t), u * Math.sin(t)], teach.CAO_VAT + 5, SO_CANH[k] ? l.ang : 0))); };
           while (viec.length) {
-            const i = viec.findIndex((k) => biChe(k) <= 0.12), k = viec.splice(Math.max(0, i), 1)[0]; lan[k] = (lan[k] || 0) + 1;   // vật mà chỗ soi còn bị vật khác che thì để sau if (teach.isAborted() || !(await lamVat(k))) return false;
+            const i = viec.findIndex((k) => biChe(k) <= 0.12), k = viec.splice(Math.max(0, i), 1)[0]; lan[k] = (lan[k] || 0) + 1;   // vật mà chỗ soi còn bị vật khác che thì để sau
+            if (teach.isAborted() || !(await lamVat(k))) return false;
           }
           if (!(await veThang()) || (cho && !(await kiemTra()))) return false;
         }
