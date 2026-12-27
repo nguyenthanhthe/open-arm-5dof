@@ -3431,13 +3431,15 @@ const vision = (() => {
   }
   // CHỖ ĐẦU TIÊN: kẹp trống hạ xuống trước, rồi người dùng đặt khối vào giữa. Không đoán chỗ khối từ tư thế người dùng kẹp nữa: kẹp đang ngả thì
   // đoán lệch ~1,5 cm, hạ xuống ngón đâm vào khối suýt làm đổ (26/12 06:56).
-  // Mặt giấy cao bao nhiêu theo góc khớp thật: lấy từ các lần chạm bàn (đo được −2…8 mm); chưa chạm bàn thì coi là 4 mm. Đầu ngón đứng cách giấy ~11 mm.
+  // Mặt giấy cao bao nhiêu theo góc khớp thật: lấy từ các lần chạm bàn (đo được −2…8 mm); chưa chạm bàn thì coi là 4 mm. Đầu ngón đứng cách giấy CACH_GIAY: khối vuông cao 50 mm,
+  // ngón dài 39 mm, nên để 11 mm thì lòng kẹp chạm đỉnh khối, không đưa khối vào được (27/12 13:38); 23 mm là khoảng vẫn dùng lúc gắp thật (20–25).
+  const CACH_GIAY = 23;
   const giayThat = () => {
     const z = (BAN.pts || []).filter((p) => Number.isFinite(p[3])).map((p) => { const g = ikPhang(Math.hypot(p[0], p[1]), p[2] - MUI * Math.cos(rad(p[3])), p[3], null), T = g && fkThat([0, ...g, 0]); return T && T[1] + MUI * Math.cos(rad(T[2])); }).filter(Number.isFinite).sort((x, y) => x - y);
     return z.length ? clamp((z[(z.length - 1) >> 1] + z[z.length >> 1]) / 2, -3, 10) : 4;
   };
   function dauHC(th) {
-    const h = giayThat() + MUI + 11;
+    const h = giayThat() + MUI + CACH_GIAY;
     for (const lech of [0, 2, -2, 4]) for (const u of [170, 165, 175, 160, 155, 180]) { const q = tuTheHC(th, u, h, 180 - lech, 75); if (q) return { q, h, phi: 180 - lech }; }
     return null;
   }
