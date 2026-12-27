@@ -3875,11 +3875,151 @@ const vision = (() => {
   function guiLen3D() {
     if (Hm !== hmGia) { hmGia = Hm; uiGia(); }        // hiệu chỉnh đổi → đoán lại chân giá camera
     if (!Hm) { capNhatVat3D(null); return; }
+    if (stream && tuoiAnh() < 1500) { let R = null; try { R = theoDoi3D(); } catch (e) { if (!tv.loi) console.warn('Theo dõi 3D:', e); tv.loi = e; } if (R) { capNhatVat3D(R); return; } }
     const O = nguonO(), co = (k) => { try { return stream ? soiO(k) : null; } catch { return null; } };
     const vat = O ? THU_TU.filter((k) => O.o[k]).map((k) => ({ lop: k, c: O.o[k].c, goc: O.o[k].psi || 0, co: co(k) })) : [];
     let khuon = (cfg.khuonLo || []).filter((h) => h.lop && h.c).map((h) => ({ lop: h.lop, c: h.c }));
     if (khuon.length < 2) khuon = demo.state.items.filter((it) => it.placePose).map((it) => { const p = fk(it.placePose), th = rad(p.th); return { lop: it.id, c: [p.u * Math.cos(th), p.u * Math.sin(th)] }; });
     capNhatVat3D(stream || vat.length || khuon.length > 1 ? { vat, khuon, coHinh: !!stream } : null);
+  }
+  // ---- THEO DÕI TRỰC TIẾP CHO CẢNH 3D: 4 lần mỗi giây nhìn hình A03s xem khuôn và 5 vật đang ở đâu rồi vẽ theo.
+  // Chỉ để VẼ: không ghi gì vào cfg nên không đụng tới chỗ gắp, chỗ thả. Toạ độ tính trong hệ mm của thước khuôn (cfg.thuoc) như timRoi, trả về hệ của tay.
+  const tv = { vat: {}, khuon: null, khoa: '', G: null, idx: null, ms: 0 }, tvCv = document.createElement('canvas'), tvX = tvCv.getContext('2d', { willReadFrequently: true });
+  const TV_LO = { egg: 19, prism: 15, penta: 14, cube: 17.5, cyl: 13.5 };   // vùng lỗ (mm quanh tâm) không xét khi so mặt khuôn: có thể trống hoặc có vật
+  let TV_TH = null, TV_K = null; const tvKhuon = () => { const vien = [], ngoai = [], long = [], lo = (x, y) => THU_TU.some((k) => Math.hypot(x - O_DAU[k].x, y) < TV_LO[k]);
+    const vong = (e, ra) => { for (let x = -108; x <= 108; x += 4) for (const y of [-26 - e, 26 + e]) ra.push([x, y]); for (let y = -24; y <= 24; y += 4) for (const x of [-110 - e, 110 + e]) ra.push([x, y]); };
+    vong(-1.8, vien); vong(2.4, ngoai); for (let x = -104; x <= 104; x += 6) for (let y = -20; y <= 20; y += 5) if (!lo(x, y)) long.push([x, y]); return { vien: vien.filter((p) => !lo(...p)), ngoai, long }; };
+  function tvHe() {                                     // cách nhìn hiện tại: camera, đổi qua lại giữa hệ thước khuôn và hệ của tay
+    const T = cfg.thuoc && cfg.thuoc.k === khoaDiem() ? cfg.thuoc : null, c0 = T ? T.cam : choCamera(); if (!c0) return null; const d = nanCam(c0);
+    const ra = T ? (q) => apH(T.Hi, q) : raAnh, sang = T ? (q) => apH(T.H, raAnh(q)) : (q) => q, ve = T ? (q) => apH(Hm, apH(T.Hi, q)) : (q) => q;
+    const goc = (f) => (c, g) => { if (g == null) return null; const [a, b] = huongXY(g), p = f([c[0] + a * 12, c[1] + b * 12]), q = f([c[0] - a * 12, c[1] - b * 12]); return dg(Math.atan2(p[1] - q[1], p[0] - q[0])); };
+    return { khoa: (T ? T.k : khoaDiem()) + d, cam: { x: c0.x + d[0], y: c0.y + d[1], cao: c0.cao + d[2] }, ra, sang, ve, sangGoc: goc(sang), veGoc: goc(ve) };
+  }
+  function theoDoi3D() {
+    const t0 = performance.now(), H = tvHe(); if (!H || !vid.videoWidth) return null; const { cam } = H; if (!TV_K) { TV_K = tvKhuon(); TV_TH = TH; }
+    const W = 960, C = Math.round(960 * vid.videoHeight / vid.videoWidth); if (tvCv.width !== W || tvCv.height !== C) { tvCv.width = W; tvCv.height = C; }
+    tvX.drawImage(vid, 0, 0, W, C); const D = tvX.getImageData(0, 0, W, C).data;
+    const mau = (p) => { const a = D[p], b = D[p + 1], c = D[p + 2], M = Math.max(a, b, c), m = Math.min(a, b, c); return doMau(M, m) > 55 && M - m > 0.38 * M ? 1 : 0; };
+    if (tv.khoa !== H.khoa) {                           // hiệu chỉnh đổi: tính lại ô lưới → điểm ảnh
+      Object.assign(tv, { khoa: H.khoa, idx: new Int32Array(TH.nx * TH.ny), vat: {}, khuon: null, neo: '', neoK: '' });
+      for (let o = 0; o < tv.idx.length; o++) { const p = H.ra([TH.x0 + (o % TH.nx) * TH.b, TH.y0 + (o / TH.nx | 0) * TH.b]); tv.idx[o] = p[0] > 0 && p[1] > 0 && p[0] < 1 && p[1] < 1 ? 4 * (Math.floor(p[1] * C) * W + Math.floor(p[0] * W)) : -1; }
+    }
+    const phong = (z) => cam.cao / (cam.cao - (z - CAO_HC)), thang = Math.max(...target.slice(1, 4).map(Math.abs)) < 3 && !chay, che = (c) => !thang && tayChe(shown, H.ve(c));
+
+    // --- khuôn: trượt hình khuôn quanh chỗ cũ cho khớp mặt khuôn trong ảnh
+    const fK = phong(+cfg.khuonCao || 22), diemK = (K, L) => { const [ux, uy] = huongXY(K.goc); let t = 0, n = 0; for (const [a, b] of L) { const x = K.c[0] + a * ux - b * uy, y = K.c[1] + a * uy + b * ux, p = H.ra([cam.x + (x - cam.x) * fK, cam.y + (y - cam.y) * fK]), i = p[0] * W | 0, j = p[1] * C | 0; if (i < 0 || j < 0 || i >= W || j >= C) continue; n++; t += mau(4 * (j * W + i)); } return n > L.length * 0.4 ? t / n : 0; };
+    const cham = (K) => diemK(K, TV_K.vien) + 0.5 * diemK(K, TV_K.long) - diemK(K, TV_K.ngoai);   // khớp hoàn hảo = 1,5
+    const leoK = (K, B) => { let s = cham(K); for (const [d, g] of B) for (let lan = 0; lan < 12; lan++) { let hon = false; const [ux, uy] = huongXY(K.goc); for (const [a, b, z] of [[d, 0, 0], [-d, 0, 0], [0, d, 0], [0, -d, 0], [0, 0, g], [0, 0, -g]]) { const N = { c: [K.c[0] + a * ux - b * uy, K.c[1] + a * uy + b * ux], goc: K.goc + z }, r = cham(N); if (r > s + 1e-4) { s = r; K = N; hon = true; } } if (!hon) break; } return { ...K, s }; };
+    const gan = (a, b) => ((a - b + 540) % 360) - 180, T0 = trucKhuon(), neoK = T0 ? [...T0.c, T0.goc].map((v) => v.toFixed(1)).join() : '', MIN = [[4, 3], [2, 1.5], [1, 0.7], [0.5, 0.35]];
+    if (neoK && neoK !== tv.neoK) {                     // vừa nhận lỗ khuôn: lấy chỗ đó làm gốc
+      const K = leoK({ c: H.sang(T0.c), goc: H.sangGoc(T0.c, T0.goc) }, MIN); if (K.s > 0.9) { tv.khuon = K; tv.gocK = { K, T0 }; tv.neoK = neoK; }
+    }
+    if (tv.khuon) { const L = [-80, 0, 80].map((a) => { const [x, y] = huongXY(tv.khuon.goc); return [tv.khuon.c[0] + a * x, tv.khuon.c[1] + a * y]; });
+      if (!L.some(che)) { const K = leoK(tv.khuon, MIN); if (K.s > 0.75) { tv.khuon = K; tv.lacK = 0; } else tv.lacK = (tv.lacK || 0) + 1; } }
+    if ((!tv.khuon || tv.lacK >= 2) && thang && khuonBaoThay && khuonBaoThay.length > 3) {   // khuôn bị nhấc sang chỗ khác: lấy hình bao vừa thấy, thử cả hai chiều
+      const P = khuonBaoThay.map((p) => apH(H.khoa && cfg.thuoc && cfg.thuoc.k === khoaDiem() ? cfg.thuoc.H : Hm, p)).map((q) => [cam.x + (q[0] - cam.x) / fK, cam.y + (q[1] - cam.y) / fK]);
+      let r = null; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 3) continue; const ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, u = P.map((q) => q[0] * ux + q[1] * uy), v = P.map((q) => -q[0] * uy + q[1] * ux), u0 = Math.min(...u), u1 = Math.max(...u), v0 = Math.min(...v), v1 = Math.max(...v), S = (u1 - u0) * (v1 - v0); if (!r || S < r.S) r = { S, dai: u1 - u0, rong: v1 - v0, c: [(u0 + u1) / 2 * ux - (v0 + v1) / 2 * uy, (u0 + u1) / 2 * uy + (v0 + v1) / 2 * ux], g: dg(Math.atan2(uy, ux)) }; }
+      if (r) { const g = r.rong > r.dai ? r.g + 90 : r.g, cu = tv.khuon ? tv.khuon.goc : 113, A = [g, g + 180].map((z) => leoK({ c: r.c, goc: z }, [[8, 6], ...MIN])).sort((a, b) => (b.s - (Math.abs(gan(b.goc, cu)) > 90 ? 0.06 : 0)) - (a.s - (Math.abs(gan(a.goc, cu)) > 90 ? 0.06 : 0)))[0]; if (A.s > 0.8) { tv.khuon = A; tv.lacK = 0; } }
+    }
+    const K = tv.khuon; if (!K) return null;
+    let kc = H.ve(K.c), kg = H.veGoc(K.c, K.goc);        // hệ của tay: chỗ lỗ đã đo + phần khuôn đã xê dịch từ lúc đo
+    if (tv.gocK) { const g = tv.gocK, dx = kc[0] - H.ve(g.K.c)[0], dy = kc[1] - H.ve(g.K.c)[1], da = gan(kg, H.veGoc(g.K.c, g.K.goc)), xa = Math.hypot(dx, dy); if (xa < 60 && Math.abs(da) < 20) { const dung = xa < 1.5 && Math.abs(da) < 0.8; kc = [g.T0.c[0] + (dung ? 0 : dx), g.T0.c[1] + (dung ? 0 : dy)]; kg = g.T0.goc + (dung ? 0 : da); } }
+    const [kx, ky] = huongXY(kg), khuon = THU_TU.map((k) => ({ lop: k, c: [kc[0] + kx * O_DAU[k].x, kc[1] + ky * O_DAU[k].x] }));
+
+    // --- lưới 2,5 mm trên bàn: chỗ nào có màu (đã bỏ khuôn, vật trong lỗ và chân đế)
+    const G = tv.G || (tv.G = new Uint8Array(TH.nx * TH.ny)); for (let o = 0; o < G.length; o++) G[o] = tv.idx[o] < 0 ? 0 : mau(tv.idx[o]);
+    const quet = (P, f, TH = TV_TH) => { let ya = 1e9, yb = -1e9; for (const p of P) { ya = Math.min(ya, p[1]); yb = Math.max(yb, p[1]); }
+      for (let j = Math.max(0, Math.ceil((ya - TH.y0) / TH.b)); j <= Math.min(TH.ny - 1, Math.floor((yb - TH.y0) / TH.b)); j++) { const y = TH.y0 + j * TH.b; let xa = 1e9, xb = -1e9;
+        for (let i = 0, m = P.length - 1; i < P.length; m = i++) { const [ax, ay] = P[m], [bx, by] = P[i]; if ((ay <= y) !== (by <= y)) { const x = ax + (y - ay) / (by - ay) * (bx - ax); xa = Math.min(xa, x); xb = Math.max(xb, x); } }
+        for (let i = Math.max(0, Math.ceil((xa - TH.x0) / TH.b)); i <= Math.min(TH.nx - 1, Math.floor((xb - TH.x0) / TH.b)); i++) f(j * TH.nx + i); } };
+    const bong = (k, c, g, z0 = 0, le = 0) => { const P = bao(thanVat(k, (g || 0) - (O_DAU[k].mat || 0)).map(([a, e, z]) => { const f = phong(z + z0); return [cam.x + (c[0] + a - cam.x) * f, cam.y + (c[1] + e - cam.y) * f]; })); if (!le) return P;
+      const m = [0, 1].map((i) => P.reduce((t, a) => t + a[i], 0) / P.length); return P.map((a) => { const l = Math.hypot(a[0] - m[0], a[1] - m[1]) || 1; return a.map((x, i) => x + (x - m[i]) / l * le); }); };
+    const xoa = (P) => quet(P, (o) => { G[o] = 0; }), [ux, uy] = huongXY(K.goc);
+    xoa([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = K.c[0] + a * 116 * ux - b * 32 * uy, y = K.c[1] + a * 116 * uy + b * 32 * ux; return [cam.x + (x - cam.x) * fK, cam.y + (y - cam.y) * fK]; }));
+    for (let o = 0; o < G.length; o++) if (G[o]) { const x = TH.x0 + (o % TH.nx) * TH.b, y = TH.y0 + (o / TH.nx | 0) * TH.b; if (Math.hypot(x, y) < 95) G[o] = 0; }
+
+    // --- lỗ nào đã có vật
+    for (const h of khuon) {
+      const v = tv.vat[h.lop] || (tv.vat[h.lop] = { tt: 'mat', lo: 0, lac: 0, chac: 0, yen: 0 }), c = H.sang(h.c); if (che(c)) continue;
+      const co = loDay(h); if (co == null) continue; v.lo = Math.max(-3, Math.min(3, co ? Math.max(v.lo, 0) + 1 : Math.min(v.lo, 0) - 1));
+      if (v.lo >= 1) xoa(bong(h.lop, c, H.sangGoc(h.c, kg), 6, 5));
+      if (v.lo >= 2 && v.tt === 'mat') v.tt = 'lo'; else if (v.lo <= -2 && v.tt === 'lo') { v.tt = 'mat'; v.lac = 0; }
+    }
+
+    // --- từng vật: trượt bóng của nó quanh chỗ cũ cho khớp mảng màu
+    const D0 = tuDo() ? nguon().diem : {}, neo = JSON.stringify(THU_TU.map((k) => D0[k] && D0[k].co && [D0[k].xy, D0[k].goc]));
+    if (neo !== tv.neo) { const cu = tv.neo ? JSON.parse(tv.neo) : []; tv.neo = neo;   // web vừa đo lại vật (nút Tự tìm vật, trước mỗi lượt gắp): tin số đo đó
+      THU_TU.forEach((k, i) => { const n = D0[k], v = tv.vat[k]; if (!n || !n.co || JSON.stringify(cu[i]) === JSON.stringify([n.xy, n.goc])) return; Object.assign(v, { tt: v.tt === 'lo' ? 'lo' : 'ban', c: H.sang(n.xy), goc: H.sangGoc(n.xy, n.goc) || 0, goc0: null, neo: { xy: n.xy.slice(), goc: n.goc }, net: n.goc, lac: 0, chac: 0, yen: 0, dat: true }); }); }
+    const dau = new Int8Array(G.length), so = (k, c, g) => { let t = 0, n = 0; quet(bong(k, c, g), (o) => { n++; if (G[o] && !dau[o]) t++; }); return { n, t, s: 2 * t - 1.5 * (n - t) }; };
+    const leo = (k, c, g, B) => { let r = so(k, c, g); for (const [d, a] of B) for (let lan = 0; lan < 8; lan++) { let hon = false; for (const [x, y, z] of [[d, 0, 0], [-d, 0, 0], [0, d, 0], [0, -d, 0], ...(CHU_KY[k] ? [[0, 0, a], [0, 0, -a]] : [])]) { const q = [c[0] + x, c[1] + y], e = so(k, q, g + z); if (e.s > r.s) { r = e; c = q; g += z; hon = true; } } if (!hon) break; } return { c, goc: g, ...r }; };
+    const phu = (k, c, g, d) => quet(bong(k, c, g, 0, 3), (o) => { dau[o] += d; }), MINV = [[5, 12], [2.5, 6], [1.2, 4]];
+    const ban = THU_TU.filter((k) => tv.vat[k] && tv.vat[k].tt === 'ban'); for (const k of ban) phu(k, tv.vat[k].c, tv.vat[k].goc, 1);
+    for (const k of ban) {
+      const v = tv.vat[k]; if (che(v.c)) { v.chac = 0; continue; }
+      phu(k, v.c, v.goc, -1); const r = leo(k, v.c, v.goc, chay ? MINV.slice(1) : MINV), xa = Math.hypot(r.c[0] - v.c[0], r.c[1] - v.c[1]);
+      if (r.t / r.n > 0.62 && !(chay && xa > 25)) {
+        v.lac = 0; v.chac++; if (xa > 2.5) { v.yen = 0; v.net = null; v.ten = null; if (!chay) tv.hoi = true; } else v.yen++;
+        if (v.dat) { v.dat = false; if (xa < 8) v.goc0 = r; else { v.neo = null; v.net = null; } } if (xa > 1 || v.yen < 3) { v.c = r.c; v.goc = r.goc; }
+        phu(k, v.c, v.goc, 1);
+      } else { v.chac = 0; if (++v.lac >= 2) { v.tt = 'mat'; v.neo = null; v.net = null; } else phu(k, v.c, v.goc, 1); }
+    }
+
+    // --- mảng màu chưa thuộc về vật nào: vật vừa được đặt xuống (hoặc đang được kéo đi)
+    const thieu = THU_TU.filter((k) => tv.vat[k].tt === 'mat' && !(tv.vat[k].lo > 0));
+    if (thang && thieu.length) {
+      const da = new Uint8Array(G.length), mang = [], ke = (o) => { const i = o % TH.nx, j = o / TH.nx | 0; return [i ? o - 1 : -1, i < TH.nx - 1 ? o + 1 : -1, j ? o - TH.nx : -1, j < TH.ny - 1 ? o + TH.nx : -1]; };
+      for (let s0 = 0; s0 < G.length; s0++) { if (!G[s0] || dau[s0] || da[s0]) continue; const m = [s0]; da[s0] = 1; for (let h = 0; h < m.length; h++) for (const p of ke(m[h])) if (p >= 0 && G[p] && !dau[p] && !da[p]) { da[p] = 1; m.push(p); }
+        const S = m.length * TH.b * TH.b; if (S > 350 && S < 6000) mang.push(m); }
+      const L = [];
+      mang.sort((a, b) => b.length - a.length).slice(0, 5).forEach((m, i) => { const g = [m.reduce((t, o) => t + TH.x0 + (o % TH.nx) * TH.b, 0) / m.length, m.reduce((t, o) => t + TH.y0 + (o / TH.nx | 0) * TH.b, 0) / m.length];
+        for (const k of thieu) { const P = bong(k, g, 0), q = [0, 1].map((a) => (Math.min(...P.map((p) => p[a])) + Math.max(...P.map((p) => p[a]))) / 2), c = [2 * g[0] - q[0], 2 * g[1] - q[1]]; let hay = null;
+          for (const e of CHU_KY[k] ? [0, 1 / 3, 2 / 3].map((x) => x * CHU_KY[k]) : [0]) { const r = leo(k, c, e, MINV); if (!hay || r.s > hay.s) hay = r; }
+          L.push({ i, k, r: hay, iou: hay.t / (hay.n + m.length - Math.min(hay.t, m.length)) }); } });
+      L.sort((a, b) => b.iou - a.iou); const xong = new Set(), co = new Set();
+      for (const l of L) { if (l.iou < 0.6 || xong.has(l.i) || co.has(l.k)) continue; xong.add(l.i); co.add(l.k); Object.assign(tv.vat[l.k], { tt: 'ban', c: l.r.c, goc: l.r.goc, neo: null, goc0: null, net: null, lac: 0, chac: 0, yen: 0, dat: false }); }
+      if (co.size) tv.hoi = true;                        // hình na ná nhau: chờ đứng yên rồi soi lại tên
+    }
+    // --- vừa có vật đặt xuống hoặc bị dời bằng tay: đứng yên rồi thì so từng chỗ với cả 5 hình trên lưới 1,2 mm (mỗi lần một chỗ), chọn cách đặt tên khớp nhất
+    const dung = THU_TU.filter((k) => tv.vat[k].tt === 'ban');
+    if (thang && tv.hoi && dung.length && dung.every((k) => tv.vat[k].yen >= 3)) {
+      const ten = THU_TU.filter((k) => tv.vat[k].tt !== 'lo' && !(tv.vat[k].lo > 0)), cho = dung.find((k) => !tv.vat[k].ten);
+      if (cho) tv.vat[cho].ten = tvSoTen(cho, ten);
+      else {
+        let hay = null; const di = (i, L, d) => { if (i === dung.length) { if (!hay || d > hay.d) hay = { L, d }; return; } for (const k of ten) if (!L.includes(k)) di(i + 1, [...L, k], d + tv.vat[dung[i]].ten[k].iou + (k === dung[i] ? 0.01 : 0)); }; di(0, [], 0);
+        const cu = dung.map((k) => tv.vat[k]), trong = dung.map((k) => ({ ...tv.vat[k], tt: 'mat', neo: null, goc0: null, net: null, ten: null, lac: 0 }));
+        if (hay && hay.L.some((k, i) => k !== dung[i])) {
+          dung.forEach((k, i) => { tv.vat[k] = trong[i]; });
+          hay.L.forEach((k, i) => { const r = cu[i].ten[k]; tv.vat[k] = k === dung[i] ? cu[i] : { ...cu[i], c: r.c, goc: r.goc, lo: tv.vat[k].lo, neo: null, goc0: null, net: null }; });
+        }
+        for (const k of THU_TU) tv.vat[k].ten = null; tv.hoi = false;
+      }
+    }
+    function tvSoTen(k0, ten) {
+      const v = tv.vat[k0], P0 = bong(k0, v.c, v.goc), m = [0, 1].map((a) => (Math.min(...P0.map((p) => p[a])) + Math.max(...P0.map((p) => p[a]))) / 2), T = { b: 1.2, nx: 110, ny: 110 }; T.x0 = m[0] - 66; T.y0 = m[1] - 66;
+      const L = new Uint8Array(T.nx * T.ny), M = new Uint8Array(L.length); for (const k of dung) if (k !== k0) quet(bong(k, tv.vat[k].c, tv.vat[k].goc, 0, 2), (o) => { M[o] = 1; }, T);
+      for (let o = 0; o < L.length; o++) if (!M[o]) { const x = T.x0 + (o % T.nx) * T.b, y = T.y0 + (o / T.nx | 0) * T.b, p = H.ra([x, y]), i = p[0] * W | 0, j = p[1] * C | 0; if (i > 0 && j > 0 && i < W && j < C && Math.hypot(x, y) > 95) L[o] = mau(4 * (j * W + i)); }
+      const mm = []; quet(P0, (o) => { if (L[o] === 1) { L[o] = 2; mm.push(o); } }, T); for (let h = 0; h < mm.length; h++) { const o = mm[h], i = o % T.nx; for (const p of [i && o - 1, i < T.nx - 1 && o + 1, o - T.nx, o + T.nx]) if (p > 0 && L[p] === 1) { L[p] = 2; mm.push(p); } }
+      const X = mm.map((o) => T.x0 + (o % T.nx) * T.b), Y = mm.map((o) => T.y0 + (o / T.nx | 0) * T.b), g = [(Math.min(...X) + Math.max(...X)) / 2, (Math.min(...Y) + Math.max(...Y)) / 2], ra = {};
+      const sm = (k, c, a) => { let t = 0, n = 0; quet(bong(k, c, a), (o) => { n++; if (L[o] === 2) t++; }, T); return t / Math.max(1, n + mm.length - t); };
+      for (const k of ten) {
+        let hay = null;
+        for (const e of CHU_KY[k] ? [0, 1 / 3, 2 / 3].map((x) => x * CHU_KY[k]) : [0]) {
+          const P = bong(k, v.c, e), q = [0, 1].map((a) => (Math.min(...P.map((p) => p[a])) + Math.max(...P.map((p) => p[a]))) / 2); let c = [v.c[0] + g[0] - q[0], v.c[1] + g[1] - q[1]], a = e, r = sm(k, c, a);
+          for (const [d, z] of [[3, 10], [1.5, 5], [0.7, 2.5]]) for (let lan = 0; lan < 6; lan++) { let hon = false; for (const [x, y, w] of [[d, 0, 0], [-d, 0, 0], [0, d, 0], [0, -d, 0], ...(CHU_KY[k] ? [[0, 0, z], [0, 0, -z]] : [])]) { const n = [c[0] + x, c[1] + y], i = sm(k, n, a + w); if (i > r) { r = i; c = n; a += w; hon = true; } } if (!hon) break; }
+          if (!hay || r > hay.iou) hay = { iou: r, c, goc: a };
+        }
+        ra[k] = hay;
+      }
+      tv.nhat = { ...(tv.nhat || {}), [k0]: Object.fromEntries(Object.entries(ra).map(([k, r]) => [k, +r.iou.toFixed(3)])) }; return ra;
+    }
+    // --- đứng yên rồi: đo góc xoay bằng nét cạnh (mỗi lần một vật)
+    const xet = thang && THU_TU.find((k) => tv.vat[k].tt === 'ban' && tv.vat[k].yen >= 3 && tv.vat[k].net == null && CHU_KY[k]);
+    if (xet) { const v = tv.vat[xet], c = H.ve(v.c), g = H.veGoc(v.c, v.goc), I = { W, H: C, d: D }; let hay = null; for (let e = 0; e < CHU_KY[xet] - 1; e += 20) { const r = netKhung(I, xet, c, g + e); if (r && r.goc != null && (!hay || r.d > hay.d)) hay = r; } v.net = hay && hay.d >= 12 ? hay.goc : g; }
+
+    const vat = THU_TU.map((k) => { const v = tv.vat[k]; v.mat = v.tt === 'mat' ? (v.mat || 0) + 1 : 0; if (v.tt !== 'ban') return { lop: k, tt: v.tt, lo: v.lo, mat: v.mat }; let c = H.ve(v.c);
+      if (v.neo && v.goc0) { const g = H.ve(v.goc0.c), dx = c[0] - g[0], dy = c[1] - g[1]; c = Math.hypot(dx, dy) < 2.6 ? v.neo.xy : [v.neo.xy[0] + dx, v.neo.xy[1] + dy]; }
+      return { lop: k, tt: 'ban', c, goc: CHU_KY[k] ? (v.net != null ? v.net : H.veGoc(v.c, v.goc)) : 0, chac: v.chac }; });
+    tv.ms = performance.now() - t0; return { truc: true, coHinh: true, khuon, vat };
   }
   function ve() {
     const vw = vid.videoWidth || 16, vh = vid.videoHeight || 9;
@@ -5968,7 +6108,7 @@ const vision = (() => {
     return { u: 100 + (u - a) * 100 / (b - a), v: v - lechCao.h, phi: phi - (DUNG - 180), j5: 180 - cfg.j5off };
   }
   guiLen3D(); addEventListener('oa-canh', () => { hmGia = undefined; guiLen3D(); });
-  return { thucTe, phanTich, homography, apH, choCamera, tayChe, nghiengLo, thanVat, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, conVat, buGap, hocGap, hocTha, buTay, suaLucTru, lucHayTru, suaGoc, nanTheoLo, thaTheo, anhXam, doDe, dungDe, deCu, doiDe, xetDe, quaDe, diemTuHC, mocKhuon, khopKhuon, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha };
+  return { thucTe, get tv() { return tv; }, theoDoi3D, phanTich, homography, apH, choCamera, tayChe, nghiengLo, thanVat, get cfg() { return cfg; }, get khuonBaoThay() { return khuonBaoThay; }, trongDaGiac, gam, SO_CANH, timLo, apKhuon, tinhLai, nguonO, poseNguon, coVatO, timRoi, thuocKhuon, xetLo, luoiCa, raAnh, loDay, nhoMep, hoLo, doMat, xoayLai, conVat, buGap, hocGap, hocTha, buTay, suaLucTru, lucHayTru, suaGoc, nanTheoLo, thaTheo, anhXam, doDe, dungDe, deCu, doiDe, xetDe, quaDe, diemTuHC, mocKhuon, khopKhuon, ngoaiKhuon, luoiMau, TH, loDoi, doiKhuonTheo, giuLo, datGiu: (g) => { khuonGiu = g; }, khoaDiem, netKhung, conQuanh, chupCa, doTrenKhuon, xemTha };
 })();
 
 // ================================================================ Mặt bàn thật
@@ -6083,8 +6223,9 @@ if (renderer) {
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
   // ================================================================ CẢNH GIỐNG NGOÀI ĐỜI
   // Hệ cánh tay (x tới, y trái, z lên, mm; z = 0 là mặt tấm trắng) → cảnh (X = −x, Y = z, Z = y, mét).
-  // Số đo lấy từ camera A03s và video lượt chạy 28/12: đường bút, hai mép và hướng tấm trắng, 5 lỗ khuôn, 5 vật, chỗ camera.
-  const GOC = new THREE.Matrix4(), HUONG_BAN = 24;      // tấm trắng, tai chân đế xoay 24° so với hướng tay J1 = 0
+  // Số đo từ video và ảnh chụp thẳng từ trên 28/12 (khớp chung 2 khung hình, tấm trắng là hình chữ nhật): tấm trắng 644 × 415 mm,
+  // đế tay sát mép này, chân giá A03s sát mép kia, mạch Arduino ở góc tấm trắng.
+  const GOC = new THREE.Matrix4(), HUONG_BAN = 25;      // tấm trắng, tai chân đế xoay 25° so với hướng tay J1 = 0
   const diem3 = (x, y, z = 0) => new THREE.Vector3(-x / 1000, z / 1000, y / 1000);
   const datMat = (x, y, z, xoay) => { const a = rad(xoay), c = Math.cos(a), n = Math.sin(a);
     return new THREE.Matrix4().makeBasis(new THREE.Vector3(-c, 0, n), new THREE.Vector3(n, 0, c), new THREE.Vector3(0, 1, 0)).setPosition(diem3(x, y, z)); };
@@ -6115,11 +6256,11 @@ if (renderer) {
     san.position.set(-0.05, -0.0052, 0.18); san.rotation.y = rad(HUONG_BAN - 34); san.receiveShadow = true; scene.add(san);
     scene.fog = new THREE.Fog(scene.background, 1.7, 2.6);
   }
-  {                                                     // tấm trắng 40 cm và đường bút kẻ sẵn ngang tai đế
-    const tam = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.005, 0.395), new THREE.MeshStandardMaterial({ color: 0xf0eff5, roughness: 0.75 }));
-    tam.position.copy(diem3(...theoBan(190, -2), -2.5)); tam.rotation.y = rad(HUONG_BAN); tam.receiveShadow = true; scene.add(tam); vien3D(tam);
-    const but = new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0002, 0.39), new THREE.MeshBasicMaterial({ color: 0x3b3fa8 }));
-    but.position.copy(diem3(...theoBan(107, -2), 0.1)); but.rotation.y = rad(HUONG_BAN); scene.add(but);
+  {                                                     // tấm trắng và đường bút kẻ sẵn ngang tai đế
+    const tam = new THREE.Mesh(new THREE.BoxGeometry(0.644, 0.005, 0.415), new THREE.MeshStandardMaterial({ color: 0xf0eff5, roughness: 0.75 }));
+    tam.position.copy(diem3(...theoBan(231, 2.5), -2.5)); tam.rotation.y = rad(HUONG_BAN); tam.receiveShadow = true; scene.add(tam); vien3D(tam);
+    const but = new THREE.Mesh(new THREE.BoxGeometry(0.0013, 0.0002, 0.415), new THREE.MeshBasicMaterial({ color: 0x3b3fa8 }));
+    but.position.copy(diem3(...theoBan(90.5, 2.5), 0.1)); but.rotation.y = rad(HUONG_BAN); scene.add(but);
   }
 
   // ---- vạch đo (tắt sẵn): lưới 5 cm, vòng tầm 200 mm, vòng chia độ 0° = hướng tay khi J1 = 0
@@ -6150,7 +6291,7 @@ if (renderer) {
 
   // ---- đế, bo mạch, giá A03s
   const deQuay = new THREE.Matrix4().makeRotationY(rad(HUONG_BAN - 45));   // tai đế trong CAD ở 45°, ngoài đời một tai chỉ dọc tấm trắng
-  const machMat = new THREE.Matrix4().makeTranslation(0.105, -0.0045, 0.125).multiply(new THREE.Matrix4().makeRotationY(0.5));   // Uno + shield nằm ngoài, sau đế
+  const machMat = new THREE.Matrix4().makeTranslation(0.125, 0.0005, 0.118).multiply(new THREE.Matrix4().makeRotationY(rad(HUONG_BAN + 82)));   // Uno + shield nằm ở góc tấm trắng, sau đế
   const giaMat = new THREE.Matrix4(), camA03s = new THREE.PerspectiveCamera(39, 16 / 9, 0.02, 10); let nhinA03s = false;
   const LENS = [0.167, 0.178], CAM_MAC = { x: 388.4, y: 117.4, huong: 196.8 };   // tâm ống kính trên khay điện thoại (CAD) · chỗ camera lượt 28/12
   const H_MAC = [-249.5873, 361.7074, 227.9505, 515.4995, 177.6494, -311.1606, 0.04619658, 0.2408238, 0.9121968];
@@ -6164,9 +6305,9 @@ if (renderer) {
     const truc = (c) => new THREE.Vector3(-r1.getComponent(c), r3.getComponent(c), r2.getComponent(c));   // hàng c của ma trận quay, đổi sang trục cảnh
     camA03s.matrixAutoUpdate = false; camA03s.fov = 2 * dg(Math.atan(0.5 / 1.41)); camA03s.updateProjectionMatrix();
     camA03s.matrix.makeBasis(truc(0), truc(1).negate(), truc(2).negate()).setPosition(diem3(...C)); camA03s.matrixWorldNeedsUpdate = true;
-    // giá: ống kính ở đúng chỗ camera, tay đòn chỉ về phía đế
-    const c = cam && Number.isFinite(cam.x) ? cam : CAM_MAC, n = truc(2), phi = Math.atan2(-n.z, n.x) - Math.PI / 2;
-    const p = diem3(c.x, c.y); giaMat.makeTranslation(p.x, -0.005, p.z).multiply(new THREE.Matrix4().makeRotationY(phi)).multiply(new THREE.Matrix4().makeTranslation(-LENS[0], 0, -LENS[1]));
+    // giá: chân luôn áp sát mép tấm trắng (đo 28/12: ống kính ở dọc 408, ngang −60 mm). Hiệu chỉnh cho thấy giá dời ngang hẳn thì dời theo.
+    const c = cam && Number.isFinite(cam.x) ? cam : CAM_MAC, h = rad(HUONG_BAN), ngang = c.y * Math.cos(h) - c.x * Math.sin(h);
+    const p = diem3(...theoBan(408, Math.abs(ngang + 55) < 30 ? -60 : clamp(ngang, -140, 90))); giaMat.makeTranslation(p.x, 0, p.z).multiply(new THREE.Matrix4().makeRotationY(h - Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(-LENS[0], 0, -LENS[1]));
   };
   $('nhinBtn').onclick = () => { $('nhinBtn').blur(); nhinA03s = !nhinA03s; $('nhinBtn').classList.toggle('on', nhinA03s); $('nhinBtn').textContent = nhinA03s ? '↩ Nhìn toàn cảnh' : '📷 Nhìn từ A03s'; for (const n of nodes) if (n.rieng === giaMat) n.obj.visible = !nhinA03s; phuGia.visible = !nhinA03s; veBong(); };
   const phuGia = new THREE.Group(); phuGia.matrixAutoUpdate = false; scene.add(phuGia);   // điện thoại và dây sạc trên giá (hệ CAD của giá)
@@ -6183,7 +6324,7 @@ if (renderer) {
   function dayTheoTay(W) {
     const khoa = [...W.hand.elements, ...W.upper.elements].map((x) => x.toFixed(4)).join(); if (khoa === dayCu) return; dayCu = khoa; veBong();
     const p = (l, x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(W[l]), dau = p('upper', 0.012, 0.215, 0.034);
-    const bo = new THREE.CatmullRomCurve3([dau, p('upper', 0.02, 0.165, 0.04), p('turret', 0.04, 0.095, 0.05), new THREE.Vector3(0.05, 0.05, 0.075), new THREE.Vector3(0.07, 0.008, 0.115), new THREE.Vector3(0.1, 0.03, 0.125)]);
+    const bo = new THREE.CatmullRomCurve3([dau, p('upper', 0.02, 0.165, 0.04), p('turret', 0.04, 0.095, 0.05), new THREE.Vector3(0.05, 0.05, 0.075), new THREE.Vector3(0.085, 0.012, 0.105), new THREE.Vector3(0.12, 0.034, 0.118)]);
     const soi = (k) => new THREE.CatmullRomCurve3([p('hand', -0.012 + k, 0.372, 0.002), p('wrist', 0.006 + k, 0.352, 0.024), p('forearm', 0.004 + k, 0.318, 0.021), p('forearm', 0.004 + k, 0.262, 0.021), dau.clone().add(new THREE.Vector3(k, 0, 0))]);
     ongDay.forEach((o, i) => { o.geometry.dispose(); o.geometry = new THREE.TubeGeometry(i ? soi((i - 2) * 0.0019) : bo, i ? 28 : 36, o.r, i ? 6 : 12); });
   }
@@ -6205,11 +6346,12 @@ if (renderer) {
     if (P.length > 1) {                                 // khớp thanh khuôn 220 × 52 vào các tâm lỗ camera thấy
       const n = P.length, mx = P.reduce((t, h) => t + h.c[0], 0) / n, my = P.reduce((t, h) => t + h.c[1], 0) / n, ms = P.reduce((t, h) => t + LO_X[h.lop], 0) / n;
       let a = 0, b = 0; for (const h of P) { a += (LO_X[h.lop] - ms) * (h.c[0] - mx); b += (LO_X[h.lop] - ms) * (h.c[1] - my); }
-      const g = Math.atan2(b, a); Object.assign(khuonO, { xoay: dg(g), x: mx - ms * Math.cos(g), y: my - ms * Math.sin(g) });
-      khuon3D.matrix.copy(datMat(khuonO.x, khuonO.y, 0, khuonO.xoay)); khuon3D.matrixWorldNeedsUpdate = true;
+      const g = Math.atan2(b, a); khuonToi = { xoay: dg(g), x: mx - ms * Math.cos(g), y: my - ms * Math.sin(g) };
+      if (!d.truc || !khuon3D.visible || Math.hypot(khuonToi.x - khuonO.x, khuonToi.y - khuonO.y) > 150 || Math.cos(rad(khuonToi.xoay - khuonO.xoay)) < 0.8) datKhuon(1);   // còn lại: trượt mượt tới chỗ mới (datKhuon mỗi khung hình)
     }
     khuon3D.visible = P.length > 1; veBong();
     if (mp) return;
+    if (d.truc) { theoCamera(d); return; }
     for (const k in vat3D) {
       const v = vat3D[k], n = d.vat.find((x) => x.lop === k); if (v === kep) continue;
       if (v.o) { if (n && n.co === true && performance.now() - v.luc > 4000) datVat(v, ...n.c, n.goc + (GOC_STL[k] || 0)); else if (!v.bay) v.m.matrix.copy(datMat(...loO(k), DAY_LO, v.goc = gocLo(k, v.goc))); }
@@ -6217,6 +6359,32 @@ if (renderer) {
       else if (d.coHinh || !n) v.m.visible = false;
     }
   };
+  let khuonToi = null;                                  // chỗ khuôn camera vừa thấy
+  function datKhuon(e) {
+    if (!khuonToi) return; const lx = khuonToi.x - khuonO.x, ly = khuonToi.y - khuonO.y, la = ((khuonToi.xoay - khuonO.xoay + 540) % 360) - 180;
+    if (e < 1 && Math.hypot(lx, ly) < 0.05 && Math.abs(la) < 0.05) return;
+    khuonO.x += lx * e; khuonO.y += ly * e; khuonO.xoay += la * e; khuon3D.matrix.copy(datMat(khuonO.x, khuonO.y, 0, khuonO.xoay)); khuon3D.matrixWorldNeedsUpdate = true; veBong();
+    for (const k in vat3D) { const v = vat3D[k]; if (v.o && !v.bay) { [v.x, v.y] = loO(k); v.goc = gocLo(k, v.goc + la * e); v.m.matrix.copy(datMat(v.x, v.y, DAY_LO, v.goc)); v.m.matrixWorldNeedsUpdate = true; } }
+  }
+  // camera A03s thấy gì vẽ nấy: 'ban' đứng trên bàn · 'lo' đã nằm trong lỗ của nó · 'mat' không thấy đâu (đang cầm trên tay người). Vật bị tay máy che thì không có tin mới, giữ nguyên.
+  function theoCamera(d) {
+    const nay = performance.now();
+    for (const k in vat3D) {
+      const v = vat3D[k], n = d.vat.find((x) => x.lop === k); if (!n || v.bay) continue;
+      if (v === kep) { if (n.tt !== 'ban' || !(n.chac >= 4) || tamKep.y < 0.1) continue; kep = null; }   // tay đã nhấc lên mà camera vẫn thấy vật đứng trên bàn: gắp hụt
+      if (n.tt === 'ban') {
+        if (v.m.visible && !n.chac) continue;            // đang bị tay che, chưa thấy lại: giữ nguyên
+        if (v.o && nay - v.luc < 2500) continue;
+        const goc = n.goc == null ? v.goc : n.goc + (GOC_STL[k] || 0), b = CANH_DEU[k], g1 = b ? v.goc + ((((goc - v.goc) % (360 / b)) + 540 / b) % (360 / b)) - 180 / b : v.goc;
+        if (!v.m.visible || v.o || v.tt !== 'dung' || Math.hypot(n.c[0] - v.x, n.c[1] - v.y) > 120) { datVat(v, ...n.c, goc); continue; }
+        if (Math.hypot(n.c[0] - v.x, n.c[1] - v.y) < 0.4 && Math.abs(g1 - v.goc) < 1) continue;
+        Object.assign(v, { x: n.c[0], y: n.c[1], goc: g1 }); v.bay = { tu: v.m.matrix.clone(), toi: datMat(v.x, v.y, 0, v.goc), t0: nay, deu: true };
+      } else if (n.tt === 'lo') {
+        if (v.o) continue; const tu = v.m.visible ? v.m.matrix.clone() : null; [v.x, v.y] = loO(k); v.goc = gocLo(k, v.goc || 0); Object.assign(v, { o: true, luc: nay, tt: 'dung' });
+        const toi = datMat(v.x, v.y, DAY_LO, v.goc); if (tu) v.bay = { tu, toi, t0: nay }; else { v.m.matrix.copy(toi); v.m.matrixWorldNeedsUpdate = true; } v.m.visible = true;
+      } else if (v.m.visible && n.mat >= 6 && (!v.o || (n.lo <= -3 && nay - v.luc > 4000))) { v.m.visible = false; v.o = false; }
+    }
+  }
   // hướng vật khi nằm trong lỗ, lấy hướng tương đương gần `goc` nhất
   const gocLo = (k, goc) => { const n = CANH_DEU[k]; if (!n) return goc; const b = 360 / n; return khuonO.xoay + Math.round((goc - khuonO.xoay) / b) * b; };
 
@@ -6242,6 +6410,7 @@ if (renderer) {
   // ---- vật đi theo kẹp: khép má quanh vật thì vật dính theo tay, mở ra trên lỗ thì vật rơi vào lỗ
   const tamKep = new THREE.Vector3(), nga3 = new THREE.Vector3(), quay4 = new THREE.Quaternion(), quay5 = new THREE.Quaternion(), tl3 = new THREE.Vector3(1, 1, 1);
   function vatTheoKep(W, mo, now) {
+    datKhuon(0.25);
     tamKep.set(0, 0.427, -0.0169).applyMatrix4(W.hand); const x = -tamKep.x * 1000, y = tamKep.z * 1000, h = tamKep.y * 1000;
     if (!kep) {
       for (const k in vat3D) { const v = vat3D[k]; if (v.m.visible && !v.o && v.tt === 'dung' && Math.hypot(x - v.x, y - v.y) < 14 && h < 60 && mo <= RONG[k] + 3) { kep = v; v.rel = W.hand.clone().invert().multiply(v.m.matrix); break; } }
@@ -6253,7 +6422,7 @@ if (renderer) {
     }
     if (kep) { kep.m.matrix.multiplyMatrices(W.hand, kep.rel); kep.m.matrixWorldNeedsUpdate = true; mo = Math.max(mo, RONG[kep.k] + 4); }
     for (const k in vat3D) { const v = vat3D[k], b = v.bay; if (!b) continue;
-      const s = Math.min(1, (now - b.t0) / 180), e = s * s, p = new THREE.Vector3().setFromMatrixPosition(b.tu).lerp(nga3.setFromMatrixPosition(b.toi), e);
+      const s = Math.min(1, (now - b.t0) / (b.deu ? 220 : 180)), e = b.deu ? s : s * s, p = new THREE.Vector3().setFromMatrixPosition(b.tu).lerp(nga3.setFromMatrixPosition(b.toi), e);
       quay4.setFromRotationMatrix(b.tu).slerp(quay5.setFromRotationMatrix(b.toi), e); v.m.matrix.compose(p, quay4, tl3); v.m.matrixWorldNeedsUpdate = true; veBong(); if (s >= 1) v.bay = null; }
     return mo;
   }
@@ -6261,7 +6430,7 @@ if (renderer) {
   // ---- ▶ Xem mô phỏng: chỉ vẽ trên màn hình, không đụng tới góc lệnh nên tay thật không bao giờ chạy theo
   const THU_TU_MP = ['egg', 'prism', 'penta', 'cube', 'cyl'];
   function lapMoPhong() {
-    const nguon = duLieu.vat.length ? duLieu.vat : MAC_DINH.vat, doan = [], dau = tuLenh(); kep = null;
+    const nguon = duLieu.vat.length && duLieu.vat.every((v) => v.c) ? duLieu.vat : MAC_DINH.vat, doan = [], dau = tuLenh(); kep = null;
     for (const k in vat3D) { const n = nguon.find((v) => v.lop === k); if (n) datVat(vat3D[k], ...n.c, n.goc + (GOC_STL[k] || 0)); else vat3D[k].m.visible = false; }
     const gan = (a, b) => ((a - b + 540) % 360) - 180, J5cua = (th, bu, huong) => (((th + bu - huong) % 180) + 180) % 180;
     let cu = dau; const them = (q, T) => { doan.push({ a: cu, b: q, T }); cu = q; };

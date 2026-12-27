@@ -57,6 +57,7 @@ Cập nhật 06/12/2026. Đánh dấu `[x]` khi xong.
 - [x] Trang web https://open-arm-control.vercel.app (05/12/2026): kẹp ngón trượt vẽ tạm theo ảnh (0–45 mm), vai 65°, tư thế nhanh đi bằng lệnh M (bậc 5), đã đưa lên Vercel.
 - [x] Web dùng STL đợt 2 của Thế (09/12/2026): khâu 04, 05, bạc 05b, 06, 07, 08, ngón 10a/10b (`cad/tools/make_web_parts_v2.py`). Vị trí lắp suy từ mặt ghép vì không có STEP/SolidWorks: có thể lệch vài mm; khi có STEP lắp ráp thì sinh lại cho đúng. Còn: đưa bản này lên Vercel.
 - [x] Cảnh 3D của web giống ngoài đời (28/12/2026): tấm trắng, sàn, khuôn và 5 vật từ đúng STL đã in (`cad/tools/make_canh_that.py` → `cad/manual/open_arm_canh_that.glb`), giá A03s đứng đúng chỗ camera, màu cánh tay như tay thật; vật dính theo kẹp và rơi vào lỗ. Nút "Xem mô phỏng gắp 5 vật" chỉ chạy trên màn hình.
+- [x] Cảnh 3D bám theo camera A03s (28/12/2026): 4 lần mỗi giây khuôn và 5 vật trên web đi theo hình camera, kể cả khi dời bằng tay, tay máy gắp, thả vào lỗ hoặc đẩy lệch khuôn. Chỉ để xem, không đổi chỗ gắp và chỗ thả. Đế tay và chân giá A03s đặt sát hai mép tấm trắng 644 × 415 mm như ảnh chụp. Đã thử bằng cách phát lại lượt 5/5 lúc 01:07.
 - [x] Đã sửa `GOC_GIUA` vai = 95,4° (1560 µs) và nâng giới hạn vai lên 90° (firmware, demo, script tay cầm, web) — 09/12/2026.
 - [x] Đã đẩy lên GitHub nhánh `open-arm-dieu-khien-va-gap-vat` (05/12/2026). Còn: tạo pull request / gộp vào `main`.
 - [ ] Nối project Vercel `open-arm-control` với GitHub (hiện đưa lên bằng tay).
