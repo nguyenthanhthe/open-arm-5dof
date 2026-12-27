@@ -294,7 +294,7 @@ Camera là điện thoại Samsung Galaxy A03s (Android 13) đặt trên giá in
     [`/snap.jpg`], [JPEG], [Trả về một khung hình tĩnh mới nhất để kiểm tra nhanh.],
     [`/status`], [JSON], [Trả về `{ok, error, w, h, fps, age_ms, restarts}` phục vụ thăm dò trạng thái.],
     [Tiêu đề bảo mật], [CORS + PNA], [Cho phép trang #link("https://open-arm-control.vercel.app")[open-arm-control.vercel.app] (HTTPS) truy cập `localhost:8123`.],
-    [Kiểm tra độ bền 5~phút], [30.0~fps TB], [Dao động 29.5–30.3~fps; 0 lần đứt, 0 lần khựng; ~520~KB/s; trễ dưới 0.5~s.],
+    [Kiểm tra độ bền 5~phút], [30.0~fps TB], [Dao động 29.5–30.3~fps; 0 lần đứt, 0 lần khựng; 520~KB/s; trễ dưới 0.5~s.],
   ),
   caption: [Đặc tả điểm cuối HTTP relay (`:8123`) và kết quả kiểm tra độ bền luồng ảnh A03s],
 ) <tab:adb-protocol>
@@ -331,7 +331,7 @@ Giao diện được chia thành bốn thẻ chức năng như ở @tab:web-cont
   caption: [Trang web điều khiển. Trái: thẻ điều khiển từng khớp và nút dừng. Phải: hình ảnh camera khi vận hành; chương trình đã nhận dạng năm ô của khuôn và xác định ô trứng đã có vật. Các dấu cộng là điểm hiệu chỉnh camera],
 ) <fig:photo-ext>
 
-Ngoài giao diện web, nhóm thiết kế thêm hai phương thức điều khiển thủ công: tay cầm Xbox và mô hình thu nhỏ gắn sáu biến trở WH148 qua mạch đa hợp CD74HC4067. Khi người dùng xoay mô hình thu nhỏ, cánh tay robot chuyển động theo (@fig:mini-hinh).
+Ngoài giao diện web, nhóm thiết kế thêm hai phương thức điều khiển thủ công: tay cầm Xbox và mô hình thu nhỏ gắn sáu biến trở WH148 qua mạch đa hợp CD74HC4067. Theo thiết kế, khi người dùng xoay mô hình thu nhỏ thì cánh tay robot chuyển động theo (@fig:mini-hinh). Nhóm đã lắp xong mô hình này nhưng chưa chạy thử với cánh tay thật.
 
 #figure(
   image("../assets/mo-hinh-thu-nho.png", height: 6.5cm),

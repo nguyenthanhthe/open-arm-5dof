@@ -69,7 +69,7 @@ Hai giới hạn trên là cơ sở để bổ sung khớp xoay J5 và thiết k
 
 == Cải tiến so với phiên bản trước
 
-Trước đề tài này, nhóm đã chế tạo một cánh tay 4 khớp. Phiên bản trong báo cáo có 5 khớp và khắc phục các hạn chế của phiên bản trước, như trình bày ở @tab:so-sanh-4-5.
+Trước đề tài này, nhóm đã chế tạo một cánh tay 4 khớp, chỉnh sửa từ thiết kế v2 R.A.D. của Kelton Serra (Build Some Stuff) [17]. Phiên bản trong báo cáo có 5 khớp và khắc phục các hạn chế của phiên bản trước, như trình bày ở @tab:so-sanh-4-5.
 
 #figure(
   table(

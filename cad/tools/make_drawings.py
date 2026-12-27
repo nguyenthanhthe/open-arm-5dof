@@ -184,7 +184,7 @@ class Sheet:
         self.text(tx + 127.5, ty + 18, scale_txt, size=3.4, bold=True)
         self.text(tx + 162.5, ty + 24, "KL (in đặc)", size=2.4)
         self.text(tx + 162.5, ty + 18, mass_g, size=3.0, bold=True)
-        self.text(tx + 55, ty + 9, "Trường ĐH Công nghệ – ĐHQGHN · RBE3012", size=2.6)
+        self.text(tx + 55, ty + 9, "Trường ĐH Công nghệ – ĐHQGHN · 2627I_ELT3240_1", size=2.6)
         self.text(tx + 55, ty + 3.8, f"Ngày {DATE}", size=2.4)
         self.text(tx + 145, ty + 10.5, "Phép chiếu góc thứ nhất", size=2.4)
         # ký hiệu phép chiếu góc thứ nhất: hình nón cụt + hai vòng tròn

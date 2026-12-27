@@ -85,7 +85,7 @@
     [
       – In 3D toàn bộ chi tiết bằng nhựa PETG, không dùng vật liệu đỡ, và in dưỡng thử khe hở J5. \
       – Lắp ráp cơ khí, doa lỗ cần servo J5 và đi dây ở mặt sau cánh tay. \
-      – Thi công mạch điện, đấu nguồn 6~V độc lập và lắp mô hình điều khiển thu nhỏ (sáu biến trở WH148 và mạch CD74HC4067). \
+      – Thi công mạch điện, đấu nguồn 6~V độc lập và lắp mô hình điều khiển thu nhỏ (sáu biến trở WH148 và mạch CD74HC4067; chưa chạy thử). \
       – Phát triển chế độ gắp – thả tự động bằng camera trên trang web điều khiển (hiệu chỉnh, nhận dạng vật và ô, kiểm tra sau khi thả). \
       – Hiệu chỉnh xung chuẩn từng servo, bố trí bàn thử nghiệm và đo số liệu kiểm thử với năm vật.
     ],
@@ -178,6 +178,7 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     [Thời gian xử lý dài, khoảng 60~giây mỗi vật], [Cánh tay nâng cao, hạ chậm và dừng để camera kiểm tra], [Rút ngắn quỹ đạo, giảm số lần dừng],
     [Không phát hiện được khớp bị kẹt hoặc võng], [Servo không phản hồi góc thực tế], [Thay servo ở vai, khuỷu và cổ tay bằng loại có phản hồi góc],
     [Dự trữ mô-men ở khớp vai thấp], [Mô-men tải bằng 77~% mô-men kẹt khi duỗi ngang với vật 50~g], [Duy trì chế độ in rỗng; dùng servo có mô-men lớn hơn nếu cần tăng tải],
+    [Mô hình điều khiển thu nhỏ chưa chạy thử], [Mới lắp xong phần cứng], [Kiểm tra mạch và từng biến trở, sau đó chạy thử với cánh tay thật],
     [Số liệu thực nghiệm còn ít], [Mới có hai lượt chạy liên tục cả năm vật; chưa đo độ lặp lại], [Thực hiện đủ 10 lượt cho mỗi vật và đo độ lặp lại],
   ),
   caption: [Hạn chế, nguyên nhân và hướng khắc phục],
@@ -211,6 +212,7 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     + Genymobile, _scrcpy: Display and control your Android device (Camera source documentation)_, #link("https://github.com/Genymobile/scrcpy")[github.com/Genymobile/scrcpy] (truy cập 12/2026).
     + W3C WICG, _Web Serial API_, #link("https://wicg.github.io/serial/")[wicg.github.io/serial] (truy cập 12/2026).
     + Three.js Authors, _Three.js Documentation (GLTFLoader & OrbitControls)_, #link("https://threejs.org/docs/")[threejs.org/docs] (truy cập 12/2026).
+    + Kelton Serra (Build Some Stuff), _Arduino Robot Arm and Controller v2 (R.A.D.)_, Printables, 2026, giấy phép CC BY-NC-ND 4.0.
   ]
   v(0.6em)
   text(11pt)[*Nguồn ảnh linh kiện* (@fig:hai-servo và @fig:so-do-mach, đã cắt nền). Mạch PCA9685 và Arduino Uno: Adafruit (#link("https://learn.adafruit.com/adafruit-16-channel-pwm-slash-servo-shield")[learn.adafruit.com], #link("https://www.flickr.com/photos/35434449@N08/8964038944")[Flickr], giấy phép CC BY-NC-SA 2.0). Servo MG996R và bộ nguồn minh hoạ: #link("https://thepihut.com/products/towerpro-servo-motor-mg996r-metal-gear-180")[The Pi Hut]. Servo MG90S: #link("https://nshopvn.com/product/servo-mg90s-banh-rang-kim-loai-360-do/")[Nshop].]
@@ -304,7 +306,6 @@ Nhóm đã hoàn thành một cánh tay robot năm khớp có tay kẹp, bao g�
     image("../cad/drawings/OA-03.png", width: 82%),
     caption: [Bản vẽ cánh tay trên (số 9 trong hình tách rời)],
   ) <fig:phu-luc-oa03>
-  #text(9.5pt, style: "italic")[Ghi chú: khung tên ghi mã học phần cũ; mã đúng là 2627I_ELT3240_1 như trên trang bìa.]
 ]
 
 #appendix-section("C", "Chương trình MATLAB tính động học")[
